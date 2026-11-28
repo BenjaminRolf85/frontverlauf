@@ -1,8 +1,18 @@
 """
-Kontrollbogen der Filmfiguren (Anime-Schnitt): FV_SHEET = turn (Brodnik von vier Seiten), poses (vier Posen),
-hands (Haende gross), face (Gesicht gross), motion (Bewegungsprobe: Arm hebt sich, Kopf dreht, Atmen, Blinzeln).
-Check sheet of the film figures (anime cut): FV_SHEET = turn (Brodnik from four sides), poses (four poses), hands
-(hands large), face (face large), motion (motion proof: the arm rises, the head turns, breathing, a blink).
+Kontrollboegen der Filmfiguren (Anime-Schnitt). FV_SHEET waehlt den Bogen:
+  turn    Brodnik von vier Seiten (Grundstellung)
+  poses   fuenf Posen derselben Figur
+  one     eine Figur ganz (FV_POSE = Name aus fv/poses.py, FV_ROT = Drehung)
+  half    Halbfigur, hands (FV_SIDE = L / R) und face: Nahansichten fuer die 1:1-Kontrolle
+  army    Reiter im Stand und im Galopp, Banner, Posten und Marschall nebeneinander (Massstab; FV_GAIT)
+  motion  Bewegungsprobe, 4 s: der Arm hebt sich, der Kopf dreht, Atmen, Blinzeln, Umhang im Wind
+Check sheets of the film figures (anime cut). FV_SHEET picks the sheet:
+  turn    Brodnik from four sides (at ease)
+  poses   five poses of the same figure
+  one     one full figure (FV_POSE = name from fv/poses.py, FV_ROT = rotation)
+  half    half figure, hands (FV_SIDE = L / R) and face: close views for the 1:1 check
+  army    riders standing and at a gallop, banner, sentry and marshal side by side (scale; FV_GAIT)
+  motion  motion proof, 4 s: the arm rises, the head turns, breathing, a blink, the cape in the wind
 """
 import math
 import os

@@ -602,9 +602,6 @@ class Figure:
         if self.faces:
             self._face_update(t)
 
-    def bone_scale(self, pose, name):
-        return pose.get('scale', {}).get(name)
-
     # --- Punkte / points ---
     def local(self, name):
         """Benannter Punkt in Blender-Koordinaten der Figur (vor Ort, Drehung, Massstab) / named point in the figure's Blender coordinates"""

@@ -42,7 +42,7 @@ AT_EASE = {
 KORVAT_POINT = {
     'root': [-2, 0, -2], 'spine': [-4, -2, 5], 'chest': [-8, -1, 9], 'neck': [2, 0, 12], 'head': [-6, 2, 24],
     'clavL': [12, 0], 'armL': [26, 80, 14], 'elbowL': [6], 'handL': [-4, 4, -78], 'fingersL': 'point',
-    'clavR': [2, -4], 'armR': [-20, 40, -62], 'elbowR': [112], 'handR': [34, 6, 30], 'fingersR': 'fist',
+    'clavR': [4, -6], 'armR': [-45, 60, -28], 'elbowR': [118], 'handR': [44, 22, -3], 'fingersR': 'fist',
     'legL': [48, 36, 26], 'kneeL': [74], 'footL': 'flat:4',
     'legR': [-5, 7, 12], 'kneeR': [3], 'footR': 'flat:6',
 }

@@ -128,7 +128,6 @@ class Banner:
         if share is None:
             self.fig = F.Figure(shot, ['fig_korvat_banner'], loc=loc, rot=rot, height=height, wind=wind or F.Wind((-1, 0, 0.15), 0.25, 0.14, speed=1.3), ground=(), crease_k=1.2, name='banner')
             self.root = self.fig.root
-            self.frames = None
         else:
             self.fig = None
             b = F.Baked(shot, [share.fig.bake_shared()], loc=loc, rot=rot, scale=share.fig.scale, name='banner')

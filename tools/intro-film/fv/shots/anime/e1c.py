@@ -30,7 +30,7 @@ def build():
     fig = e1b.marshal(s, top)
     fig.layer(P.breathe(0.6, phase=0.4))
     fig.face_setup('fig_korvat_head', e1b.FACES)
-    fig.face([(0.0, e1b.FACES[1], 0.0), (0.3, e1b.FACES[1], 0.0), (0.5, e1b.FACES[1], 1.0)])
+    fig.face([(0.0, e1b.FACES[1], 0.0), (0.3, e1b.FACES[1], 0.0), (0.38, e1b.FACES[1], 1.0)])
     eyes = fig.world('eyes')
     a = math.radians(CAM[1])
     view = Vector((math.sin(a), math.cos(a), 0))

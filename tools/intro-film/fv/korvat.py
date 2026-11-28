@@ -314,7 +314,11 @@ def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.
         if i == 0:
             nrm[:2] *= 0.06
         nrm /= np.linalg.norm(nrm)
-        planes.append((Vector(nrm), R.uniform(0.5, 0.86) if i > 0 else 0.78))
+        d = R.uniform(0.5, 0.86) if i > 0 else 0.78
+        if i > 0:
+            # die Standflaeche oben (Scheibe um die Mitte) bleibt ungeschnitten / the standing surface on top (a disc around the middle) stays uncut
+            d = max(d, 0.78 * nrm[2] + 0.3 * math.hypot(nrm[0], nrm[1]) + 0.02)
+        planes.append((Vector(nrm), d))
     planes.append((Vector((0, 0, -1)), 0.35))
     for v in bm.verts:
         p = v.co.copy()
@@ -601,8 +605,9 @@ class Army:
     SPEED = {'gallop': 7.2, 'trot': 3.6, 'walk': 1.7, 'march': 1.55, 'tank': 4.2}
     RATE = {'gallop': 2.1, 'trot': 1.5, 'walk': 0.9, 'march': 0.95}
 
-    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0):
+    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0):
         self.shot = shot
+        self.cross = cross
         R = random.Random(seed)
         self.items = []     # (root, s0, d, speed, baked or None)
         self.dust = []
@@ -706,9 +711,20 @@ class Army:
             b = AR.Banner(self.shot, share=self.banners[R.randrange(3)])
         # Modell (x links, y hoch, z vorn) -> Blender der Figur (x, -z, y) * TILE; das Tuch weht nach hinten
         # model (x left, y up, z front) -> the figure's Blender (x, -z, y) * TILE; the cloth flies backward
+        # leichter Seitenwind: das Tuch steht schraeg zur Bahn und zeigt der Kamera seine Flaeche; eigenes Material
+        # ohne Rand- und Bodenlicht (flaches Tuch wuerde im Streiflicht weiss)
+        # a slight crosswind: the cloth stands at an angle to the lane and shows the camera its face; own material
+        # without rim and bounce light (flat cloth would turn white in grazing light)
         b.root.parent = bk.root
         b.root.location = Vector((-0.5, -0.12, 1.02)) * L.TILE
-        b.root.rotation_euler = (math.radians(4), 0, math.radians(-90))
+        b.root.rotation_euler = (math.radians(4), 0, math.radians(-90 - self.cross))
+        mat = L.inked_mat(self.shot, 'fig-korvat-army', ('korvatRed', 0.0))
+        mat['fv_rim'] = 1
+        mat['fv_bounce'] = 1
+        for ob in b.root.children_recursive:
+            if ob.type == 'MESH' and '.ink' not in ob.name:
+                ob.material_slots[0].link = 'OBJECT'
+                ob.material_slots[0].material = mat
         k = (3.4 / (5.2 * L.TILE)) / bk.root.scale[0]
         b.root.scale = (k, k, k)
 
