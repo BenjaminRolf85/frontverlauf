@@ -22,7 +22,7 @@ Dateien / files:
 ```bash
 PY=/tmp/bpyenv/bin/python
 node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/anime/models \
-  --only fig_korvat_body,fig_korvat_head,fig_korvat_cape,figatlas_korvat_head_narrow,figatlas_korvat_head_blink,fig_korvat_rider,fig_korvat_lancer,fig_korvat_officer,fig_korvat_foot,fig_korvat_guard,fig_korvat_horse,fig_korvat_banner
+  --only fig_korvat_body,fig_korvat_head,fig_korvat_cape,figatlas_korvat_head_narrow,figatlas_korvat_head_narrowhalf,figatlas_korvat_head_blink,fig_korvat_rider,fig_korvat_lancer,fig_korvat_officer,fig_korvat_foot,fig_korvat_guard,fig_korvat_horse,fig_korvat_banner
 FV_SHEET=turn FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.figsheet --stills 0
 FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.e1b --stills 2.6 --scale 0.5   # Probe / test
 FV_RESUME=1 FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.e1b             # 96 Bilder / frames
@@ -91,13 +91,16 @@ shot.on(fig.update)
   Drehung wird gemischt, nicht der Ort: nichts schrumpft). Begrenzte Animation ist erwuenscht: wenige Schluesselposen,
   `ease_io`, dazu Atmen, Wiegen, Tuch im Wind, Blinzeln.
 - Mimik: gleiche Kopfgeometrie, weitere Gesichtszeichnungen als eigene Atlanten (`FACES` in figureKorvat.ts: Zahlen
-  der `MoodArt`). Blender blendet die zweite Zeichnung in Stufen 0, 1/2, 1 ein (Farbe gemischt, Tusche ueber das
-  Abstandsfeld).
+  der `MoodArt`). Klein im Bild (Blinzeln in E1b) blendet Blender die zweite Zeichnung in Stufen 0, 1/2, 1 ein. In
+  der Nahaufnahme sieht man dem gemischten Zwischenbild die zerfallenden Linien an: dort ein gezeichnetes Zwischenbild
+  als eigenen Atlas anlegen (`narrowhalf`) und hart wechseln (`fig.face(keys, step=True)`).
 - Tuch: Tuchwert 0 (fest) bis 1 (frei) je Ecke; `F.Wind(richtung im Modell, staerke, welle)` verformt vor dem Drehen.
   Tuchteile bekommen kein Rand- und Bodenlicht (`fig.no_rim(teil)`), sonst werden die Falten fleckig.
 - Heere: `fig.bake(ink_px=..., lod=...)` friert eine Pose als geteiltes Netz ein, `F.Baked` stellt Kopien auf und
   wechselt Phasen (Galopp, Marsch). `K.Army` waehlt drei Klassen nach Entfernung: nah (alles), mittel (halbe Dreiecke,
-  nur Umriss), fern (28 %, ohne Tusche, ohne Schattenwurf).
+  nur Umriss), fern (28 %, ohne Tusche, ohne Schattenwurf). Gebackene Linien haben eine feste Weltbreite: nahe Kopien
+  fuer die kleinste Entfernung backen, die sie erreichen (`K.Army(near_ref=...)`), sonst werden ihre Umrisse beim Vorbeireiten zu
+  dicken Balken.
 
 ### 3. Regeln fuer Proportion und Texeldichte
 
@@ -140,7 +143,24 @@ shot.on(fig.update)
 
 ### 6. Zeiten (4 Kerne ohne GPU, ein Prozess, ein zweiter Agent renderte gleichzeitig)
 
-RENDER_TIMES_DE
+| Schritt | Zeit |
+|---|---|
+| Export aller Korvat-Figuren (13 Modelle, Atlanten 4096) | rund 3 min; ein einzelnes Teil 40 bis 50 s |
+| Kontrollbogen (1080p, 4 bis 8 Proben) | 8 bis 21 s je Bild |
+| Probebild einer Einstellung (960x540, 4 Proben) | E1a 17 s, E1b 16 bis 21 s, E1c 8 bis 14 s; Aufbau 12 bis 40 s |
+| erstes Malen von Himmel und drei Gelaendeschichten (danach im Cache) | rund 4 min |
+| E1b, 96 Bilder, 1080p, 8 Proben | im Mittel 37,8 s je Bild (33 bis 53), zusammen 62 min; 6 GB Arbeitsspeicher |
+| E1c, 24 Bilder, 1080p, 8 Proben | 14 bis 17 s je Bild, 6 bis 7 min |
+| E1a, 72 Bilder, 1080p, 6 Proben | im Mittel 25,2 s je Bild (22 bis 28), zusammen 31 min |
+| Bewegungsprobe der Figur allein (960x540, 96 Bilder) | 4 bis 5 s je Bild |
+
+Was die Zeit bestimmt: die Zahl der Dreiecke im Bild (jede Bildprobe zeichnet alles neu, die Schattenkarten dazu). Ohne
+die drei Entfernungsklassen des Heers brauchte dasselbe Bild 60 s in halber Groesse statt 20 s. Zwei Blender-Prozesse
+zugleich lohnen nicht (die Kerne sind ausgelastet) und sprengen mit einem zweiten Agenten den Arbeitsspeicher (15 GB).
+
+Aufwand fuer einen weiteren Anfuehrer mit diesem Baukasten: Kostuem und Maler 0,5 bis 1 Tag (Zerlegung der Bueste, Rumpf,
+Zellen; Arme, Haende, Beine, Stiefel kommen fertig), Posen und Mimik 0,25 Tag, die drei Einstellungen in einer
+vorhandenen Welt 0,5 Tag plus rund 1,5 Stunden Rendern. Die Welt selbst (Gelaende, Himmel, Heer) ist der groessere Teil.
 
 ---
 
@@ -198,13 +218,15 @@ speak for themselves (at rest arms and legs hang straight down):
   rotation is blended, not the place: nothing shrinks). Limited animation is wanted: few key poses, `ease_io`, plus
   breathing, sway, cloth in the wind, blinks.
 - Expression: the same head geometry, further face drawings as atlases of their own (`FACES` in figureKorvat.ts: the
-  numbers of `MoodArt`). Blender blends the second drawing in in steps 0, 1/2, 1 (colour mixed, ink through the
-  distance field).
+  numbers of `MoodArt`). Small in frame (the blink in E1b) Blender blends the second drawing in in steps 0, 1/2, 1. In
+  a close-up the blended in-between shows its dissolving lines: define a drawn in-between as an atlas of its own there
+  (`narrowhalf`) and switch hard (`fig.face(keys, step=True)`).
 - Cloth: cloth value 0 (fixed) to 1 (free) per vertex; `F.Wind(direction in the model, strength, wave)` deforms before
   the rotation. Cloth pieces get no rim and bounce light (`fig.no_rim(piece)`), otherwise the folds turn blotchy.
 - Armies: `fig.bake(ink_px=..., lod=...)` freezes a pose as a shared mesh, `F.Baked` places copies and switches
   phases (gallop, march). `K.Army` picks three classes by distance: near (everything), mid (half the triangles,
-  silhouette only), far (28 %, no ink, no cast shadow).
+  silhouette only), far (28 %, no ink, no cast shadow). Baked lines have a fixed world width: bake near copies for
+  the closest distance they reach (`K.Army(near_ref=...)`), otherwise their outlines turn into thick bars as they pass the camera.
 
 ### 3. Rules for proportion and texel density
 
@@ -244,4 +266,21 @@ speak for themselves (at rest arms and legs hang straight down):
 
 ### 6. Timings (4 cores without a GPU, one process, a second agent was rendering at the same time)
 
-RENDER_TIMES_EN
+| step | time |
+|---|---|
+| export of all Korvat figures (13 models, atlases 4096) | about 3 min; a single piece 40 to 50 s |
+| check sheet (1080p, 4 to 8 samples) | 8 to 21 s per picture |
+| test still of a shot (960x540, 4 samples) | E1a 17 s, E1b 16 to 21 s, E1c 8 to 14 s; build 12 to 40 s |
+| first painting of the sky and three terrain layers (cached afterwards) | about 4 min |
+| E1b, 96 frames, 1080p, 8 samples | 37.8 s per frame on average (33 to 53), 62 min in all; 6 GB of memory |
+| E1c, 24 frames, 1080p, 8 samples | 14 to 17 s per frame, 6 to 7 min |
+| E1a, 72 frames, 1080p, 6 samples | 25.2 s per frame on average (22 to 28), 31 min in all |
+| motion proof of the figure alone (960x540, 96 frames) | 4 to 5 s per frame |
+
+What sets the time: the number of triangles in the picture (every sample redraws everything, plus the shadow maps).
+Without the army's three distance classes the same picture took 60 s at half size instead of 20 s. Two Blender
+processes at once do not pay (the cores are saturated) and, with a second agent, exceed the memory (15 GB).
+
+Effort for another leader with this kit: costume and painters 0.5 to 1 day (splitting the bust, trunk, cells; arms,
+hands, legs, boots come ready), poses and expression 0.25 day, the three shots in an existing world 0.5 day plus about
+1.5 hours of rendering. The world itself (terrain, sky, army) is the larger part.

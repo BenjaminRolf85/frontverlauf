@@ -36,7 +36,7 @@ def build():
     cam0 = Vector((cx, cy, g + CAM[2]))
     K.sky(s, cam0)
     K.land(s, (cx + 9, cy + 10))
-    army = K.Army(s, PLAN, cam0, seed=11, near=17.0, far_from=70.0) if os.environ.get('FV_E1A_PLAN', '1') == '1' else None
+    army = K.Army(s, PLAN, cam0, seed=11, near=17.0, far_from=70.0, near_ref=4.5, dust_from=34.0, mid_near=36.0) if os.environ.get('FV_E1A_PLAN', '1') == '1' else None
     plumes = K.horizon(s)
     a = math.radians(CAM[4])
     fwd = Vector((math.sin(a), math.cos(a), 0))
@@ -45,10 +45,6 @@ def build():
         # nur diesseits der Reiterbahn / only on this side of the riders' lane
         return K.road_uv(x, y)[1] > 17.2 and math.hypot(x - cam0.x, y - cam0.y) > 1.3
     grass = K.Grass(s, (cam0.x + fwd.x * 4, cam0.y + fwd.y * 4), 13.0, int(os.environ.get('FV_GRASS', '9000')), seed=8, keep=keep, flowers=0.0, tall=0.0, size=0.8)
-    # ein paar Feldsteine am Rain / a few field stones at the verge
-    for i, (ds, dd, sz) in enumerate(((5.5, 20.5, 0.45), (9.0, 22.5, 0.3), (2.5, 19.0, 0.25))):
-        x, y = K.road_xy(CAM[0] + ds, dd)
-        K.facet_rock(s, (x, y, K.hz(x, y) + sz * 0.1), (sz, sz * 0.8, sz * 0.6), K.A.lin(K.A.cmix('rock400', 'khaki500', 0.35)), seed=60 + i, top=K.A.lin(K.A.cmix('rock400', 'sunDusk', 0.25)), px=1.8, rot=i)
     K.finish_light(s, sdir)
 
     @s.on

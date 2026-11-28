@@ -591,6 +591,9 @@ def outcrop(shot, at, top):
 
 # ---------- Heer / army ----------
 FAR = 130.0
+# Bezugsentfernung der Linienbreite fuer nahe Kopien (Standard; Army(near_ref=...) fuer Reiter, die an der Kamera vorbeiziehen)
+# reference distance of the line width for near copies (default; Army(near_ref=...) for riders passing the camera)
+NEAR = 14.0
 # Anteil der Dreiecke in mittlerer Entfernung / share of the triangles at mid distance
 MID_LOD = 0.5
 
@@ -605,7 +608,10 @@ class Army:
     SPEED = {'gallop': 7.2, 'trot': 3.6, 'walk': 1.7, 'march': 1.55, 'tank': 4.2}
     RATE = {'gallop': 2.1, 'trot': 1.5, 'walk': 0.9, 'march': 0.95}
 
-    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0):
+    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0, near_ref=NEAR, dust_from=0.0, mid_near=None):
+        # mid_near: bis zu dieser Entfernung eine Zwischenklasse (halbe Dreiecke, Linien fuer 15 m): fuer Reiter, die
+        # auf die Kamera zukommen oder an ihr vorbeiziehen / up to this distance an in-between class (half the
+        # triangles, lines for 15 m): for riders approaching or passing the camera
         self.shot = shot
         self.cross = cross
         R = random.Random(seed)
@@ -620,7 +626,7 @@ class Army:
             # Linienbreite nach Entfernungsklasse (nah, mittel, fern) backen / bake the line width by distance class (near, mid, far)
             x, y = road_xy(s, d)
             dist = math.hypot(x - cam[0], y - cam[1])
-            return 14.0 if dist < near else 42.0 if dist < far_from else FAR
+            return near_ref if dist < near else 15.0 if (mid_near and dist < mid_near) else 42.0 if dist < far_from else FAR
 
         def frames(kit, gait, dist, pose=None, key=None):
             k = (key or kit, gait, dist)
@@ -629,7 +635,7 @@ class Army:
                     # fern: aus den mittleren Phasen vereinfacht, ohne Tusche / far: simplified from the mid phases, no ink
                     cav[k] = AR.far_frames(frames(kit, gait, 42.0, pose, key), 0.28)
                 else:
-                    cav[k] = AR.bake_cavalry(shot, kit, gait, phases, rider=pose, wind=wind, dist=dist, lod=None if dist < 20 else MID_LOD)
+                    cav[k] = AR.bake_cavalry(shot, kit, gait, phases, rider=pose, wind=wind, dist=dist, lod=None if dist <= near_ref else MID_LOD)
             return cav[k]
 
         horse_scale = AR.WITHERS / (2.46 * L.TILE)
@@ -675,7 +681,9 @@ class Army:
                         self.items.append((bk.root, s, d, self.SPEED[gait] * R.uniform(0.97, 1.03), bk))
                         if is_bearer:
                             self._banner(bk, R)
-                if dust and bd < FAR:
+                # Staub erst ab dust_from: nah saehen die Ballen wie Steine aus / dust from dust_from on only: close up the puffs would look like stones
+                bx, by = road_xy(s0, d0)
+                if dust and bd < FAR and math.hypot(bx - cam[0], by - cam[1]) >= dust_from:
                     x, y = road_xy(s0 - ranks * 2.0, d0)
                     back = Vector((-RD[0], -RD[1], 0)) * 5.0
                     self.dust.append((Dust(shot, 16, (x, y, hz(x, y)), spread=(files * 1.3, files * 1.3), size=(0.5, 1.1), life=1.6, rise=0.5, back=back, seed=R.randrange(99)), s0 - ranks * 2.0, d0, self.SPEED[gait]))

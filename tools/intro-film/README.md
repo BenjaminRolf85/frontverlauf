@@ -194,7 +194,7 @@ current film, its shots and `public/intro/` stay untouched; new are only own fil
 
 ```bash
 cp tools/intro-film/.cache/film/inked.json tools/intro-film/.cache/anime/   # einmal vor dem ersten Export / once before the first export
-node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/anime/models --only fig_korvat_body,fig_korvat_head,fig_korvat_cape,figatlas_korvat_head_narrow,figatlas_korvat_head_blink,fig_korvat_rider,fig_korvat_lancer,fig_korvat_officer,fig_korvat_foot,fig_korvat_guard,fig_korvat_horse,fig_korvat_banner
+node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/anime/models --only fig_korvat_body,fig_korvat_head,fig_korvat_cape,figatlas_korvat_head_narrow,figatlas_korvat_head_narrowhalf,figatlas_korvat_head_blink,fig_korvat_rider,fig_korvat_lancer,fig_korvat_officer,fig_korvat_foot,fig_korvat_guard,fig_korvat_horse,fig_korvat_banner
 FV_SHEET=turn FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.figsheet --stills 0
 FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.e1b --stills 2.6 --scale 0.5
 FV_RESUME=1 FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.e1b   # 96 Bilder / frames; e1a 72, e1c 24

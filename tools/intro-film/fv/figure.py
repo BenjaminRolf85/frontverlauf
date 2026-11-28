@@ -652,9 +652,15 @@ class Figure:
         self.faces = {'k': k, 'tex': second, 'images': {a: L.atlas_images(a) for a in atlases}, 'keys': []}
         return self
 
-    def face(self, keys):
-        """Mimik-Spur [(t, Atlasname, Anteil 0..1)]: zwischen den Stuetzstellen linear, je Abschnitt eine Zielzeichnung / expression track"""
+    def face(self, keys, step=False):
+        """
+        Mimik-Spur [(t, Atlasname, Anteil 0..1)]: zwischen den Stuetzstellen linear (in Stufen 0, 1/2, 1), je Abschnitt
+        eine Zielzeichnung. step=True: harte Wechsel ohne Mischen, fuer gezeichnete Zwischenbilder (eigene Atlanten).
+        Expression track [(t, atlas name, share 0..1)]: linear between the keys (in steps 0, 1/2, 1), one target drawing
+        per section. step=True: hard changes without blending, for drawn in-betweens (atlases of their own).
+        """
         self.faces['keys'] = sorted(keys, key=lambda k: k[0])
+        self.faces['step'] = step
         return self
 
     def _face_update(self, t):
@@ -669,7 +675,7 @@ class Figure:
                 cur = kf
                 nxt = keys[i + 1] if i + 1 < len(keys) else None
         atlas, k = cur[1], cur[2]
-        if nxt is not None and t > cur[0]:
+        if nxt is not None and t > cur[0] and not f.get('step'):
             u = (t - cur[0]) / max(1e-9, nxt[0] - cur[0])
             if nxt[1] != cur[1] and cur[2] <= 1e-6:
                 atlas = nxt[1]

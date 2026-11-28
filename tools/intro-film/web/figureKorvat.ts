@@ -330,6 +330,8 @@ export const FACES: Record<string, MoodArt> = {
   neutral: NEUTRAL,
   // verengte Augen: Lider halb zu, Brauen innen tief, Zornesfalte / narrowed eyes: lids half closed, brows low inside, frown line
   narrow: { ...NEUTRAL, browIn: () => -0.062, browOut: () => 0.022, upper: () => 0.26, lower: () => 0.3, iris: 0.96, frown: 0.9, forehead: 0.5 },
+  // gezeichnetes Zwischenbild auf dem Weg dorthin (halbe Werte) / a drawn in-between on the way there (half values)
+  narrowhalf: { ...NEUTRAL, browIn: () => -0.031, browOut: () => 0.011, upper: () => 0.13, lower: () => 0.15, iris: 0.98, frown: 0.58, forehead: 0.42 },
   // Blinzeln: Lider zu / blink: lids closed
   blink: { ...NEUTRAL, upper: () => 0.64, lower: () => 0.3, browIn: () => -0.012, browOut: () => -0.008 },
 };
