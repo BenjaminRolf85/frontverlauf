@@ -160,6 +160,9 @@ class _Skin:
         self.rel = self.P - rig.head[self.b]
         self.has_cloth = bool((self.cloth > 1e-4).any())
         self.q = None
+        # Anteil je Ecke, mit dem Kapseln (Schenkel, Unterschenkel) das Tuch wegdruecken (Figure.collide) / share per
+        # vertex by which capsules (thighs, shins) push the cloth away (Figure.collide)
+        self.push = None
 
     def apply(self, q, pos, disp=None, scale=None):
         """Orte in der Pose; q = Quaternionen der Knochen (Pose mal Bindehaltung^-1), pos = Gelenkorte / posed places"""
@@ -194,6 +197,29 @@ def _vnormals(P, tri):
     for k in range(3):
         np.add.at(N, tri[:, k], fn)
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+
+
+def _push(P, share, caps):
+    """
+    Tuch aus Kapseln druecken: je Kapsel (Anfang, Ende, Radius am Anfang, am Ende, Weichheit) wird der Abstand jeder
+    Ecke zur Achse auf ein weiches Maximum aus Abstand und Radius gesetzt (das Tuch legt sich ueber Schenkel und Knie,
+    statt hindurchzugehen). share = Anteil je Ecke (0 = fest).
+    Push cloth out of capsules: per capsule (start, end, radius at the start, at the end, softness) every vertex's
+    distance to the axis becomes a soft maximum of distance and radius (the cloth lies over thigh and knee instead of
+    passing through). share = share per vertex (0 = fixed).
+    """
+    P = P.copy()
+    for a, b, ra, rb, soft in caps:
+        ab = b - a
+        t = np.clip(((P - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+        c = a[None, :] + t[:, None] * ab[None, :]
+        d = P - c
+        dist = np.linalg.norm(d, axis=1)
+        r = ra + (rb - ra) * t
+        new = 0.5 * (dist + r + np.sqrt((dist - r) ** 2 + soft * soft))
+        k = share * np.clip((r + 3.0 * soft - dist) / max(soft, 1e-9), 0.0, 1.0)
+        P += d / np.maximum(dist, 1e-9)[:, None] * ((new - dist) * k)[:, None]
+    return P
 
 
 class Wind:
@@ -251,6 +277,7 @@ class Piece:
         self.name, self.data = name, d
         self.rig = rig or Rig(fig)
         self.floor = floor
+        self.capsules = []
         with open(L.cache_file('units', name + '.bin'), 'rb') as fh:
             blob = fh.read()
 
@@ -334,7 +361,10 @@ class Piece:
 
         def place(sk):
             disp = wind.disp(sk.P, sk.cloth, t) if (wind is not None and sk.has_cloth) else None
-            return sk.apply(q, pos, disp, scale) + sh
+            out = sk.apply(q, pos, disp, scale)
+            if sk.push is not None and self.capsules:
+                out = _push(out, sk.push, [(pos[a], pos[b], ra, rb, soft) for a, b, ra, rb, soft in self.capsules])
+            return out + sh
 
         # Flaeche / fill
         P = place(self.fskin)
@@ -756,6 +786,27 @@ class Figure:
         for fill, line in self.obs.values():
             L.hide(fill, hidden)
             L.hide(line, hidden)
+
+    def collide(self, piece, capsules, gain=5.0, bones=None, soft=0.03):
+        """
+        Tuch dieses Teils weicht den Gliedern aus. capsules = [(Knochen A, Knochen B, Radius bei A, Radius bei B)] in
+        Modelleinheiten (Gelenkorte der Pose). Betroffen sind Ecken mit Tuchwert (Anteil = Tuchwert * gain, hoechstens 1)
+        und, wenn bones genannt ist, Ecken, die weich an einem dieser Knochen haengen (Rockschoss am Schenkel).
+        The cloth of this piece gives way to the limbs. capsules = [(bone A, bone B, radius at A, radius at B)] in model
+        units (joint places of the pose). Affected are vertices with a cloth value (share = cloth value * gain, at most 1)
+        and, if bones is given, vertices hanging softly on one of these bones (a coat skirt on the thigh).
+        """
+        ids = [self.rig.index[b] for b in (bones or [])]
+        for pc in self.pieces:
+            if pc.name != piece:
+                continue
+            pc.capsules = [(self.rig.index[a], self.rig.index[b], ra, rb, soft) for a, b, ra, rb in capsules]
+            for sk in (pc.fskin, pc.hskin, pc.askin, pc.bskin):
+                share = np.clip(sk.cloth * gain, 0.0, 1.0)
+                if ids:
+                    share = np.maximum(share, np.where(np.isin(sk.b, ids) & (sk.w[:, 0] < 0.999), 1.0, 0.0))
+                sk.push = share
+        return self
 
 
 class Baked:

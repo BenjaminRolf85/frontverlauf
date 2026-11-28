@@ -207,10 +207,14 @@ export interface BootOpts {
   gloss?: number;
   /** Sporn in dieser Farbe / spur in this colour */
   spur?: ColorLike;
+  /** Massstab des Fusses (1 = 0.40 lang; kleiner fuer Frauenstiefel) / scale of the foot (1 = 0.40 long; smaller for women's boots) */
+  size?: number;
+  /** Dicke der Sohle als Vielfaches (schwere Stiefel) / sole thickness as a multiple (heavy boots) */
+  sole?: number;
 }
 /** Stiefel: Schaft mit Wade, Fuss mit Spann und Kappe, Sohle und Absatz / boots: shaft with calf, foot with instep and toe cap, sole and heel */
 export function boots(H: Human, o: BootOpts): void {
-  const { b, sk, rig, P } = H, gloss = o.gloss ?? 0.5;
+  const { b, sk, rig, P } = H, gloss = o.gloss ?? 0.5, fs = o.size ?? 1, st = o.sole ?? 1;
   const hgt = o.height ?? P.shin - 0.075;
   for (const [S, s] of SIDES) {
     const kn = rig.head(`knee${S}`), an = rig.head(`foot${S}`);
@@ -231,23 +235,24 @@ export function boots(H: Human, o: BootOpts): void {
     const FR = curve([[0, 0.05, 0.054], [0.04, 0.062, 0.06], [0.09, 0.07, 0.064], [0.17, 0.056, 0.068], [0.27, 0.038, 0.073], [0.35, 0.029, 0.064], [0.4, 0.026, 0.05]]);
     const z0 = -0.095, len = 0.4;
     const path: THREE.Vector3[] = [];
-    for (let i = 0; i <= 10; i++) { const d = (i / 10) * len; path.push(rig.point(fb, [0, yc(d)[0], z0 + d])); }
+    for (let i = 0; i <= 10; i++) { const d = (i / 10) * len; path.push(rig.point(fb, [0, yc(d)[0], (z0 + d) * fs])); }
     sk.part(fb, () => {
-      b.add(limb(path, (d, a) => {
-        const [rv, rh] = FR(d);
+      b.add(limb(path, (d0, a) => {
+        const d = d0 / fs;
+        const [rv, rh0] = FR(d), rh = rh0 * fs;
         // unten flach (steht auf der Sohle) / flat below (stands on the sole)
         const c = Math.cos(a);
         return ell(rv, rh, a) * (c < 0 ? 1 - 0.22 * c * c : 1);
-      }, { seg: 28, step: 0.014, region: o.foot, out: rig.dir(fb, [0, 1, 0]), color: o.color, cap0: 0.045, cap1: 0.04 }), null, { crease: 0.6, gloss });
+      }, { seg: 28, step: 0.014, region: o.foot, out: rig.dir(fb, [0, 1, 0]), color: o.color, cap0: 0.045 * fs, cap1: 0.04 * fs }), null, { crease: 0.6, gloss });
       // Sohle (Rahmen) und Absatz / sole (welt) and heel
       const hw = curve([[0, 0.03], [0.03, 0.056], [0.1, 0.06], [0.17, 0.062], [0.27, 0.076], [0.35, 0.068], [0.395, 0.04], [0.41, 0.012]]);
       const plate = (za: number, zb: number, top: number, bottom: number) => {
         b.add(sheet((u, v) => {
-          const d = za + (zb - za) * u, w = hw(d)[0] * Math.cos((v - 0.5) * 0.4);
-          return rig.point(fb, [(v - 0.5) * 2 * w, top, z0 - 0.005 + d]);
+          const d = za + (zb - za) * u, w = hw(d)[0] * Math.cos((v - 0.5) * 0.4) * fs * (st > 1 ? 1.04 : 1);
+          return rig.point(fb, [(v - 0.5) * 2 * w, top, (z0 - 0.005 + d) * fs]);
         }, { nu: 14, nv: 6, region: b.blank, thick: top - bottom, color: o.soleColor, flip: true }), null, { crease: 1 });
       };
-      plate(0, 0.41, -A + 0.026, -A + 0.012);
+      plate(0, 0.41, -A + 0.012 + 0.014 * st, -A + 0.012);
       plate(0.14, 0.41, -A + 0.014, -A);
       plate(0, 0.115, -A + 0.014, -A);
       if (o.spur) {
