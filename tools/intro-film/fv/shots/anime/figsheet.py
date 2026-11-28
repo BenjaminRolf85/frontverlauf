@@ -105,8 +105,8 @@ def build():
         ld = F.Figure(s, PIECES, loc=(7.5, -0.2, 0), rot=10, wind=wind)
         ld.set_pose(P.STAND)
         ld.update(0.2)
-        s.cam.data.lens = 50
-        s.look((1.6, -15.5, 1.9), (1.6, 0, 1.25))
+        s.cam.data.lens = 44
+        s.look((1.4, -17.0, 1.9), (1.4, 0, 1.3))
     else:
         # Bewegungsprobe (4 s) / motion proof (4 s)
         s = stage(4.0)
