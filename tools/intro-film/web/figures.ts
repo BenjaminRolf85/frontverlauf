@@ -12,6 +12,7 @@ import { buildDravon, dravonFaceAtlas, FACES as DRAVON_FACES } from './figureDra
 import { buildVelkar, FACES as VELKAR_FACES, velkarFaceAtlas } from './figureVelkar';
 import { alveniaFaceAtlas, buildAlvenia, FACES as ALVENIA_FACES } from './figureAlvenia';
 import { buildCoin, buildMeridon, FACES as MERIDON_FACES, meridonFaceAtlas } from './figureMeridon';
+import { buildFlag, buildTroop, TROOP_KITS, type TroopFaction } from './figureTroops';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -51,3 +52,11 @@ FIGURES.fig_meridon_head = () => buildMeridon('head');
 FIGURES.fig_meridon_coat = () => buildMeridon('coat');
 FIGURES.fig_meridon_coin = () => buildCoin();
 for (const face of Object.keys(MERIDON_FACES)) if (face !== 'neutral') FIGURES[`figatlas_meridon_head_${face}`] = () => meridonFaceAtlas(face);
+// Soldaten und Banner der vier Voelker: volle Feinheit (nah) und '_crowd' fuer Heere / soldiers and banners of the four peoples: full fineness (near) and '_crowd' for armies
+for (const f of Object.keys(TROOP_KITS) as TroopFaction[]) {
+  for (const kit of TROOP_KITS[f]) {
+    FIGURES[`fig_${f}_${kit}`] = () => buildTroop(f, kit);
+    FIGURES[`fig_${f}_${kit}_crowd`] = () => withLod(CROWD, () => buildTroop(f, kit));
+  }
+  FIGURES[`fig_${f}_banner`] = () => buildFlag(f);
+}

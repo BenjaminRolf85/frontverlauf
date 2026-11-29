@@ -21,7 +21,7 @@
  * are in fv/poses_leaders.py.
  */
 import * as THREE from 'three';
-import { mix, rng, shade } from '../../../src/render/models/kit';
+import { col, mix, rng, shade } from '../../../src/render/models/kit';
 import { FAITH } from '../../../src/render/models/alveniaFaith';
 import { mat } from '../../../src/render/models/look';
 import { arc, rrect, spline, type Cell, type Pen, type Pt } from '../../../src/render/models/inked/atlas';
@@ -33,7 +33,7 @@ import { UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uv
 import { limb, Skinner, smooth, type Rig } from './figureKit';
 import { arms, belt, boots, floorY, hands, HERO, humanRig, legs, trunk, trunkAt, type Human, type HumanProp, type TrunkRow } from './figureHuman';
 import { finish } from './figureKorvat';
-import { addKeepingFx, atlasOnlyModel, Bust, defineHeadAtlas, drape, heroAtlas, noFade, paintBootFootBase, paintBootShaftBase, paintDrapeFolds, paintFingerBase, paintGloveBase, plate, rod, rowsBetween, scaled, tiny, trunkS, type BustPiece } from './figureLead';
+import { addKeepingFx, atlasOnlyModel, Bust, defineHeadAtlas, drape, heroAtlas, noFade, paintBootFootBase, paintBootShaftBase, paintDrapeFolds, paintGloveBase, plate, rod, rowsBetween, scaled, tiny, trunkS, type BustPiece } from './figureLead';
 
 /** Oberkoerper der Bueste (Abschrift von T in leaderAlvenia.ts) / the bust's torso (copy of T in leaderAlvenia.ts) */
 const T: TorsoSpec = { w: 0.44, d: 0.21, h: 0.34, slope: 0.09, neckR: 0.105, rise: 0.055, square: 0.26, z: -0.01, chest: 0.022 };
@@ -333,7 +333,9 @@ function bodyCells(m: MoodArt): Cell[] {
   const fix = noFade(['chest', 'back', 'side'], { back: paintBackExtra });
   return [
     ...alvenia.cells(m).map((c) => (HEAD_CELLS.has(c.name) ? tiny(c) : fix(c))),
-    { name: 'tunic', w: 440, h: 96, paint: paintTunic },
+    // doppelte Dichte: der Wappenrock steht in der Nahaufnahme der Haende direkt unter den scharfen Bahnen der Bueste
+    // double density: in the close-up of the hands the tabard sits right below the bust's crisp panels
+    scaled({ name: 'tunic', w: 440, h: 96, paint: paintTunic }, 2),
     { name: 'fauld', w: 440, h: 120, paint: paintFauld },
     { name: 'belt', w: 352, h: 28, paint: paintBelt },
     { name: 'buckle', w: 64, h: 64, paint: paintBuckle },
@@ -464,6 +466,30 @@ function cape(H: Human, A: AtlasLayout): void {
 
 export type AlveniaPart = 'body' | 'head' | 'cape';
 let RIG: Rig | null = null;
+
+/**
+ * Unterseite des Kiefers in Hautton: die Bueste faerbt alles hinter der Gesichtsmitte in Haarfarbe, auch die Unterseite
+ * des Kinns; im Spiel sieht das niemand, in einer Nahaufnahme steht dort ein dunkler gezackter Rand wie Bartstoppeln.
+ * skin tone on the underside of the jaw: the bust colours everything behind the middle of the face in hair colour,
+ * the underside of the chin included; nobody sees that in the game, in a close-up it is a dark jagged edge like stubble.
+ */
+function skinUnderJaw(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute, colr = g.getAttribute('color') as THREE.BufferAttribute;
+  const hair = col(mix(mat.dark, mat.window, 0.35)), skin = col(shade(mix(mat.skin, mat.orange, 0.24), 0.9 * 0.9));
+  const isHair = (i: number) => Math.abs(colr.getX(i) - hair.r) + Math.abs(colr.getY(i) - hair.g) + Math.abs(colr.getZ(i) - hair.b) < 0.02;
+  const box = new THREE.Box3();
+  for (let t = 0; t < pos.count; t += 3) if (isHair(t)) for (let k = 0; k < 3; k++) box.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, t + k));
+  const zc = (box.min.z + box.max.z) / 2, yLow = box.min.y + (box.max.y - box.min.y) * 0.4;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let t = 0; t < pos.count; t += 3) {
+    if (!isHair(t)) continue;
+    a.fromBufferAttribute(pos, t); b.fromBufferAttribute(pos, t + 1); c.fromBufferAttribute(pos, t + 2);
+    n.crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize();
+    const m = a.clone().add(b).add(c).multiplyScalar(1 / 3);
+    if (n.y < -0.2 && m.z > zc && m.y < yLow) for (let k = 0; k < 3; k++) colr.setXYZ(t + k, skin.r, skin.g, skin.b);
+  }
+  return g;
+}
 /** Skelett: der Mensch und der Schwertknochen an der rechten Hand (Bindehaltung: Klinge an der Kleinfingerseite) / skeleton: the human plus the sword bone on the right hand (bind pose: blade at the little-finger side) */
 export function alveniaRig(): Rig {
   if (RIG) return RIG;
@@ -481,7 +507,7 @@ export function buildAlvenia(part: AlveniaPart): THREE.BufferGeometry {
   const b = new UvBuilder(A.get('blank')), sk = new Skinner(b, rig);
   const H: Human = { b, sk, rig, P };
   if (part === 'body') body(H, A);
-  else if (part === 'head') sk.part('head', () => addKeepingFx(b, new Bust(alvenia, A, NEUTRAL, rule).part('head')));
+  else if (part === 'head') sk.part('head', () => addKeepingFx(b, skinUnderJaw(new Bust(alvenia, A, NEUTRAL, rule).part('head'))));
   else cape(H, A);
   return finish(b, sk, id, part === 'head' ? 'head' : part === 'cape' ? 'chest' : 'root', { faction: 'alvenia', part, floor: FLOOR, faces: Object.keys(FACES).map(headAtlas) });
 }

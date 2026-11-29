@@ -21,6 +21,8 @@ from . import poses_leaders as PL
 # Schenkel und Unterschenkel als Kapseln (Radius am Hueft-, Knie-, Knoechelgelenk) / thighs and shins as capsules (radius at hip, knee, ankle joint)
 LEGS = [('legL', 'kneeL', 0.165, 0.125), ('legR', 'kneeR', 0.165, 0.125), ('kneeL', 'footL', 0.125, 0.1), ('kneeR', 'footR', 0.125, 0.1)]
 
+# Schenkel fuer den Rockschoss (weich an den Beinen haengende Ecken des Koerperteils) / thighs for the coat skirt (vertices of the body piece hanging softly on the legs)
+SKIRT = [('legL', 'kneeL', 0.185, 0.14), ('legR', 'kneeR', 0.185, 0.14)]
 # Rumpf als zwei Kapseln von der Huefte zur Schulter (das Tuch bleibt vor dem Koerper) / the trunk as two capsules from hip to shoulder (cloth stays off the body)
 BODY = [('legL', 'armL', 0.2, 0.2), ('legR', 'armR', 0.2, 0.2)]
 
@@ -29,6 +31,7 @@ LEADERS = {
         'pieces': ['fig_korvat_body', 'fig_korvat_head', 'fig_korvat_cape'], 'head': 'fig_korvat_head', 'cloth': ['fig_korvat_cape'],
         'faces': {'neutral': 'fig-korvat-head', 'narrow': 'fig-korvat-head-narrow', 'narrowhalf': 'fig-korvat-head-narrowhalf', 'blink': 'fig-korvat-head-blink'},
         'height': 1.86, 'wind': dict(direction=(-0.7, 0, -0.7), strength=0.35, wave=0.07), 'stand': P.STAND, 'hero': P.KORVAT_POINT, 'hero_rot': 12,
+        'collide': {'fig_korvat_cape': LEGS}, 'skirt': {'fig_korvat_body': SKIRT},
     },
     'dravon': {
         'pieces': ['fig_dravon_body', 'fig_dravon_head', 'fig_dravon_coat'], 'head': 'fig_dravon_head', 'cloth': ['fig_dravon_coat'],
@@ -66,6 +69,8 @@ def make(shot, key, loc=(0, 0, 0), rot=0.0, wind=None, pose=None, t=0.0, height=
         fig.no_rim(c)
     for piece, caps in sp.get('collide', {}).items():
         fig.collide(piece, caps)
+    for piece, caps in sp.get('skirt', {}).items():
+        fig.collide(piece, caps, bones=('legL', 'legR'), soft=0.045)
     glow_keys(fig)
     fig.set_pose(pose if pose is not None else sp['stand'])
     fig.update(t)
@@ -497,7 +502,9 @@ def stage_alvenia(kind):
         face_keys(fig, sp, [(0.0, 'narrowhalf', 0.0), (0.3, 'narrowhalf', 1.0), (0.385, 'narrow', 1.0)], step=True)
         fig.update(0.0)
         e = fig.world('eyes')
-        cam0 = camera(s, e + Vector((0, 0, 0.0)), 1.15, -10.0, -0.3, 85)
+        # fast auf Augenhoehe und mit langer Brennweite: steil von unten zeigt der Helm seine Unterseite und das Kinn seine Kante
+        # almost at eye level with a long lens: steeply from below the helmet shows its underside and the chin its edge
+        cam0 = camera(s, e + Vector((0, 0, -0.02)), 2.5, -14.0, -0.1, 175)
 
         @s.on
         def update(t):
@@ -643,4 +650,51 @@ def stage_meridon(kind):
 
 
 STAGES = {'dravon': stage_dravon, 'velkar': stage_velkar, 'alvenia': stage_alvenia, 'meridon': stage_meridon}
-SOLDIERS = {}
+# ---------- Soldaten / soldiers ----------
+# je Volk: (Teil, Pose, Koerperhoehe) der Ausruestungen / per people: (piece, pose, body height) of the kits
+TROOPS = {
+    'dravon': [('fig_dravon_rifle', PL.TROOP_EASE), ('fig_dravon_guard', PL.TROOP_ORDER), ('fig_dravon_officer', PL.TROOP_OFFICER)],
+    'velkar': [('fig_velkar_trooper', PL.TROOP_EASE), ('fig_velkar_tech', PL.TROOP_TECH)],
+    'alvenia': [('fig_alvenia_warden', PL.TROOP_ORDER), ('fig_alvenia_paladin', PL.TROOP_KNEEL), ('fig_alvenia_paladin', PL.TROOP_SWORD)],
+    'meridon': [('fig_meridon_sailor', PL.TROOP_EASE), ('fig_meridon_marine', PL.TROOP_ORDER)],
+}
+
+
+def soldier(shot, piece, pose, loc=(0, 0, 0), rot=0.0, wind=None, t=0.0, height=1.8):
+    """Soldat eines Volkes aufstellen (Tuch weicht den Beinen aus) / place a people's soldier (cloth gives way to the legs)"""
+    fig = F.Figure(shot, [piece], loc=loc, rot=rot, height=height, wind=wind or F.Wind(direction=(-0.8, 0, -0.6), strength=0.22, wave=0.06), name=piece)
+    fig.collide(piece, LEGS + BODY)
+    fig.set_pose(pose)
+    fig.update(t)
+    return fig
+
+
+def flag(shot, faction, loc=(0, 0, 0), rot=180.0, height=3.3, wind=None):
+    """Banner eines Volkes / a people's banner"""
+    return F.Figure(shot, ['fig_%s_banner' % faction], loc=loc, rot=rot, height=height, wind=wind or F.Wind((-1, 0, 0.15), 0.25, 0.14, speed=1.3), ground=(), crease_k=1.2, name='banner')
+
+
+def soldiers_sheet(who):
+    """Bogen: die Soldaten des Volkes, ihr Banner, daneben der Anfuehrer (Massstab) / sheet: the people's soldiers, their banner, the leader beside them (scale)"""
+    s = L.Shot(1.0)
+    s.toon.day()
+    rot, _sdir = A.sun_rot(140.0, 42.0)
+    s.sunlight(rot=tuple(rot))
+    L.sky(s, [(-1, 'paper100'), (1, 'paper50')])
+    L.ground(s, 'paper100', size=60, sub=2)
+    kits = TROOPS[who]
+    n = len(kits)
+    x0 = -(n + 1.6) * 0.62
+    for i, (piece, pose) in enumerate(kits):
+        soldier(s, piece, pose, loc=(x0 + i * 1.25, 0, 0), rot=14 - 8 * i, t=0.3 + i)
+    b = flag(s, who, loc=(x0 + n * 1.25 - 0.15, 0.5, 0))
+    b.update(0.4)
+    sp = LEADERS[who]
+    make(s, who, loc=(x0 + n * 1.25 + 1.5, 0, 0), rot=-12, pose=sp['stand'], t=0.2)
+    s.cam.data.lens = 60
+    cx = x0 + (n * 1.25 + 1.5) / 2
+    s.look((cx, -11.5, 1.5), (cx, 0, 1.28))
+    return s
+
+
+SOLDIERS = {k: (lambda k=k: soldiers_sheet(k)) for k in TROOPS}

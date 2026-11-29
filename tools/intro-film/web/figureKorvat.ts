@@ -29,6 +29,7 @@ import { sheet, stud, torsoPoint, type TorsoSpec } from '../../../src/render/mod
 import { fold, GOLD, GOLD_DARK, lineScale, moodArt, type MoodArt } from '../../../src/render/models/inked/leaderPaint';
 import { REF, UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uvkit';
 import { limb, pickTriangles, Skinner, smooth, type Rig } from './figureKit';
+import { noFade } from './figureLead';
 import { arms, belt, boots, floorY, hands, HERO, humanRig, legs, trunk, trunkAt, type Human, type TrunkRow } from './figureHuman';
 
 const L = look('korvat');
@@ -283,15 +284,13 @@ function paintCapeCollar(p: Pen): void {
 const tiny = (c: Cell): Cell => ({ ...c, w: 8, h: 8, design: [c.w, c.h] });
 /**
  * Die Bueste dunkelt Brust, Ruecken und Seiten zum unteren Rand ab (dort endet sie im Spiel). Die Figur geht weiter:
- * derselbe Verlauf umgekehrt hebt das wieder auf (nur die Tonschicht, Orden und Paspeln bleiben).
- * The bust darkens chest, back and sides towards its bottom edge (where it ends in the game). The figure goes on: the
- * same gradient reversed cancels that (the tone layer only, medals and piping stay).
+ * genau dieser Verlauf entfaellt beim Malen der Zelle (figureLead.noFade). Ein Gegenverlauf darueber (so war es
+ * zuerst) loescht die Schatten der Bueste in dem Streifen und hinterlaesst ein helles Band quer ueber die Brust.
+ * The bust darkens chest, back and sides towards its bottom edge (where it ends in the game). The figure goes on:
+ * exactly this gradient is dropped while the cell is painted (figureLead.noFade). A counter gradient on top (the first
+ * approach) erases the bust's shades in that strip and leaves a light band across the chest.
  */
-const UNFADE: Record<string, [number, number]> = { chest: [1 - 0.12 / (T.h + T.rise), 1 / 0.8], back: [0.6, 1 / 0.82], side: [0.55, 1 / 0.82] };
-const unfade = (c: Cell): Cell => {
-  const f = UNFADE[c.name];
-  return f ? { ...c, paint: (p) => { c.paint(p); p.gradient(0, p.h * f[0], p.w, p.h * (1 - f[0]), [0, p.h * f[0]], [0, p.h], 1, f[1]); } } : c;
-};
+const unfade = noFade(['chest', 'back', 'side']);
 
 /** Zellen des Koerpers: die der Bueste (Kopfzellen winzig) und das Kostuem / cells of the body: the bust's (head cells tiny) and the costume */
 function bodyCells(m: MoodArt): Cell[] {
@@ -407,7 +406,10 @@ function body(H: Human, A: AtlasLayout): void {
   sk.part('clavL', () => addKeepingFx(b, bustPart(A, ['epL'])));
   sk.part('clavR', () => addKeepingFx(b, bustPart(A, ['epR'])));
 
-  trunk(H, { region: A.get('tunic'), color: COAT, rows: ROWS, beltY: BELT_Y[0], follow: 0.7 });
+  // der Rockschoss folgt dem Schenkel nur halb; den Rest schiebt der Schenkel in Blender weg (Figure.collide): so legt
+  // er sich ueber einen gehobenen Schenkel, statt als Lappen mitzuschwingen / the skirt follows the thigh only half way;
+  // the thigh pushes the rest away in Blender (Figure.collide): it lies over a raised thigh instead of swinging along as a lobe
+  trunk(H, { region: A.get('tunic'), color: COAT, rows: ROWS, beltY: BELT_Y[0], follow: 0.42 });
   belt(H, ROWS, BELT_Y[0], BELT_Y[1], A.get('belt'), BELT);
   const spine = sk.chain(['root', 'spine', 'chest'], 0.07);
   sk.part(spine, () => {

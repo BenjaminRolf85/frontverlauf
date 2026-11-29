@@ -40,6 +40,8 @@ def marshal(shot, top, wind=None):
     """Brodnik auf der Felsplatte (Standhoehe top), dazu der Block unter dem linken Fuss / Brodnik on the slab (standing height top), plus the block under the left foot"""
     fig = F.Figure(shot, PIECES, loc=(K.M[0], K.M[1], top), rot=180.0 - FACING, wind=wind or F.Wind(direction=(-0.9, 0.0, -0.44), strength=0.85, wave=0.12, speed=1.15, lift=0.5))
     fig.no_rim('fig_korvat_cape')
+    # der Rockschoss legt sich ueber den gehobenen Schenkel (statt als Lappen mitzuschwingen) / the skirt lies over the raised thigh (instead of swinging along as a lobe)
+    fig.collide('fig_korvat_body', [('legL', 'kneeL', 0.185, 0.14), ('legR', 'kneeR', 0.185, 0.14)], bones=('legL', 'legR'), soft=0.045)
     fig.set_pose(P.KORVAT_POINT)
     fig.update(0.0)
     p = fig.world('ballL')

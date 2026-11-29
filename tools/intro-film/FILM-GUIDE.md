@@ -18,6 +18,11 @@ Dateien / files:
 | `fv/korvat.py` | Welt der Korvat: Gelaende, Himmel, Fels, Gras, Heer, Licht / the Korvat world |
 | `fv/shots/anime/e1a.py`, `e1b.py`, `e1c.py` | die drei Einstellungen / the three shots |
 | `fv/shots/anime/figsheet.py` | Kontrollboegen (`FV_SHEET=turn, poses, one, half, hands, face, army, motion`) / check sheets |
+| `web/figureLead.ts` | Werkzeug der weiteren Anfuehrer: Bueste nach Teilen zerlegen (`Bust`), `noFade`, haengendes Tuch (`drape`), Platten, gemeinsame Maler / tools of the further leaders: splitting the bust by pieces, hanging cloth, plates, shared painters |
+| `web/figureDravon.ts`, `figureVelkar.ts`, `figureAlvenia.ts`, `figureMeridon.ts` | Voss, Kesh, Valen, Nerezza: Kostuem, Zellen, Mimik / costume, cells, face drawings |
+| `web/figureTroops.ts` | Soldaten und Banner der vier Voelker (`fig_<volk>_<ausruestung>`, `_crowd` fuer Heere) / soldiers and banners of the four peoples |
+| `fv/leaders.py`, `fv/poses_leaders.py` | `LEADERS`, `make()`, Probenbuehnen, Soldaten, Posen der vier / leaders table, stages of the proofs, soldiers, poses |
+| `fv/shots/anime/leadsheet.py` | Boegen und Proben (`FV_LEADER`, `FV_SHEET=turn, one, half, face, hands, hero, close, motion, soldiers, lineup, sil, ref`) / sheets and proofs |
 
 ```bash
 PY=/tmp/bpyenv/bin/python
@@ -162,6 +167,56 @@ Aufwand fuer einen weiteren Anfuehrer mit diesem Baukasten: Kostuem und Maler 0,
 Zellen; Arme, Haende, Beine, Stiefel kommen fertig), Posen und Mimik 0,25 Tag, die drei Einstellungen in einer
 vorhandenen Welt 0,5 Tag plus rund 1,5 Stunden Rendern. Die Welt selbst (Gelaende, Himmel, Heer) ist der groessere Teil.
 
+### 7. Die vier weiteren Anfuehrer (Stufe B1)
+
+Voss (Dravon), Kesh (Velkar), Valen (Alvenia), Nerezza (Meridon) sind nach demselben Muster gebaut wie Brodnik; was
+dabei neu ins Werkzeug kam, gilt fuer jede weitere Figur.
+
+```bash
+node tools/intro-film/export-models.mjs --quality anime --only fig_dravon_body,fig_dravon_head,fig_dravon_coat,figatlas_dravon_head_narrow,figatlas_dravon_head_narrowhalf,figatlas_dravon_head_blink
+FV_LEADER=dravon FV_SHEET=turn FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.leadsheet --stills 0
+FV_LEADER=velkar FV_SHEET=close FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.leadsheet --stills 0.9
+FV_LEADER=meridon FV_SHEET=motion FV_RESUME=1 FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.leadsheet --scale 0.667 --out <ordner>
+```
+
+- **Bueste zerlegen** (`figureLead.Bust`): die Bueste wird unveraendert gebaut und nach zusammenhaengenden Teilen
+  (gemeinsame Ecken) geordnet; eine kleine Regel je Anfuehrer weist jedem Teil eine Gruppe zu (Kopf, Hals, Kragen,
+  Brust, Schulterstueck, Mantelschale, Zopf, Federn). So landet die Rueckseite einer Maske beim Kopf und ein Knopf auf
+  der Brust bei der Brust, ohne nach Hoehen zu raten. `partWhere` laesst Dreiecke weg (unterer Rand einer Schale).
+- **Kein Gegenverlauf** (`noFade`): die Tonschicht deckt, sie multipliziert nicht. Der Verlauf, mit dem die Bueste zum
+  unteren Rand abdunkelt, wird beim Malen weggelassen; ein Gegenverlauf loescht die Schatten und hinterlaesst ein
+  helles Band (so war es bei Brodnik, jetzt behoben). `noFade(namen, {zelle: maler})` ergaenzt zugleich eine Zelle der
+  Bueste (Stickerei auf dem Ruecken). `scaled(zelle, k)` legt eine Zelle groesser an, die Zeichnung behaelt ihre Masse.
+- **Tuch** (`drape`): Platte mit Aussen- und Innenseite an einer Ansatzlinie (Rumpf, Schulter, Schale der Bueste),
+  Oeffnung vorn, Falten, Tuchwert zum Saum. Haengt ein Tuch an einer Schale der Bueste (Keshs Kittel), kommen Schale
+  und Schoss in dasselbe Teil und treffen sich Ecke auf Ecke (`shellPoint`, gleiche Spalten): keine Naht.
+  Seitenverhaeltnis der Zelle an der Stelle der Zeichnung pruefen (`design`), sonst wird ein Emblem oval.
+- **Tuch weicht aus** (`Figure.collide(teil, kapseln)`): Schenkel, Unterschenkel und Rumpf als Kapseln zwischen
+  Gelenken; Tuch wird je Bild weich herausgedrueckt. Mit `bones=('legL', 'legR')` gilt das auch fuer den Rockschoss des
+  Koerperteils (Brodnik: der Schoss legt sich ueber den gehobenen Schenkel, `follow` nur noch 0,42).
+- **Gegenstand in der Hand**: eigener Knochen am Handgriff (`rig.add({ name: 'sword', parent: 'handR', kind: 'free',
+  bind: [90, 0, 0] })`), Pose `'sword': 'up'` stellt ihn lotrecht (aufgestuetztes Schwert, Gewehr bei Fuss); Winkel
+  statt `'up'` fuer alles andere. Arme dazu mit einer kleinen Ausgleichsrechnung ueber `Rig.fk` suchen (Ziel: Griffpunkt,
+  Achse der Hand), nicht raten; Handgelenk hoechstens rund 30 Grad.
+- **Koerperbau**: `HumanProp` (Schulter, Huefte, Laengen, Hand), `bulk` der Glieder, Taille und Hueften in den
+  Rumpfzeilen, `boots({ size, sole })`, `arms({ cuffFlare })` fuer Stulpen. Frau: schmale Taille (0,26 bis 0,28 gegen
+  0,38 an der Brust), Hueften, Glieder 0,74 bis 0,9, Hand 0,88 bis 0,92, Fuss 0,9 bis 0,95, Gewicht auf einem Bein.
+- **Leuchten**: Farben der Leuchtliste des Spiels leuchten von selbst (Alvenia, Tuerkis der Velkar). Andere ueber
+  `meta.glow` im Export (Keshs Gruen); `leaders.glow_keys` setzt die Maske, `glow(fig, teil, k)` die Staerke je Bild.
+- **Haut**: `paintSkinHand`, `paintSkinFinger` (Knoechel, Sehnen, Naegel) fuer blosse Haende (Nerezza).
+- **Figur aufstellen**: `LD.make(shot, 'velkar', loc, rot, pose)` (Tuch ohne Randlicht, Ausweichen, Leuchtmaske);
+  Soldaten `LD.soldier(shot, 'fig_alvenia_paladin', PL.TROOP_KNEEL, ...)`, Banner `LD.flag(shot, 'meridon', ...)`.
+  Koerperhoehen: Voss 1,90, Kesh 1,80, Valen 1,80, Nerezza 1,74, Soldaten 1,80.
+- **Kamera**: Valen und Nerezza nicht steil von unten ins Gesicht (die Unterseite des Kinns ist im Spiel nie zu sehen);
+  Gesichter auf Augenhoehe und mit langer Brennweite (Abstand 2,5, Brennweite 175), Untersicht nur fuer die ganze
+  Figur. Die Bueste faerbt den Kopf hinter der Gesichtsmitte in Haarfarbe, auch unter dem Kiefer; `skinUnderJaw`
+  (figureAlvenia.ts) setzt diese Dreiecke auf Hautton, sonst steht dort ein dunkler Zackenrand wie Bartstoppeln.
+- **Dichte neben der Bueste**: eine Zelle, die in einer Nahaufnahme direkt an eine Zelle der Bueste grenzt, braucht
+  deren Texeldichte (`scaled(zelle, 2)` fuer Valens Wappenrock), sonst stehen scharfe ueber weichen Linien.
+
+Was die Heimat-Einstellungen von anderen Modellen brauchen: siehe Uebergabebericht der Stufe B1 (Fahrzeuge, Schiffe
+und Laeufer bleiben die Modelle des Spiels).
+
 ---
 
 ## English
@@ -284,3 +339,46 @@ processes at once do not pay (the cores are saturated) and, with a second agent,
 Effort for another leader with this kit: costume and painters 0.5 to 1 day (splitting the bust, trunk, cells; arms,
 hands, legs, boots come ready), poses and expression 0.25 day, the three shots in an existing world 0.5 day plus about
 1.5 hours of rendering. The world itself (terrain, sky, army) is the larger part.
+
+### 7. The four further leaders (stage B1)
+
+Voss (Dravon), Kesh (Velkar), Valen (Alvenia), Nerezza (Meridon) are built on the same pattern as Brodnik; what
+was added to the tools along the way applies to every further figure. (Commands above.)
+
+- **Splitting the bust** (`figureLead.Bust`): the bust is built unchanged and sorted into connected pieces (shared
+  vertices); a small rule per leader gives each piece a group (head, neck, collar, chest, shoulder piece, coat shell,
+  braid, feathers). The back of a mask thus goes with the head and a button on the chest with the chest, without
+  guessing by heights. `partWhere` drops triangles (the bottom rim of a shell).
+- **No counter gradient** (`noFade`): the tone layer covers, it does not multiply. The gradient by which the bust
+  darkens towards its bottom edge is left out while painting; a counter gradient erases the shades and leaves a light
+  band (that was the case on Brodnik, fixed now). `noFade(names, {cell: painter})` also extends a cell of the bust
+  (embroidery on the back). `scaled(cell, k)` defines a cell larger while the drawing keeps its measures.
+- **Cloth** (`drape`): a sheet with an outside and an inside on an attach line (trunk, shoulder, a shell of the bust),
+  an opening at the front, folds, a cloth value towards the hem. If cloth hangs on a shell of the bust (Kesh's coat),
+  shell and skirt go into the same piece and meet vertex on vertex (`shellPoint`, the same columns): no seam. Check
+  the cell's aspect ratio where the drawing sits (`design`), otherwise an emblem turns oval.
+- **Cloth gives way** (`Figure.collide(piece, capsules)`): thighs, shins and trunk as capsules between joints; cloth is
+  pushed out softly per frame. With `bones=('legL', 'legR')` this also covers the coat skirt of the body piece
+  (Brodnik: the skirt lies over the raised thigh, `follow` down to 0.42).
+- **A hand-held item**: a bone of its own at the grip (`rig.add({ name: 'sword', parent: 'handR', kind: 'free', bind:
+  [90, 0, 0] })`), the pose `'sword': 'up'` stands it plumb (planted sword, rifle at order arms); angles instead of
+  `'up'` for everything else. Find the arms with a small fit over `Rig.fk` (target: grip point, hand axis), do not
+  guess; keep the wrist within about 30 degrees.
+- **Build**: `HumanProp` (shoulder, hip, lengths, hand), `bulk` of the limbs, waist and hips in the trunk rows,
+  `boots({ size, sole })`, `arms({ cuffFlare })` for gauntlets. A woman: narrow waist (0.26 to 0.28 against 0.38 at
+  the chest), hips, limbs 0.74 to 0.9, hand 0.88 to 0.92, foot 0.9 to 0.95, weight on one leg.
+- **Glow**: colours on the game's glow list glow by themselves (Alvenia, the Velkar teal). Others through `meta.glow`
+  in the export (Kesh's green); `leaders.glow_keys` sets the mask, `glow(fig, piece, k)` the strength per frame.
+- **Skin**: `paintSkinHand`, `paintSkinFinger` (knuckles, tendons, nails) for bare hands (Nerezza).
+- **Placing a figure**: `LD.make(shot, 'velkar', loc, rot, pose)` (cloth without rim light, collision, glow mask);
+  soldiers `LD.soldier(shot, 'fig_alvenia_paladin', PL.TROOP_KNEEL, ...)`, banner `LD.flag(shot, 'meridon', ...)`.
+  Body heights: Voss 1.90, Kesh 1.80, Valen 1.80, Nerezza 1.74, soldiers 1.80.
+- **Camera**: do not look steeply up into Valen's and Nerezza's faces (the underside of the chin is never seen in the
+  game); faces at eye level with a long lens (distance 2.5, lens 175), low angles only for the whole figure. The bust
+  colours the head behind the middle of the face in hair colour, under the jaw as well; `skinUnderJaw`
+  (figureAlvenia.ts) sets those triangles to skin tone, otherwise a dark jagged edge like stubble sits there.
+- **Density next to the bust**: a cell that borders a cell of the bust in a close-up needs the bust's texel density
+  (`scaled(cell, 2)` for Valen's tabard), otherwise crisp lines sit above soft ones.
+
+What the homeland shots need from other models: see the hand-over report of stage B1 (vehicles, ships and walkers
+stay the game's models).

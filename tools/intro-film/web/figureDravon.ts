@@ -70,9 +70,6 @@ function rule(p: BustPiece): string {
 
 // ---------- Zeichnung / drawing ----------
 
-/** helle Linie mit Tusche daneben (Fuge, Naht auf Schwarz) / a light line with ink beside it (joint, seam on black) */
-const joint = (p: Pen, pts: Pt[], w: number, lw: (n: number) => number) => { p.mark(pts, lw(w), EDGE, 0.75, { taper: 0.08, wobble: 0.3 }); p.line(pts.map((q): Pt => [q[0] + lw(1), q[1] + lw(1)]), lw(1), { taper: 0.1, wobble: 0.3 }); };
-
 /** Mantel unter dem Brustkorb bis unter das Koppel: s rundum (0.5 = vorn), t von y = 0 bis TUNIC_END / coat below the rib cage to below the belt */
 function paintTunic(p: Pen): void {
   const W = p.w, H = p.h, lw = lineScale(W / 2.6), u1 = W / 2.64;

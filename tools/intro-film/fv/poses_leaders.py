@@ -24,7 +24,7 @@ DRAVON_WATCH = {**DRAVON_WALL, 'spine': [-2, 0, 2], 'chest': [-6, 0, 3], 'neck':
 # yard, the left stays behind the back
 DRAVON_ORDER = {
     **DRAVON_WALL, 'spine': [-2, 0, -3], 'chest': [-6, 0, -6], 'neck': [4, 0, 4], 'head': [1, 0, 6],
-    'clavR': [3, 4], 'armR': [22, 12, -6], 'elbowR': [92], 'handR': [0, -26, 4], 'fingersR': 'fist',
+    'clavR': [3, 4], 'armR': [16, 34, -2], 'elbowR': [88], 'handR': [0, -30, 40], 'fingersR': 'fist',
 }
 
 # ---------- Velkar: Direktor Kesh / Director Kesh ----------
@@ -84,3 +84,43 @@ NEREZZA_COIN = {
     'fingersR': {'thumb1': [-30, 50, 0], 'thumb2': [12], 'thumb3': [14], 'index1': [16, 6], 'index2': [22], 'index3': [14], 'middle1': [12, 1], 'middle2': [20], 'middle3': [12],
                  'ring1': [16, -4], 'ring2': [22], 'ring3': [14], 'pinky1': [22, -10], 'pinky2': [26], 'pinky3': [16]},
 }
+
+# ---------- Soldaten der vier Voelker / soldiers of the four peoples ----------
+# Gewehr bei Fuss: der Kolben neben dem rechten Fuss, die Rechte am Lauf ('prop' steht lotrecht), die Linke an der Hosennaht
+# order arms: the butt beside the right foot, the right hand on the barrel ('prop' stands plumb), the left at the trouser seam
+TROOP_ORDER = {
+    **STAND, 'prop': 'up', 'chest': [-5, 0, 0], 'head': [-3, 0, 0],
+    'armR': [8, 12, -4], 'elbowR': [20], 'handR': [0, 0, -30], 'fingersR': 'grip',
+    'armL': [-2, 8, -8], 'elbowL': [10], 'fingersL': 'fist', 'legL': [0, 5, 10], 'legR': [0, 5, 10],
+}
+# Ruehrt euch: die Haende am Koppel / at ease: the hands at the belt
+TROOP_EASE = {
+    **STAND, 'head': [-3, 0, 0], 'armL': [-4, 12, -18], 'elbowL': [48], 'handL': [14, 0, 10], 'fingersL': 'fist',
+    'armR': [-4, 12, -18], 'elbowR': [48], 'handR': [14, 0, 10], 'fingersR': 'fist', 'legL': [0, 7, 10], 'legR': [0, 7, 10],
+}
+# Offizier: die Linke auf dem Ruecken, die Rechte haelt den Stab aufrecht vor der Schulter
+# officer: the left hand behind the back, the right holds the baton upright in front of the shoulder
+TROOP_OFFICER = {
+    **STAND, 'prop': 'up', 'chest': [-7, 0, 0], 'head': [-3, 0, 8],
+    'armL': [-36, 19, -89], 'elbowL': [93], 'handL': [16, 0, 0], 'fingersL': 'fist',
+    'armR': [20, 10, -6], 'elbowR': [96], 'handR': [0, -10, 0], 'fingersR': 'fist', 'legL': [0, 9, 10], 'legR': [0, 9, 10],
+}
+# Techniker: das Messgeraet vor der Brust, der Blick darauf / technician: the meter in front of the chest, eyes on it
+TROOP_TECH = {
+    **STAND, 'prop': 'up', 'chest': [2, 0, -4], 'neck': [8, 0, -6], 'head': [10, 0, -8],
+    'armR': [24, 4, -24], 'elbowR': [104], 'handR': [0, -10, 0], 'fingersR': 'grip',
+    'armL': [18, 2, -30], 'elbowL': [96], 'handL': [0, 0, -20], 'fingersL': 'point',
+}
+# Paladin kniet: rechtes Knie am Boden, linker Fuss vorn, das Schwert vor sich aufgestellt ('prop' lotrecht), die
+# Linke auf dem linken Knie, der Kopf gesenkt / a paladin kneels: right knee on the ground, left foot in front, the
+# sword stood up in front ('prop' plumb), the left hand on the left knee, the head bowed
+TROOP_KNEEL = {
+    'prop': 'up', 'root': [4, 0, 0], 'spine': [2, 0, 0], 'chest': [-2, 0, 0], 'neck': [8, 0, 0], 'head': [12, 0, 0],
+    'legL': [86, 6, 4], 'kneeL': [92], 'footL': 'flat:4',
+    'legR': [-6, 6, 4], 'kneeR': [98], 'footR': [-62, 0, 0],
+    'clavR': [4, 6], 'armR': [62, 4, -30], 'elbowR': [92], 'handR': [0, -12, 20], 'fingersR': 'grip',
+    'armL': [44, 6, -8], 'elbowL': [58], 'handL': [20, 0, -70], 'fingersL': 'relaxed',
+}
+# Paladin steht: das Schwert vor dem rechten Fuss aufgestellt, die Rechte am Griff / a paladin stands: the sword stood
+# up in front of the right foot, the right hand on the grip
+TROOP_SWORD = {**TROOP_ORDER, 'armR': [22, 8, -10], 'elbowR': [64], 'handR': [0, -8, 0]}
