@@ -709,6 +709,9 @@ class MeridonNow:
             sh = Ship(self.s, self.cam, name, destroyer, self.mats, loc, heading, speed, ink=ink, bob=0.14, seed=5 + len(self.ships), smoke=self.smoke, flag=5.0)
         elif kind == 'privateer':
             sh = Ship(self.s, self.cam, name, lambda mb, R: privateer(mb, R, self.pal, length=opt.get('length', 54.0)), self.mats, loc, heading, speed, ink=ink, bob=0.24, seed=9 + len(self.ships), flag=0)
+            # Segel werfen keinen Schatten: sonst zerfallen sie in gezackte Flecken (Segel beschatten Segel)
+            # sails cast no shadow: otherwise they break into jagged patches (sails shading sails)
+            sh.ob.visible_shadow = False
         else:
             sh = Ship(self.s, self.cam, name, landing_boat, self.mats, loc, heading, speed, ink=ink * 0.8, bob=0.22, seed=13 + len(self.ships), flag=2.2)
         self.ships.append(sh)

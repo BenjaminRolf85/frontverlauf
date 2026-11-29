@@ -82,9 +82,7 @@ def fleet():
         ('destroyer', 'dd2', (84.0, -404.0, 0.0), out, 6.0),
         ('privateer', 'pv1', (54.0, -311.0, 0.0), out + 6.0, 3.2),
         ('privateer', 'pv2', (145.0, -56.0, 0.0), out + 4.0, 2.8, {'length': 46.0}),
-        ('boat', 'lb1', (23.0, -438.0, 0.0), out - 6.0, 5.0),
-        ('boat', 'lb2', (36.0, -446.0, 0.0), out - 6.0, 5.0),
-        ('boat', 'lb3', (29.0, -424.0, 0.0), out - 6.0, 5.0),
+        # keine Landungsboote: hinter der Plattform ragten nur ihre Flaggen ins Bild / no landing boats: behind the platform only their flags showed
     ]
 
 
