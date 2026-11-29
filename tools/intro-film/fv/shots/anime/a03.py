@@ -33,7 +33,7 @@ from . import a02 as A02
 
 DUR = 3.0
 CAM = (92.2, 70.4)
-PITCH = (1.4, 6.7)
+PITCH = (3.0, 6.9)
 AZ = -3.5
 # Terrasse: x0, x1, Vorderkante y, Wand y / terrace: x0, x1, front edge y, wall y
 TER = (82.0, 100.6, 90.3, 95.4)
@@ -165,6 +165,23 @@ def build():
         x_, y_ = float(Rs.uniform(80, 104)), float(Rs.uniform(72, 93))
         a_ = float(Rs.uniform(0, 3.14))
         cv.line((x_, y_), (x_ + 0.34 * math.cos(a_), y_ + 0.34 * math.sin(a_)), 0.035, c('yellow400', 'paper200', 0.5), 0.8)
+    # Pfuetze vor dem Karren: sie faengt die warmen Fenster der Terrasse (die Kamera schwenkt nur, darum darf die
+    # Spiegelung gemalt sein) / a puddle before the cart: it catches the terrace's warm windows (the camera only tilts,
+    # so the reflection may be painted)
+    Rp = np.random.default_rng(23)
+    for (px_, py_, pr_, sq_) in ((93.4, 81.6, 1.5, 0.42), (95.2, 82.3, 0.8, 0.4), (91.6, 80.9, 0.6, 0.45)):
+        cv.disc((px_, py_), pr_, c('ink700', 'sky800', 0.45), 0.9, soft=0.06, squash=sq_)
+    for k_ in range(14):
+        wx_ = float(Rp.uniform(91.4, 95.8))
+        if abs(wx_ - 93.4) > 1.35 and abs(wx_ - 95.2) > 0.7:
+            continue
+        cv.rect(wx_, 81.0, wx_ + float(Rp.uniform(0.07, 0.16)), 82.0 + float(Rp.uniform(-0.2, 0.3)), c('window300', 'sunDusk', 0.25), 0.85)
+    cv.disc((93.4, 81.6), 1.5, c('paper50', 'sunDusk', 0.3), 0.18, soft=0.5, squash=0.12)
+    # Stroh und Spaene auch vorn, wo die Kamera beginnt / straw and shavings in front as well, where the camera starts
+    for _ in range(90):
+        x_, y_ = float(Rp.uniform(86, 99)), float(Rp.uniform(76, 84))
+        a_ = float(Rp.uniform(0, 3.14))
+        cv.line((x_, y_), (x_ + 0.28 * math.cos(a_), y_ + 0.28 * math.sin(a_)), 0.03, c('yellow400', 'paper200', 0.5), 0.75)
     S.ground(s, lambda x, y: YARD_Z + 0.015, (38.0, 31.6), (2, 2), cv.image('a03_yard'), area, name='a03_yard', loc=(93.0, 79.8, 0))
 
     # ----- Hof: Kisten, Faesser, Karren / the yard: crates, barrels, a cart -----
@@ -172,6 +189,21 @@ def build():
     AR.crates(yard, R, 97.6, 91.6, YARD_Z, 8, pal, spread=1.5, plain=True, size=(0.7, 1.1))
     AR.crates(yard, R, 85.2, 92.4, YARD_Z, 5, pal, spread=1.0, plain=True, size=(0.6, 1.0))
     for (bx, by) in ((100.6, 90.2), (101.5, 90.9), (100.9, 91.8)):
+        yard.revolve(bx, by, [(0.34, YARD_Z), (0.42, YARD_Z + 0.5), (0.34, YARD_Z + 1.0), (0.0, YARD_Z + 1.0)], c('timber', 'ink700', 0.3), n=10)
+        yard.ink = 0.0
+        for zz in (0.22, 0.78):
+            yard.revolve(bx, by, [(0.4, YARD_Z + zz), (0.4, YARD_Z + zz + 0.06)], c('ink700', 'smoke700', 0.4), n=10, cap=False)
+        yard.ink = 1.0
+    # vorn rahmen Ladung und Saecke das Bild (links und rechts angeschnitten, im Schatten) / in front, cargo and sacks
+    # frame the picture (cut by the frame left and right, in the shade)
+    Rf = np.random.default_rng(77)
+    AR.crates(yard, Rf, 96.4, 79.6, YARD_Z, 4, pal, spread=0.7, plain=True, size=(0.7, 1.0))
+    lite = [c('timber', 'paper300', k) for k in (0.35, 0.5, 0.6)]
+    for (kx, ky, kz, ks, kr, kc) in ((88.3, 79.6, 0.0, 0.8, 8, 0), (89.25, 79.9, 0.0, 0.8, -6, 1), (88.7, 79.7, 0.8, 0.62, 14, 2)):
+        yard.push(kx, ky, YARD_Z + kz, rot=kr)
+        yard.cbox(0, 0, 0, ks * 1.3, ks, ks, lite[kc], top=c('timber', 'paper200', 0.65))
+        yard.pop()
+    for (bx, by) in ((97.6, 81.2),):
         yard.revolve(bx, by, [(0.34, YARD_Z), (0.42, YARD_Z + 0.5), (0.34, YARD_Z + 1.0), (0.0, YARD_Z + 1.0)], c('timber', 'ink700', 0.3), n=10)
         yard.ink = 0.0
         for zz in (0.22, 0.78):

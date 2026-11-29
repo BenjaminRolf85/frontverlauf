@@ -108,8 +108,9 @@ def build():
     cv.wash(c('ash600', 'smoke400', 0.4), 0.75, 1.6, 3, thr=0.55)
     cv.wash(c('smoke300', 'paper100', 0.3), 0.6, 2.4, 7, thr=0.62)
     cv.wash(c('ash600', 'scorch900', 0.3), 0.6, 0.7, 11, thr=0.68)
-    cv.flecks(1500, (0.012, 0.06), c('scorch900', 'ash600', 0.2), 5, alpha=0.9, area=(-6, -6, 6, 6))
-    cv.flecks(700, (0.01, 0.045), c('smoke300', 'paper50', 0.3), 6, alpha=0.85, area=(-6, -6, 6, 6))
+    # Aschekoerner fein und spaerlich: grosse runde Flecken lesen sich als Rasterpunkte / ash grains fine and sparse: large round spots read as halftone dots
+    cv.flecks(650, (0.008, 0.03), c('scorch900', 'ash600', 0.3), 5, alpha=0.75, area=(-6, -6, 6, 6), squash=0.6)
+    cv.flecks(350, (0.008, 0.024), c('smoke300', 'paper50', 0.3), 6, alpha=0.7, area=(-6, -6, 6, 6), squash=0.6)
     # kleine Fussspuren zur Mauer / small footprints towards the wall
     for i in range(9):
         t = i / 8.0
@@ -221,7 +222,7 @@ def build():
     START = {**REACH, 'root': [18, 0, 0], 'spine': [14, 0, 4], 'chest': [10, 0, 6], 'neck': [0, 0, 6], 'head': [12, 0, 10], 'armL': [48, 8, 20], 'elbowL': [70], 'handL': [10, 0, 0],
              **F.expand({'fingersL': 'relaxed'})}
     # aufsehen: der Oberkoerper richtet sich auf, das Gesicht dreht sich ins Licht / looking up: the trunk straightens, the face turns into the light
-    UP = {**START, 'root': [8, 0, 0], 'spine': [4, 0, 6], 'chest': [-4, 0, 8], 'neck': [-5, 0, -4], 'head': [-25, 3, -10], 'clavL': [20, 0], 'clavR': [20, 0],
+    UP = {**START, 'root': [8, 0, 0], 'spine': [4, 0, 6], 'chest': [-14, 0, 8], 'neck': [2, 0, -4], 'head': [-11, 3, -10], 'clavL': [30, 0], 'clavR': [30, 0],
           'armL': [36, 4, 10], 'elbowL': [24], 'handL': [10, 0, 0], 'armR': [38, 4, 10], 'elbowR': [28], 'handR': [10, 0, 0], **F.expand({'fingersR': 'relaxed'})}
     boy.track([(0.0, START), (0.4, START), (1.05, UP, L.ease_io), (1.7, UP), (CUT + 0.3, REACH, L.ease_io), (CUT + 0.75, GRASP, L.ease_io), (CUT + 0.95, GRASP),
                (CUT + 1.5, LIFT, L.ease_io), (DUR, LIFT)])

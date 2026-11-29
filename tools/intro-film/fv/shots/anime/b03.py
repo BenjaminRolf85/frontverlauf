@@ -186,6 +186,10 @@ def build():
                                                ('soldier', 33.0, 27.4, -3.1, 1.3, 0.7, grey)):
         crowd.add(who, (x0, y0, h(x0, y0)), rot=90 if speed > 0 else -90, pose=PP.run(ph) if who == 'soldier_plain' else PP.CHARGE, colours=col_, idle=0.0)
         runners.append((len(crowd.plan) - 1, x0, y0, speed, rate, ph, who))
+    # ganz vorn hinter Sandsaecken: zwei Angreifer links (am Anfang der Fahrt), gross und im Gegenlicht
+    # right in front behind sandbags: two attackers on the left (at the start of the track), large and back lit
+    crowd.add('soldier', (-5.3, 5.7, h(-5.3, 5.7)), rot=82, pose=PP.AIM_KNEEL, idle=0.5)
+    crowd.add('soldier_plain', (-7.3, 6.1, h(-7.3, 6.1)), rot=104, pose={**PP.CROUCH, 'head': [-10, 0, 20]}, idle=0.6)
     crowd.build()
     # der Getroffene: reisst die Arme hoch und faellt nach hinten / the one hit: throws up his arms and falls backward
     # (bis dahin stuermt er mit; danach sackt er auf die Knie zusammen. Stehende Sturmposen ohne Schritt wirken wie Statuen.)
@@ -270,6 +274,25 @@ def build():
         fg.push(px_, py_, h(px_, py_) + 0.03, rot=rt)
         fg.box(-ln / 2, -0.11, 0, ln / 2, 0.11, 0.07, c('timber', 'mud700', 0.5))
         fg.pop()
+    # Sandsackwaelle: links vor den beiden Angreifern, rechts vor den Verteidigern im Vordergrund (drei versetzte Lagen)
+    # sandbag walls: on the left before the two attackers, on the right before the defenders in the foreground (three staggered courses)
+    sand = [c('dust300', 'mud500', 0.55), c('mud500', 'dust300', 0.35), c('sand300', 'mud500', 0.5)]
+    Rb = np.random.default_rng(19)
+    for (xa, xb, yy, rows) in ((-9.4, -3.9, 4.9, 3), (3.6, 8.4, 6.7, 3)):
+        for r_ in range(rows):
+            xs = np.arange(xa + (0.28 if r_ % 2 else 0.0) + 0.1 * r_, xb - 0.1 * r_, 0.6)
+            for x_ in xs:
+                y_ = yy + 0.12 * math.sin(x_ * 1.3) + 0.04 * r_
+                z_ = h(x_, y_) + 0.15 + r_ * 0.25
+                dz = float(Rb.uniform(-0.03, 0.03))
+                # ein Sack: langer Bauch, kurz abgebundene Enden (von der Seite ein Kissen, keine Wabe)
+                # a bag: a long belly, briefly tied ends (from the side a pillow, not a honeycomb)
+                ya, yb, col_ = y_ + float(Rb.uniform(-0.04, 0.04)), y_ + float(Rb.uniform(-0.04, 0.04)), sand[int(Rb.integers(0, 3))]
+                pa, pb = Vector((x_ - 0.29, ya, z_ + dz)), Vector((x_ + 0.29, yb, z_ - dz))
+                q0, q1 = pa.lerp(pb, 0.14), pa.lerp(pb, 0.86)
+                fg.tube(tuple(pa), tuple(q0), 0.09, col_, n=10, r2=0.15)
+                fg.tube(tuple(q0), tuple(q1), 0.15, col_, n=10)
+                fg.tube(tuple(q1), tuple(pb), 0.15, col_, n=10, r2=0.09)
     fg.build(s, 'b03_fg', mats, ink=1.8, cam=cam_mid)
     # rostende Panzer und Wracks / rusting tanks and wrecks
     tank = L.model(s, 'tank_dravon', loc=(-13.0, 11.5, h(-13.0, 11.5) - 0.25), rot=118, scale=1.45, tint=('rust', 0.62, 'wash'))
