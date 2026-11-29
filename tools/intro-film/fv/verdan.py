@@ -346,10 +346,10 @@ def _mix(a, b, k):
 # schlafende Wache: auf dem Stuhl zurueckgelehnt, Kinn auf der Brust, Haende im Schoss, Beine ausgestreckt
 # the sleeping guard: leaning back on the chair, chin on the chest, hands in the lap, legs stretched out
 SLEEP_SIT = {
-    'root': [-62, 0, 0], 'spine': [-8, 0, 2], 'chest': [6, 0, 0], 'neck': [24, 0, 0], 'head': [22, 6, 8],
-    'clavL': [0, 6], 'armL': [26, 16, -20], 'elbowL': [70], 'handL': [20, 0, 40], 'fingersL': 'relaxed',
-    'clavR': [0, 6], 'armR': [26, 16, -20], 'elbowR': [66], 'handR': [20, 0, 40], 'fingersR': 'relaxed',
-    'legL': [70, 6, 8], 'kneeL': [24], 'footL': [24, 8, 0], 'legR': [64, 10, 14], 'kneeR': [36], 'footR': [20, 14, 0],
+    'root': [-12, 0, 0], 'spine': [-6, 0, 2], 'chest': [4, 0, 0], 'neck': [26, 0, 0], 'head': [18, 8, 10],
+    'clavL': [0, 4], 'armL': [26, 16, -34], 'elbowL': [104], 'handL': [10, 0, 30], 'fingersL': 'relaxed',
+    'clavR': [0, 4], 'armR': [22, 18, -30], 'elbowR': [108], 'handR': [10, 0, 30], 'fingersR': 'relaxed',
+    'legL': [74, 6, 8], 'kneeL': [34], 'footL': [18, 8, 0], 'legR': [68, 12, 14], 'kneeR': [52], 'footR': [14, 14, 0],
 }
 
 
@@ -548,6 +548,7 @@ def trees(mb, R, pts, size=(5.0, 9.0), cols=None, height=None):
         s = R.uniform(*size)
         z = (height or hz)(x, y) - 0.3
         mb.cyl(x, y, z, 0.12 * s, 0.35 * s, c('timber600', 'ink700', 0.3), n=5)
-        mb.push(x, y, z + 0.3 * s)
-        mb.revolve(0, 0, [(0.001, 0.0), (0.38 * s, 0.12 * s), (0.5 * s, 0.4 * s), (0.42 * s, 0.68 * s), (0.22 * s, 0.86 * s), (0.001, 0.92 * s)], cols[int(R.integers(0, len(cols)))], n=9)
-        mb.pop()
+        # Krone aus mehreren runden Ballen in zwei Toenen (kein Lutscher) / a crown of several round lumps in two tones (no lollipop)
+        from . import verdan_props as VP
+        k0 = int(R.integers(0, len(cols)))
+        VP.bush(mb, R, x, y, z + 0.18 * s, 0.36 * s, [cols[k0], cols[(k0 + 1) % len(cols)], cols[(k0 + 2) % len(cols)]], n=5, seg=10)

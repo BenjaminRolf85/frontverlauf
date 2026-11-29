@@ -38,7 +38,7 @@ DRAW = (0.2, 3.35)
 # die fuenf Figuren von West nach Ost (wie die Fahnentraeger in C01) / the five pieces west to east (as the bearers in C01)
 PIECES = ['dravon', 'velkar', 'korvat', 'alvenia', 'meridon']
 PIECE_H = 0.13
-LW = 0.0062
+LW = 0.0078
 
 
 def chalk_path():
@@ -47,6 +47,19 @@ def chalk_path():
     u = (xs - xs[0]) / (xs[-1] - xs[0])
     ys = -0.33 + 0.07 * np.sin(u * 5.4 + 0.4) + 0.035 * np.sin(u * 13.0 + 1.1) - 0.05 * u + 0.004 * np.sin(u * 61.0)
     return np.stack([xs, ys], 1)
+
+
+def progress(t):
+    """Anteil des gezogenen Strichs zur Zeit t (fast gleichmaessig, weich an den Enden) / share of the stroke drawn at time t (nearly even, soft at the ends)"""
+    u = L.seg(t, *DRAW)
+    return 0.35 * u + 0.65 * L.ease_io(u)
+
+
+def tip_x(t, path):
+    """x der Kreidespitze zur Zeit t / x of the chalk tip at time t"""
+    seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    return float(np.interp(progress(t) * s[-1], s, path[:, 0]))
 
 
 def line_y(x):
@@ -77,12 +90,15 @@ def paint_map(res):
     u, v = xx / ww * 2 - 1, yy / hh * 2 - 1
     f = A.fbm(hh, ww, ww / 5.0, 31, 4) + 0.42 - 0.62 * (u * u * 0.9 + v * v * 1.25)
     land = np.clip((f - 0.5) * 60 + 0.5, 0, 1)
-    coast = np.clip(1 - np.abs(f - 0.5) * 110 * (ww / 1855.0) ** 0.5, 0, 1)
+    coast = np.clip(1.6 - np.abs(f - 0.5) * 170 * (ww / 1855.0), 0, 1)
     sub = cv.img[j0:j1, i0:i1]
     wx = mx0 + 0.04 + (xx + 0.5) / cv.sx
     wy = my1 - 0.04 - (yy + 0.5) / cv.sy
-    ly = np.interp(wx, chalk_path()[:, 0], chalk_path()[:, 1])
-    north = (wy > ly).astype(np.float32)
+    # Grenze zwischen Reichen und Wueste: eigene unruhige Linie suedlich der Kreide, weich (die Kreide zieht die Grenze
+    # neu; vorher steht dort keine Linie) / border between realms and desert: an own restless line south of the chalk,
+    # soft (the chalk draws the border anew; no line stands there before)
+    ly = np.interp(wx, chalk_path()[:, 0], chalk_path()[:, 1]) - 0.06 + (A.fbm(hh, ww, ww / 9.0, 52, 3) - 0.5) * 0.12
+    north = np.clip((wy - ly) / 0.05 + 0.5, 0, 1).astype(np.float32)
     sub += (np.asarray(c('paper100', 'plansParchment', 0.3)) - sub) * (land * 0.8)[..., None]
     # Reiche: naechste Hauptstadt (Voronoi), Grenzen leicht gewellt / realms: nearest capital (Voronoi), borders slightly waved
     caps = capitals()
@@ -104,7 +120,7 @@ def paint_map(res):
     sub += (np.asarray(c('ink700', 'timber', 0.4)) - sub) * (coast * 0.92)[..., None]
     # Kuestenlinien im Meer (Wasserlinien parallel zur Kueste) / coast lines in the sea (water lines parallel to the coast)
     for lev, a_ in ((0.47, 0.55), (0.445, 0.4), (0.415, 0.28), (0.38, 0.18)):
-        sea = np.clip(1 - np.abs(f - lev) * 260 * (ww / 1855.0) ** 0.5, 0, 1) * (1 - land)
+        sea = np.clip(1.5 - np.abs(f - lev) * 380 * (ww / 1855.0), 0, 1) * (1 - land)
         sub += (np.asarray(c('ink700', 'teal500', 0.3)) - sub) * (sea * a_)[..., None]
     sub += (np.asarray(c('teal500', 'plansParchment', 0.75)) - sub) * ((1 - land) * 0.35)[..., None]
     R = np.random.default_rng(17)
@@ -221,7 +237,7 @@ def label(cv, R, x, y, length, ink, size=0.0045):
 
 def capitals():
     """Hauptstaedte der fuenf Reiche (dort stehen die Figuren) / capitals of the five realms (the pieces stand there)"""
-    return [(-1.02, 0.08), (-0.72, 0.28), (-0.44, 0.02), (-0.16, 0.26), (0.06, 0.02)]
+    return [(-1.04, -0.1), (-0.78, -0.02), (-0.5, -0.12), (-0.22, -0.04), (0.03, -0.14)]
 
 
 def paint_chalk(res):
@@ -285,7 +301,6 @@ def chalk_mat(shot, col_img, par_img):
     t2 = n.new('ShaderNodeTexImage')
     t2.image = par_img
     t2.interpolation = 'Closest'
-    par_img.colorspace_settings.name = 'Non-Color'
     for t in (t1, t2):
         Lk.new(tc.outputs['UV'], t.inputs['Vector'])
         t.extension = 'CLIP'
@@ -304,7 +319,13 @@ def chalk_mat(shot, col_img, par_img):
     tg = n.new('ShaderNodeGroup')
     tg.node_tree = shot.toon.g
     Lk.new(t1.outputs['Color'], tg.inputs['Base'])
-    W._finish(m, tg.outputs[0], alpha=mul.outputs[0])
+    # Kreide bleibt hell: zur Haelfte ungeschattete Farbe / chalk stays bright: half of it unshaded colour
+    mx = n.new('ShaderNodeMix')
+    mx.data_type = 'RGBA'
+    mx.inputs[0].default_value = 0.55
+    Lk.new(tg.outputs[0], mx.inputs[6])
+    Lk.new(t1.outputs['Color'], mx.inputs[7])
+    W._finish(m, mx.outputs[2], alpha=mul.outputs[0])
     return m
 
 
@@ -318,14 +339,14 @@ def build():
     rot, d = A.sun_rot(-118.0, 34.0)
     s.sunlight(rot=tuple(rot))
     s.sun.data.shadow_maximum_resolution = 0.002
-    s.toon.set_light(A.lin(c('timber', 'ink700', 0.35) * 0.6 + c('flowerViolet', 'ink700', 0.5) * 0.4), A.lin(c('sunDawn', 'timber', 0.38)), A.lin(c('paper50', 'sunDawn', 0.35)))
+    s.toon.set_light(A.lin(c(c('sunDawn', 'timber', 0.55), 'flowerViolet', 0.35)), A.lin(c('sunDawn', 'timber', 0.38)), A.lin(c('paper50', 'sunDawn', 0.35)))
     s.toon.t1.default_value, s.toon.t2.default_value = 0.12, 0.4
     s.sc.world = bpy.data.worlds.new('dark')
     s.sc.world.use_nodes = True
     s.sc.world.node_tree.nodes['Background'].inputs[0].default_value = L.rgb('ink900')
     tex, area = a01.paint_table()
     S.ground(s, lambda x, y: 0.0, (3.4, 2.4), (1, 1), tex, area, name='c02_table', loc=(0.0, 0.0, 0.0), unit=True)
-    mtex = A.painted('c02_map_v1', paint_map, 4096)
+    mtex = A.painted('c02_map_v2', paint_map, 4096)
     S.ground(s, lambda x, y: 0.0012, (MAP[2] - MAP[0], MAP[3] - MAP[1]), (1, 1), mtex, MAP, name='c02_map', loc=((MAP[0] + MAP[2]) / 2, (MAP[1] + MAP[3]) / 2))
     col, par, carea = chalk_cached(6144)
     ci = W.image('c02_chalk_col', col)
@@ -348,10 +369,16 @@ def build():
     # Wand mit zwei Fenstern, Kreuz und Sprossen, 1,6 m ueber dem Tisch zur Sonne hin / a wall with two windows, cross and bars, 1.6 m above the table towards the sun
     ctr = Vector((-0.55, -0.1, 0.0)) + sun_dir * (1.6 / max(0.2, sun_dir.z))
     wb.push(ctr.x, ctr.y, ctr.z, rot=math.degrees(math.atan2(sun_dir.y, sun_dir.x)) + 90)
-    for (x0, x1) in ((-3.0, -0.95), (-0.82, -0.06), (0.06, 0.82), (0.95, 3.0)):
-        wb.box(x0, -0.04, -3.0, x1, 0.04, 3.0, 'ink800', sides='nsew')
-    for (z0, z1) in ((-3.0, -0.7), (-0.05, 0.05), (0.75, 3.0)):
-        wb.box(-0.95, -0.04, z0, 0.95, 0.04, z1, 'ink800')
+    # Wand mit zwei hohen Fensteroeffnungen (x -1.1..-0.06 und 0.06..1.1, z -0.9..0.9); in jeder ein Kreuz aus Pfosten
+    # und Kaempfer / a wall with two tall window openings, each with a cross of mullion and transom
+    for (x0, x1) in ((-5.0, -1.5), (-0.035, 0.035), (1.5, 5.0)):
+        wb.box(x0, -0.04, -5.0, x1, 0.04, 5.0, 'ink800')
+    for (z0, z1) in ((-5.0, -1.3), (1.3, 5.0)):
+        wb.box(-1.5, -0.04, z0, 1.5, 0.04, z1, 'ink800')
+    for cx in (-0.76, 0.76):
+        wb.box(cx - 0.014, -0.04, -1.3, cx + 0.014, 0.04, 1.3, 'ink800')
+    for cz in (0.2,):
+        wb.box(-1.5, -0.04, cz - 0.014, 1.5, 0.04, cz + 0.014, 'ink800')
     wb.pop()
     win = wb.build(s, 'c02_window', [W.flat_mat('c02_win', 'ink800', shadow=True)], weld=False)
     win.visible_camera = False
@@ -381,9 +408,10 @@ def build():
     base_mb = []
     for k, pn in enumerate(PIECES):
         b = W.MeshB()
-        b.revolve(0, 0, [(0.001, 0.0), (0.024, 0.0), (0.026, 0.004), (0.022, 0.009), (0.013, 0.013), (0.011, 0.022), (0.014, 0.026), (0.009, 0.03), (0.004, 0.033), (0.001, 0.034)],
-                  c('timber', 'paper200', 0.25), n=16)
-        b.revolve(0, 0, [(0.0262, 0.0042), (0.0232, 0.0085)], bands[pn], n=16, cap=False)
+        # gedrechselter Fuss: Platte, Kehle, schlanker Hals, Ring, Knauf / turned foot: plate, cove, slender neck, ring, knob
+        b.revolve(0, 0, [(0.001, 0.0), (0.024, 0.0), (0.024, 0.005), (0.019, 0.0065), (0.012, 0.009), (0.0075, 0.014), (0.0062, 0.024), (0.0105, 0.0265), (0.0105, 0.0285),
+                         (0.0058, 0.03), (0.0068, 0.033), (0.0045, 0.0355), (0.001, 0.036)], c('brass400', 'timber', 0.3), n=24)
+        b.revolve(0, 0, [(0.0243, 0.0008), (0.0243, 0.0042)], bands[pn], n=24, cap=False)
         base_mb.append(b.build(s, 'piece_base_%s' % pn, [W.arch_mat(s, unit=True, name='c02_pieces')], ink=1.1, cam=(0.0, -0.6, 0.8)))
     mb.build(s, 'c02_props', [W.arch_mat(s, unit=True, name='c02_props')], ink=1.2, cam=(0.0, -0.6, 0.8))
     # kleine Banner auf den Sockeln (dasselbe Modell wie in C01, steif) / small banners on the bases (the same model as C01, stiff)
@@ -394,9 +422,15 @@ def build():
         fig.no_rim('fig_verdan_banner_%s' % pn)
         flags.append((fig, wm))
 
+    # Kreidestaub an der Spitze: feine helle Koernchen, die steigen und vergehen; Staub im Lichtstrahl ueber dem Tisch
+    # chalk dust at the tip: fine bright grains that rise and fade; dust in the beam above the table
+    tipdust = AT.Particles(s, 'tipdust', 40, ((-0.025, -0.02, 0.003), (0.025, 0.02, 0.04)), (0.004, 0.002, 0.012), (0.0012, 0.003), A.cmix('chalk', 'white', 0.5), mode='ember', seed=4,
+                           sway=0.01)
+    motes = AT.Particles(s, 'motes', 80, ((-1.3, -0.6, 0.05), (0.3, 0.3, 0.6)), (0.01, 0.004, 0.008), (0.001, 0.0025), A.cmix('paper50', 'sunDawn', 0.4), mode='ember', seed=6, sway=0.02)
+
     # ----- Hand der Chronik (ohne Feder) / the chronicle's hand (without the quill) -----
     from ... import poses_people as PP
-    hand = F.Figure(s, ['fig_civil_hand'], loc=(0, 0, 0), rot=180, height=1.74, ground=(), crease_k=1.5, name='hand')
+    hand = F.Figure(s, ['fig_civil_hand'], loc=(0, 0, 0), rot=-8, height=1.74, ground=(), crease_k=1.5, name='hand')
     HOLD = {**PP.WRITE, 'handR': [-6, 0, -70], 'fingersR': {'thumb1': [-30, 62, 16], 'thumb2': [22], 'thumb3': [20], 'index1': [40, 4], 'index2': [44], 'index3': [20],
                                                             'middle1': [56, 0], 'middle2': [70], 'middle3': [40], 'ring1': [74, -2], 'ring2': [90], 'ring3': [56], 'pinky1': [80, -6], 'pinky2': [92], 'pinky3': [58]}}
     OPEN = {**HOLD, 'fingersR': 'open', 'handR': [-14, 0, -70]}
@@ -404,9 +438,12 @@ def build():
     hand.update(0.0)
     caps = capitals()
     # Ablauf je Figur: (Ziel, Ankunft, Abflug) / sequence per piece: (target, arrival, departure)
+    # jede Figur wird gesetzt, kurz nachdem die Kreide unter ihr vorbeigezogen ist / every piece is set shortly after the chalk has passed below it
+    ts = np.linspace(DRAW[0], DRAW[1], 400)
+    tipx = np.array([tip_x(t, path) for t in ts])
     seq = []
     for k, (cx, cy) in enumerate(caps):
-        t_arr = 0.45 + k * 0.66
+        t_arr = float(np.clip(np.interp(cx + 0.02, tipx, ts), 0.42 + k * 0.5, DUR - 0.5))
         seq.append((Vector((cx + 0.012, cy - 0.006, 0.0012)), t_arr, t_arr + 0.16))
 
     def hand_state(t):
@@ -431,13 +468,17 @@ def build():
 
     def update(t):
         # Kamera folgt der Spitze der Kreide, von schraeg unten-sued / the camera follows the chalk tip, slanted from the south
-        q = L.ease_io(L.seg(t, *DRAW))
+        q = progress(t)
         prog.default_value = 0.002 + q * 1.0
-        tip_i = min(len(path) - 1, int(q * (len(path) - 1)))
-        cx = float(np.interp(L.clamp(t / DUR) * 0.82 + 0.06, np.linspace(0, 1, len(path)), path[:, 0]))
-        cy = float(np.interp(cx, path[:, 0], path[:, 1])) + 0.1
-        aim = Vector((cx + 0.02, cy, 0.0))
-        s.look(aim + Vector((0.02, -0.34, 0.58)), aim)
+        tx_ = tip_x(t, path)
+        tipdust.ob.location = (tx_, float(np.interp(tx_, path[:, 0], path[:, 1])), 0.0)
+        L.hide(tipdust.ob, not (DRAW[0] < t < DRAW[1] + 0.15))
+        tipdust.update(t)
+        motes.update(t)
+        cx = min(-0.08, max(-0.98, tip_x(t, path) + 0.2))
+        cy = float(np.interp(cx, path[:, 0], path[:, 1])) + 0.2
+        aim = Vector((cx, cy, 0.0))
+        s.look(aim + Vector((0.03, -0.5, 0.86)), aim)
         W.clock(t)
         st = hand_state(t)
         for k, (fig, wm) in enumerate(flags):
@@ -471,7 +512,7 @@ def build():
 
 
 
-def chalk_cached(res, version=1):
+def chalk_cached(res, version=2):
     """paint_chalk mit Ablage im Malcache (RGBA und Weg brauchen mehr als ein 8-Bit-PNG) / paint_chalk kept in the paint cache (RGBA and path need more than an 8-bit PNG)"""
     import os
     path = os.path.join(A.PAINT, 'c02_chalk_%d_v%d.npz' % (res, version))

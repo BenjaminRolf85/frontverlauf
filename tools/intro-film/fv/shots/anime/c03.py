@@ -31,11 +31,11 @@ SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 SUN = (-48.0, 9.0)
 KEY = (128.0, 28.0)
 CAM = Vector((0.0, 0.0, 1.65))
-BOOTH = (6.6, 11.5)
-CHURCH = (-58.0, 210.0)
+BOOTH = (5.0, 13.0)
+CHURCH = (-46.0, 150.0)
 # Flusslauf: der Maler des gemeinsamen Lands, um 160 m verschoben / river course: the shared land's painter, shifted by 160 m
-SHIFT = 160.0
-SHIP_X = (330.0, 296.0)
+SHIFT = 500.0
+SHIP_X = (46.0, 18.0)
 
 
 def h3(x, y):
@@ -102,7 +102,7 @@ def build():
     R = np.random.default_rng(41)
     s.cam.data.lens = 32
     s.cam.data.clip_start, s.cam.data.clip_end = 0.3, 14000.0
-    aim0, aim1 = Vector((-3.0, 40.0, 3.0)), Vector((2.6, 40.0, 3.2))
+    aim0, aim1 = Vector((-1.6, 40.0, 3.0)), Vector((1.8, 40.0, 3.2))
     s.look(CAM, aim0)
     rot, d = A.sun_rot(*KEY)
     s.sunlight(rot=tuple(rot))
@@ -116,7 +116,7 @@ def build():
     tex = A.painted('c03_near_v1', paint_near, near_area, 4096)
     S.ground(s, h3, (120.0, 100.0), (120, 100), tex, near_area, name='c03_near', loc=(0.0, 46.0, 0.0))
     far_area = (-1800.0, 60.0, 1800.0, 3660.0)
-    ftex = A.painted('c03_far_v1', lambda: V.paint_land((far_area[0], far_area[1] + SHIFT, far_area[2], far_area[3] + SHIFT), 4096))
+    ftex = A.painted('c03_far_v2', lambda: V.paint_land((far_area[0], far_area[1] + SHIFT, far_area[2], far_area[3] + SHIFT), 4096))
     S.ground(s, lambda x, y: h3(x, y) - 0.25, (3600.0, 3600.0), (180, 180), ftex, far_area, name='c03_far', loc=(0.0, 1860.0, 0.0))
     # Wasserflaeche des Flusses mit Himmelsspiegel liegt im Bild; Kornfeld: Halme und Aehren vor der Kamera
     # the river's water with the sky mirror lies in the picture; grain field: stalks and ears before the camera
@@ -197,7 +197,7 @@ def build():
     gx, gy = CHURCH
     gz = hz3(gx, gy) - 0.4
     wall, roof = c('paper50', 'paper200', 0.35), c('red700', 'soil500', 0.35)
-    ch.push(gx, gy, gz, rot=8)
+    ch.push(gx, gy, gz, rot=-14, scale=1.15)
     ch.box(-7.0, -16.0, 0.0, 7.0, 16.0, 11.0, wall, mat=S.MAT['grand'], bay=3.5, floor=11.0)
     ch.gable(-7.0, -16.0, 7.0, 16.0, 11.0, 6.5, roof, wall=wall, axis='y', over=0.5)
     ch.box(-3.6, -22.0, 0.0, 3.6, -15.0, 25.0, wall, mat=S.MAT['slit'], bay=3.6, floor=4.0)
@@ -216,7 +216,8 @@ def build():
     pts = [p for p in pts if math.hypot(p[0] - gx, p[1] - gy) > 30]
     V.trees(ch, R, pts, size=(6.0, 11.0), height=hz3)
     # Baumreihen am Feldrand, ferne Hoefe / tree rows at the field's edge, far farmsteads
-    row = [(x, 105.0 + R.uniform(-4, 4)) for x in np.arange(-160.0, -10.0, 9.0)] + [(x, 320.0 + R.uniform(-6, 6)) for x in np.arange(-500.0, 600.0, 16.0) if R.random() < 0.7]
+    row = [(x, 105.0 + R.uniform(-4, 4)) for x in np.arange(-200.0, -80.0, 9.0)] + [(x, 118.0 + R.uniform(-4, 4)) for x in np.arange(20.0, 90.0, 10.0)]
+    row += [(x, 260.0 + R.uniform(-6, 6)) for x in np.arange(-500.0, 600.0, 16.0) if R.random() < 0.6 and not -20.0 < x < 120.0]
     V.trees(ch, R, [(x, y) for x, y in row], size=(6.0, 10.0), height=hz3)
     ch.build(s, 'c03_church', mats, ink=1.2, cam=tuple(CAM), ink_max=1500)
     farm = W.MeshB()
@@ -234,7 +235,7 @@ def build():
     ship.pop()
     ship_ob = ship.build(s, 'c03_ship', mats, ink=1.0, cam=tuple(CAM))
     crane = W.MeshB()
-    kx, ky = 250.0, float(V.river_y(np.float64(250.0))) - SHIFT + 40.0
+    kx, ky = 70.0, float(V.river_y(np.float64(70.0))) - SHIFT + 32.0
     kz = hz3(kx, ky)
     pal = AR.meridon_palette()
     crane.push(kx, ky, kz, rot=200)
