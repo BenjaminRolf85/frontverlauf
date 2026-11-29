@@ -69,7 +69,7 @@ def build():
     rot, d = A.sun_rot(-146.0, 40.0)
     s.sunlight(rot=tuple(rot))
     # feine Schatten: die Schlagschatten der Menge fallen dicht vor der Kamera auf die Stufen / fine shadows: the crowd's cast shadows fall on the steps right before the camera
-    s.sun.data.shadow_maximum_resolution = 0.02
+    s.sun.data.shadow_maximum_resolution = 0.03
     s.sun.data.shadow_filter_radius = 1.0
     s.sc.eevee.shadow_resolution_scale = 1.0
     s.toon.set_light(A.lin(c('sky800', 'sky900', 0.35)), A.lin(c('sky700', 'skyNight', 0.3)), A.lin(c('moon300', 'paper50', 0.2)))
@@ -128,7 +128,7 @@ def build():
     # ----- erloschene Laternen / dead street lamps -----
     lamps = W.MeshB()
     for (x, y, tilt) in ((-1.3, -52.0, 0.2), (11.5, -51.6, -0.1)):
-        lamps.push(x, y, max(0.0, base * (1 - math.ceil((py - 3 - y) / 1.15) / 10)))
+        lamps.push(x, y, max(0.0, base * (10 - math.floor((py - 3 - y) / 1.15)) / 10))
         P.dead_lamp(lamps, pal, h=5.6, arm=1.3 if x < 0 else -1.3, tilt=tilt)
         lamps.pop()
     lamps.build(s, 'lamps', mats, ink=1.6, cam=cam)
@@ -139,7 +139,8 @@ def build():
     def floor(y):
         """Hoehe der Freitreppe bei y / height of the stairs at y"""
         y0 = py - 3
-        return base if y > y0 else max(0.0, base * (1 - math.ceil((y0 - y) / 1.15) / nst))
+        # Stufe i reicht von y0 - (i + 1) * 1.15 bis y0 - i * 1.15 und ist base * (nst - i) / nst hoch / step i spans y0 - (i + 1) * 1.15 to y0 - i * 1.15 and is base * (nst - i) / nst high
+        return base if y > y0 else max(0.0, base * (nst - math.floor((y0 - y) / 1.15)) / nst)
 
     tok = A.cmix
     coats = [tok('ink800', 'sky800', 0.35), tok('ink700', 'smoke700', 0.3), tok('olive900', 'smoke700', 0.35), tok('timber600', 'ink800', 0.65), tok('char800', 'sky900', 0.3),
@@ -149,7 +150,7 @@ def build():
     kinds = ['clerk'] * 4 + ['worker'] * 3 + ['porter'] * 4 + ['citizen'] * 4 + ['mother'] * 3 + ['matron'] * 3 + ['gent'] * 2 + ['oldman'] * 2 + ['boy', 'girl']
     hairs = [tok('ink800', 'timber600', 0.3), tok('timber600', 'ink700', 0.3), tok('smoke400', 'paper200', 0.3), tok('rust600', 'timber600', 0.5), tok('sand300', 'timber600', 0.45)]
     waits = [('STAND', PP.STAND), ('COLD', PP.WAIT_COLD), ('ARMS', PP.WAIT_ARMS), ('CRANE', PP.WAIT_CRANE), ('BOWED', PP.WAIT_BOWED)]
-    crowd = PE.Crowd(s, CAM, near=9.0, mid=19.0, full=5.0, mid_lod=0.4, far_ratio=0.25)
+    crowd = PE.Crowd(s, CAM, near=9.0, mid=19.0, full=5.0, mid_lod=0.32, far_ratio=0.3, mid_shadow=13.0)
     heads = []
 
     def colours(who, i):

@@ -326,6 +326,109 @@ def puff_atlas(name, seeds, dark, light, rim=None, **kw):
     return W.image(name, img), [(i / k + 0.004, 0.0, (i + 1) / k - 0.004, 1.0) for i in range(k)]
 
 
+def _column_tex(seed, dark, mid, light, size=(256, 1024), lumps=15, light_dir=(0.7, -0.45), t1=0.12, t2=0.7):
+    """
+    Gemalte Rauchsaeule als senkrecht kachelbares Band: Haufen aus Halbkugeln (Blumenkohl), aus ihrer Woelbung drei
+    flache Toene (Licht, Mitte, Schatten) mit harter Kante. Die Ballen wiederholen sich ueber den oberen und unteren
+    Rand, damit das Bild beim Hochlaufen nahtlos ist.
+    A painted smoke column as a band that tiles vertically: a heap of hemispheres (cauliflower); three flat tones (light,
+    mid, shade) with hard edges come from their curvature. The lumps repeat across the top and bottom edge so the picture
+    is seamless while it scrolls upward.
+    """
+    w, h = size
+    R = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    sdf = np.full((h, w), -1e6, np.float32)
+    hgt = np.zeros((h, w), np.float32)
+    discs = []
+    for i in range(lumps):
+        cy = h * (i + R.uniform(0.15, 0.85)) / lumps
+        k = i % 3
+        # Rand links, Rand rechts, Mitte / left edge, right edge, middle
+        cx = w * (0.5 + (-1, 1, 0)[k] * R.uniform(0.14, 0.2) + R.uniform(-0.04, 0.04))
+        r = w * (R.uniform(0.2, 0.29) if k < 2 else R.uniform(0.26, 0.33))
+        discs.append((cx, cy, r))
+    for cx, cy, r in discs:
+        for dy in (-h, 0, h):
+            d2 = (xx - cx) ** 2 + (yy - cy - dy) ** 2
+            np.maximum(sdf, r - np.sqrt(d2), out=sdf)
+            np.maximum(hgt, np.sqrt(np.maximum(r * r - d2, 0.0)), out=hgt)
+    alpha = np.clip(sdf / 1.3 + 0.5, 0, 1)
+    # Normale aus der Hoehe (gekachelt abgeleitet), Lichtband je Bildpunkt / normal from the height (derived with wrap), light band per pixel
+    gy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.5
+    gx = np.gradient(hgt, axis=1)
+    nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1.0)
+    lit = (-gx * light_dir[0] - gy * light_dir[1]) * nz + 0.35 * nz
+    c = np.where((lit > t2)[..., None], np.asarray(light, np.float32), np.where((lit > t1)[..., None], np.asarray(mid, np.float32), np.asarray(dark, np.float32)))
+    return np.concatenate([c, alpha[..., None]], 2)
+
+
+class Column:
+    """
+    Gezeichnete Rauchsaeule: ein Band entlang der Bahn des Rauchs (steigt, biegt mit dem Wind um, wird breiter), zur
+    Kamera gedreht, mit einem gemalten Ballenbild, das je Bild nach oben laeuft: der Umriss quillt, ohne dass Kugeln
+    gestapelt werden. Zwei Baender (hinten dunkler und breiter) geben Tiefe.
+    A drawn smoke column: a band along the smoke's path (rising, bending over with the wind, widening), turned to the
+    camera, with a painted picture of lumps that scrolls upward per frame: the outline billows without stacking balls.
+    Two bands (the back one darker and wider) give depth.
+    """
+
+    def __init__(self, shot, name, origin, dark, mid, light, width=(3.0, 20.0), rise=90.0, wind=(40.0, 0.0), speed=0.05, seed=1, alpha=0.96, keep=0.5, nseg=40, repeat=1.0,
+                 fade=0.5, light_dir=(0.7, -0.45), layers=2):
+        self.shot, self.origin = shot, np.asarray(origin, np.float64)
+        self.width, self.rise, self.wind, self.speed, self.nseg, self.fade, self.alpha = width, rise, np.array([wind[0], wind[1], 0.0]), speed, nseg, fade, alpha
+        self.layers = []
+        for k in range(layers):
+            back = k == 0 and layers > 1
+            dk = np.asarray(dark, np.float32) * (0.82 if back else 1.0)
+            img = W.image('%s_%d' % (name, k), _column_tex(seed + 7 * k, dk, np.asarray(mid, np.float32) * (0.8 if back else 1.0), np.asarray(light if not back else mid, np.float32),
+                                                        light_dir=light_dir))
+            mat = W.sprite_mat('%s_%d' % (name, k), tex=img, attr_col=True, keep=keep)
+            mat.node_tree.nodes['tex'].extension = 'REPEAT'
+            n = nseg
+            me = bpy.data.meshes.new('%s_%d' % (name, k))
+            me.from_pydata([(0, 0, 0)] * (2 * (n + 1)), [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)])
+            ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+            s_ = np.linspace(0, 1, n + 1)
+            a = np.clip(s_ / 0.05, 0, 1) * (1 - s_) ** fade * alpha
+            col = np.ones((4 * n, 4), np.float32)
+            uv = np.zeros((4 * n, 2), np.float32)
+            # v nach Bogenlaenge geteilt durch die Breite: die Ballen bleiben rund, unten klein, oben gross
+            # v by arc length divided by the width: the lumps stay round, small at the bottom, large at the top
+            pth = np.outer(s_ ** 1.5, self.wind) + np.outer(s_ ** 0.85, [0, 0, rise])
+            seg = np.linalg.norm(np.diff(pth, axis=0), axis=1)
+            wmid = self.width[0] + (self.width[1] - self.width[0]) * ((s_[:-1] + s_[1:]) * 0.5) ** 0.75
+            vv = np.concatenate([[0.0], np.cumsum(seg / (8.0 * wmid))]) * repeat
+            for i in range(n):
+                col[4 * i:4 * i + 4, 3] = (a[i], a[i], a[i + 1], a[i + 1])
+                uv[4 * i:4 * i + 4] = ((0, vv[i]), (1, vv[i]), (1, vv[i + 1]), (0, vv[i + 1]))
+            ca.data.foreach_set('color', col.ravel())
+            me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.ravel())
+            me.materials.append(mat)
+            ob = bpy.data.objects.new('%s_%d' % (name, k), me)
+            shot.sc.collection.objects.link(ob)
+            ob.visible_shadow = False
+            self.layers.append((me, mat, 1.25 if back else 1.0, 0.8 if back else 1.0, seed * 1.7 + k * 2.1))
+
+    def update(self, t):
+        M = self.shot.cam.matrix_world
+        right = np.array(M.col[0][:3])
+        n = self.nseg
+        s_ = np.linspace(0, 1, n + 1)
+        for me, mat, wk, vk, ph in self.layers:
+            pos = self.origin + np.outer(s_ ** 1.5, self.wind) + np.outer(s_ ** 0.85, [0, 0, self.rise])
+            # das Band pendelt leicht, oben staerker / the band sways a little, more at the top
+            sway = np.sin(s_ * 5.0 - t * 0.5 + ph) * self.width[1] * 0.06 * s_
+            pos[:, 0] += sway
+            wd = (self.width[0] + (self.width[1] - self.width[0]) * s_ ** 0.75) * wk
+            v = np.empty((n + 1, 2, 3))
+            v[:, 0] = pos - np.outer(wd, right)
+            v[:, 1] = pos + np.outer(wd, right)
+            me.vertices.foreach_set('co', v.ravel())
+            me.update()
+            mat.node_tree.nodes['map'].inputs['Location'].default_value[1] = -(t * self.speed * vk + ph * 0.13) % 1.0
+
+
 class Trail:
     """
     Rauchfahne aus gemalten Wolkenkarten: jede Karte wandert vom Ursprung mit dem Wind, steigt, waechst und verblasst;

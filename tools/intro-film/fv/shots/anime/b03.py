@@ -8,8 +8,10 @@ a fuel truck, rusting tanks, craters with puddles, barbed wire, smoke columns, a
 track at eye level; foreground, middle and distance slide against each other, the low sun travels behind the standard
 bearer on the fuel truck.
 
-Die Figuren sind Silhouetten (Karten); wer hier spaeter eine ganze Figur braucht, steht im WORLD-GUIDE.
-The figures are silhouettes (cards); the WORLD-GUIDE lists who needs a full figure here later.
+Die Kaempfer um den Tankwagen und im Vordergrund sind Figuren aus dem Figuren-Baukasten (fv/people.py): Soldaten ohne
+Abzeichen und bewaffnete Zivilisten, Fahnentraeger mit Tuch im Wind; nur die fernen Trupps bleiben Karten.
+The fighters around the fuel truck and in the foreground are figures from the character kit (fv/people.py): soldiers
+without insignia and armed civilians, standard bearers with cloth in the wind; only the far squads stay cards.
 """
 import math
 import os
@@ -19,7 +21,10 @@ from mathutils import Vector
 
 from ... import anime as A
 from ... import atmo as AT
+from ... import figure as F
 from ... import lib as L
+from ... import people as PE
+from ... import poses_people as PP
 from ... import props as P
 from ... import scenery as S
 from ... import world as W
@@ -32,7 +37,9 @@ TRUCK_ROT, TRUCK_SCALE = 12.0, 1.15
 CRATERS = [(-9.0, 15.5, 3.6, 1.1), (11.5, 13.0, 2.6, 0.8), (-21.0, 30.0, 5.0, 1.5), (19.0, 39.0, 6.0, 1.8), (-4.0, 52.0, 7.5, 2.2), (-40.0, 58.0, 8.0, 2.2),
            (40.0, 70.0, 10.0, 2.6), (-18.0, 96.0, 11.0, 2.8), (30.0, 120.0, 12.0, 3.0), (-60.0, 140.0, 14.0, 3.2), (3.5, 7.0, 1.7, 0.45), (-27.0, 12.0, 2.4, 0.7)]
 TRENCH = [([(17.0, 22.0), (33.0, 26.0), (56.0, 23.0), (90.0, 30.0)], 2.0, 1.6), ([(-90.0, 76.0), (-52.0, 82.0), (-30.0, 77.0)], 2.4, 1.8)]
-FACTIONS = ('korvat', 'alvenia', 'meridon', 'velkar', 'dravon')
+# Fahnen der Verteilungskriege: zwei ungleiche Bahnen, noch keine Fraktionszeichen (oben, unten)
+# flags of the distribution wars: two unequal bands, no faction devices yet (top, bottom)
+FLAGS = (('red700', 'ink700'), ('teal500', 'brass400'), ('yellow500', 'ink700'), ('blue600', 'sand300'), ('olive500', 'orange500'), ('paper200', 'smoke700'))
 
 
 def war_sky(s, centre, name='sky_b03'):
@@ -128,39 +135,73 @@ def build():
     rim = c('dust300', 'flash100', 0.55)
     atl_l = AT.people_atlas('b03_people_l', kinds, dark, rim=rim, seed=4, back=True, rim_px=1.6, cell=(240, 432))
     atl_r = AT.people_atlas('b03_people_r', kinds, dark, rim=rim, seed=5, back=True, rim_px=1.6, cell=(240, 432), flip=[True] * len(kinds))
-    left, right, flags = [], [], []
-    spots_l = [(-3.4, 25.0, 3), (-5.6, 27.6, 0), (-7.8, 23.6, 1), (-10.2, 26.6, 2), (-12.8, 22.8, 4), (-15.5, 28.4, 5), (-18.5, 25.0, 0), (-9.0, 31.5, 4), (-23.0, 27.5, 2),
-               (-28.0, 24.0, 1), (-6.2, 20.6, 6)]
-    spots_r = [(8.2, 25.4, 3), (10.6, 28.0, 0), (12.8, 24.0, 1), (15.4, 27.2, 2), (18.2, 23.4, 4), (21.0, 29.0, 5), (24.5, 25.5, 7), (13.5, 32.0, 0), (29.5, 26.5, 1), (10.4, 21.2, 6)]
-    fi = 0
-    for spots, out in ((spots_l, left), (spots_r, right)):
-        for (x, y, k) in spots:
-            z = h(x, y)
-            out.append((x, y, z, k))
-            if kinds[k] == 'bearer':
-                flags.append(((x + (0.28 if out is left else -0.28), y, z + 1.9 * 1.75), FACTIONS[fi % 5], 1.0))
-                fi += 1
-    # der Fahnentraeger auf dem Tankwagen: Spitze des Bildes, die Sonne tritt hinter ihn
-    # the standard bearer on the fuel truck: the apex of the picture, the sun moves behind him
-    tz = h(*TRUCK) + 3.72 * TRUCK_SCALE
-    top = (TRUCK[0] - 1.2, TRUCK[1] - 0.2, tz, 2)
-    flags.append(((top[0] + 0.28, top[1], tz + 1.9 * 1.75), 'korvat', 1.25))
-    top2 = (TRUCK[0] + 0.5, TRUCK[1] - 0.1, tz, 3)
-    fi = 1
-    # ferne Trupps / far squads
+    flags = []      # (Fuss der Stange, Farben, Groesse) / (pole foot, colours, size)
+    tz = h(*TRUCK) + 0.05 + 3.74 * TRUCK_SCALE
+    # ferne Trupps (Karten) / far squads (cards)
     far_l, far_r = [], []
+    fi = 2
     for i in range(40):
         x, y = float(R.uniform(-150, 150)), float(R.uniform(58, 230))
         k = int(R.integers(0, len(kinds)))
         (far_l if x < 0 else far_r).append((x, y, h(x, y), k))
         if kinds[k] == 'bearer':
-            flags.append(((x + (0.28 if x < 0 else -0.28), y, h(x, y) + 1.9 * 1.75), FACTIONS[fi % 5], 1.3))
+            flags.append(((x + (0.28 if x < 0 else -0.28), y, h(x, y)), FLAGS[fi % len(FLAGS)], 1.5))
             fi += 1
     # Koepfe im Graben / heads in the trench
     trench = [(19.5, 23.2, 0), (23.5, 24.0, 4), (28.5, 25.4, 0), (37.0, 25.4, 4), (43.0, 24.6, 0)]
     trench = [(x, y, h(x, y) + 0.3, k) for (x, y, k) in trench]
 
-    tex, area = paint_ground(h, left + right)
+    # Kaempfer als Figuren: (Person, x, y, Blick, Pose, Schleifen); links greift an, rechts haelt den Wagen
+    # fighters as figures: (person, x, y, heading, pose, loops); the left attacks, the right holds the truck
+    grey = {'top': c('smoke700', 'sky800', 0.35), 'bottom': c('smoke700', 'ink700', 0.4), 'hat': c('smoke700', 'sky900', 0.4)}
+    civ = {'top': c('timber600', 'ink700', 0.4), 'bottom': c('ink700', 'smoke700', 0.3), 'hat': c('char800', 'timber600', 0.3)}
+    cast = [
+        # links: Sturm auf den Wagen / left: storming the truck
+        ('soldier', -5.4, 27.4, 86, PP.AIM, None, None), ('soldier', -7.9, 23.9, 80, PP.AIM_KNEEL, None, None), ('soldier_plain', -10.4, 26.5, 84, PP.BEARER, None, None),
+        ('soldier_plain', -12.9, 23.0, 96, PP.FIST, [PP.pump(1.3, 1.0, 0.1)], None), ('porter', -15.2, 28.6, 82, PP.FIST, [PP.pump(1.5, 1.0, 0.6)], civ),
+        ('soldier', -3.6, 24.6, 96, PP.CHARGE, None, None), ('worker', -18.2, 25.2, 90, PP.CALL, None, civ), ('soldier', -9.2, 31.4, 78, PP.AIM, None, None),
+        ('soldier', -22.6, 27.2, 88, PP.ORDER, None, None), ('soldier_plain', -6.4, 20.9, 84, PP.PUSH, None, None),
+        # rechts: Verteidiger / right: defenders
+        ('soldier', 8.6, 25.2, -84, PP.AIM, None, grey), ('soldier', 11.0, 28.2, -80, PP.AIM_KNEEL, None, grey), ('soldier_plain', 15.2, 27.0, -86, PP.BEARER, None, grey),
+        ('soldier', 13.0, 23.8, -92, PP.AIM, None, grey), ('soldier_plain', 18.4, 23.2, -96, PP.FIST, [PP.pump(1.2, 1.0, 0.4)], grey), ('clerk', 21.2, 29.2, -84, PP.CALL, None, civ),
+        ('soldier', 24.2, 25.6, -88, PP.ORDER, None, grey), ('soldier', 10.6, 21.4, -78, PP.AIM_KNEEL, None, grey),
+        # im Vordergrund / in the foreground
+        ('soldier', 10.4, 11.6, -74, PP.AIM_KNEEL, None, grey), ('soldier', 5.3, 7.7, 152, PP.AIM_KNEEL, None, None), ('soldier_plain', 6.9, 8.5, 172, PP.CROUCH, None, None),
+    ]
+    crowd = PE.Crowd(s, cam_mid, near=60.0, mid=90.0, full=0.0, atlas=2048)
+    for who, x, y, rot, pose, layers, col_ in cast:
+        crowd.add(who, (x, y, h(x, y)), rot=rot, pose=pose, layers=layers, colours=col_, idle=0.6)
+    # auf dem Tankwagen: der Fahnentraeger reckt die Fahne hoch, neben ihm ein Soldat mit erhobener Faust
+    # on the fuel truck: the standard bearer thrusts the flag up, a soldier with a raised fist beside him
+    crowd.add('soldier_plain', (TRUCK[0] - 1.5, TRUCK[1] + 0.25, tz), rot=140, pose=PP.BEARER_HIGH, idle=0.8)
+    crowd.add('soldier', (TRUCK[0] + 0.7, TRUCK[1] - 0.1, tz), rot=-160, pose=PP.ORDER, idle=0.8)
+    # Laeufer: zwei stuermen links durchs Mittelfeld, einer quert den Vordergrund
+    # runners: two storm through the middle distance on the left, one crosses the foreground
+    runners = []
+    for (who, x0, y0, speed, rate, ph, col_) in (('soldier', -31.0, 24.6, 3.3, 1.35, 0.0, None), ('soldier_plain', -27.5, 29.6, 3.0, 1.25, 0.4, None), ('soldier', -17.0, 13.4, 3.5, 1.4, 0.2, None),
+                                               ('soldier', 33.0, 27.4, -3.1, 1.3, 0.7, grey)):
+        crowd.add(who, (x0, y0, h(x0, y0)), rot=90 if speed > 0 else -90, pose=PP.run(ph) if who == 'soldier_plain' else PP.CHARGE, colours=col_, idle=0.0)
+        runners.append((len(crowd.plan) - 1, x0, y0, speed, rate, ph, who))
+    crowd.build()
+    # der Getroffene: reisst die Arme hoch und faellt nach hinten / the one hit: throws up his arms and falls backward
+    hit = crowd.figure(5)
+    hit.track([(0.0, PP.CHARGE), (2.3, PP.CHARGE), (2.62, PP.HIT, L.ease_out), (6.0, {**PP.HIT, 'root': [-34, 0, 8]})])
+    bearer = crowd.figure(len(cast))
+    fl = []
+    wind = lambda ph: F.Wind((-1, 0, 0.12), 0.34, 0.2, speed=1.5, phase=ph)  # noqa: E731
+    big = PE.Flag(s, rot=180, height=3.9, colours={'a': FLAGS[0][0], 'b': FLAGS[0][1]}, wind=wind(0.0), glow=0.3)
+    big.follow(lambda t: bearer.bone_world('propR') - Vector((0, 0, 3.9 * 1.9 / 4.6)))
+    fl.append(big)
+    for k, idx in enumerate((2, 12)):
+        fig = crowd.figure(idx)
+        f_ = PE.Flag(s, rot=180, height=3.2, colours={'a': FLAGS[k + 1][0], 'b': FLAGS[k + 1][1]}, wind=wind(1.7 + k), glow=0.3)
+        f_.follow((lambda fg: lambda t: Vector((fg.bone_world('propR').x, fg.bone_world('propR').y, fg.root.location.z)))(fig))
+        fl.append(f_)
+    for i, (p, cols, sz) in enumerate(flags):
+        fl.append(PE.Flag(s, loc=p, rot=180, height=3.0 * sz, colours={'a': cols[0], 'b': cols[1]}, wind=wind(0.9 * i + 3.0), glow=0.3))
+    left = right = []
+
+    tex, area = paint_ground(h, [])
     S.ground(s, h, (260.0, 200.0), (260, 200), tex, area, name='b03_near', loc=(0.0, 94.0, 0))
     fc = S.Canvas((-2500.0, 190.0, 2500.0, 5190.0), 1024, c('mud500', 'dust300', 0.22))
     fc.wash(c('mud700', 'mud500', 0.4), 0.8, 120, 3, thr=0.52)
@@ -168,14 +209,8 @@ def build():
     S.ground(s, lambda x, y: 0.6 * math.sin(x * 0.011) * math.cos(y * 0.008) - 0.4, (5000.0, 5000.0), (80, 80),
              fc.image('b03_far'), (-2500.0, 190.0, 2500.0, 5190.0), name='b03_farground', loc=(0.0, 2693.0, 0.0))
 
-    AT.people(s, 'b03_left', atl_l, left + far_l + [top], cam=cam_mid)
-    AT.people(s, 'b03_right', atl_r, right + far_r + trench + [top2], cam=cam_mid)
-    fl = []
-    for i, (p, f, sz) in enumerate(flags):
-        tok = L.tokens()['faction'][f]
-        fl.append(AT.Flag(s, p, 2.0 * sz, 1.25 * sz, tok['primary'], stripe=(tok['secondary'], lambda u, v: 0.36 < v < 0.64), wind=(1.0, 0.12), seed=i + 3, amp=1.2, glow=0.6,
-                          nx=10, ny=3, droop=0.3))
-
+    AT.people(s, 'b03_left', atl_l, far_l, cam=cam_mid)
+    AT.people(s, 'b03_right', atl_r, far_r + trench, cam=cam_mid)
     # ----- Tankwagen und Wracks / the fuel truck and wrecks -----
     mb = W.MeshB()
     mb.push(TRUCK[0], TRUCK[1], h(*TRUCK) + 0.05, rot=TRUCK_ROT, scale=TRUCK_SCALE)
@@ -206,8 +241,8 @@ def build():
     for (x, y, n) in ((7.0, 17.0, 10), (-24.0, 20.0, 9), (26.0, 18.0, 8), (-1.0, 33.0, 9), (-10.0, 13.5, 6)):
         P.rubble(fg, R, x, y, h(x, y), n, c('mud700', 'smoke700', 0.4), spread=2.6, size=(0.2, 0.6))
     # zerbrochenes Wagenrad und Planken im Vordergrund / a broken cart wheel and planks in the foreground
-    wx, wy = -4.6, 5.6
-    fg.push(wx, wy, h(wx, wy) + 0.62, rot=24)
+    wx, wy = -10.6, 7.4
+    fg.push(wx, wy, h(wx, wy) + 0.42, rot=38)
     wood = c('char800', 'timber', 0.35)
     fg.ink = 0.7
     ring = [(0.7 * math.cos(a_), 0.0, 0.7 * math.sin(a_)) for a_ in np.linspace(0.5, 2 * math.pi - 0.4, 15)]
@@ -219,7 +254,7 @@ def build():
     fg.ink = 1.0
     fg.cyl(0, -0.08, -0.1, 0.12, 0.2, wood, n=6)
     fg.pop()
-    for (px_, py_, rt, ln) in ((-1.8, 4.6, 12, 2.6), (1.2, 8.2, -30, 2.2), (-7.4, 7.6, 70, 2.0), (9.6, 9.4, 40, 2.4)):
+    for (px_, py_, rt, ln) in ((-12.4, 6.6, 12, 2.6), (1.2, 8.2, -30, 2.2), (-8.4, 8.6, 70, 2.0), (9.6, 9.4, 40, 2.4)):
         fg.push(px_, py_, h(px_, py_) + 0.03, rot=rt)
         fg.box(-ln / 2, -0.11, 0, ln / 2, 0.11, 0.07, c('timber', 'mud700', 0.5))
         fg.pop()
@@ -259,16 +294,17 @@ def build():
     gl.card((52.0, 87.0, h(52.0, 88.0) + 3.0), 30, 22, cam_mid, 'fire400', mat=0, alpha=0.42)
     S.flat_disc(gl, (fire_at[0], fire_at[1] - 2.0, h(fire_at[0], fire_at[1]) + 0.12), 8.0, 'fire400', 0, alpha=0.45)
     gl.build(s, 'fire_glow', [halo], weld=False, shadow=False)
-    smoke_atlas = AT.puff_atlas('b03_smoke', (3, 8, 14, 21), c('scorch900', 'mud700', 0.35), c('smoke700', 'mud500', 0.35), rim=c('dust300', 'fire400', 0.35), size=(256, 192), n=8,
-                                flat_base=False, light_dir=(0.2, -0.9))
+    # Rauchsaeulen: gezeichnetes Volumen in drei flachen Toenen (AT.Column) statt gestapelter Ballen; das Ballenbild
+    # laeuft je Bild nach oben, die Saeule biegt mit dem Wind um
+    # smoke columns: drawn volume in three flat tones (AT.Column) instead of stacked lumps; the picture of lumps scrolls
+    # upward per frame, the column bends over with the wind
+    sm_d, sm_m, sm_l = c('smoke700', 'mud700', 0.5), c('mud500', 'smoke700', 0.45), c('dust300', 'mud500', 0.6)
     cols = []
-    for k, (x, y, sz, rise, wind, n) in enumerate(((-17.0, 42.0, (1.4, 11.0), 60.0, (22.0, 0.0), 30), (52.0, 89.0, (2.5, 20.0), 110.0, (38.0, 0.0), 30),
-                                                    (-80.0, 170.0, (5.0, 34.0), 190.0, (60.0, 0.0), 30), (130.0, 260.0, (8.0, 50.0), 270.0, (85.0, 0.0), 30),
-                                                    (-30.0, 380.0, (10.0, 66.0), 340.0, (110.0, 0.0), 28), (-300.0, 520.0, (14.0, 90.0), 430.0, (140.0, 0.0), 26),
-                                                    (330.0, 620.0, (16.0, 110.0), 520.0, (170.0, 0.0), 26))):
-        tr = AT.Trail(s, 'col%d' % k, smoke_atlas, n=n, size=sz, wind=wind, rise=rise, life=50.0 + 6 * k, alpha=0.97, seed=7 + k, jitter=0.2, fade=0.45, grow=0.75, keep=0.55)
-        tr.origin = np.array([x, y, (h(x, y) if y < 190 else 0.0) + 1.0])
-        cols.append(tr)
+    for k, (x, y, wd_, rise, wind_, sp_) in enumerate(((-17.0, 42.0, (1.3, 9.0), 62.0, (24.0, 0.0), 0.085), (52.0, 89.0, (2.2, 16.0), 110.0, (40.0, 0.0), 0.07),
+                                                        (-80.0, 170.0, (4.5, 27.0), 190.0, (64.0, 0.0), 0.055), (130.0, 260.0, (7.0, 40.0), 270.0, (90.0, 0.0), 0.045),
+                                                        (-30.0, 380.0, (9.0, 52.0), 340.0, (120.0, 0.0), 0.04), (-300.0, 520.0, (13.0, 72.0), 430.0, (150.0, 0.0), 0.034),
+                                                        (330.0, 620.0, (15.0, 90.0), 520.0, (180.0, 0.0), 0.03))):
+        cols.append(AT.Column(s, 'col%d' % k, (x, y, (h(x, y) if y < 190 else 0.0) + 0.6), sm_d, sm_m, sm_l, width=wd_, rise=rise, wind=wind_, speed=sp_, seed=7 + k, keep=0.5))
     # Staub: flache weiche Baenke dicht am Boden, in Schichten / dust: flat soft banks close to the ground, in layers
     dimg, duv = AT.puff_atlas('b03_dust', (5, 9, 13), c('dust300', 'mud500', 0.3), c('dust300', 'flash100', 0.3), size=(384, 128), n=10, soft=20.0)
     dust = []
@@ -286,7 +322,8 @@ def build():
     crows = AT.Birds(s, 'crows', 9, (36.0, 150.0, 42.0), 55.0, c('scorch900', 'ink800', 0.5), size=(1.1, 1.7), speed=8.0, seed=4, spread_z=10.0)
     # Muendungsfeuer / muzzle flashes
     mz = W.MeshB()
-    muzzles = [(p[0] + 0.78, p[1] - 0.2, p[2] + 1.45) for p in left if kinds[p[3]] == 'soldier'] + [(p[0] - 0.78, p[1] - 0.2, p[2] + 1.45) for p in right + trench if kinds[p[3]] == 'soldier']
+    shooters = [i for i, it in enumerate(cast) if it[4] in (PP.AIM, PP.AIM_KNEEL)]
+    muzzles = [tuple(crowd.figure(i).bone_world('propR', (0, 1.32, 0.02))) for i in shooters] + [(p[0] - 0.78, p[1] - 0.2, p[2] + 1.45) for p in trench if kinds[p[3]] == 'soldier']
     for p in muzzles:
         mz.card(p, 1.3, 1.3, cam_mid, c('flash100', 'yellow400', 0.3), mat=0, alpha=1.0)
     mzo = mz.build(s, 'muzzle', [W.sprite_mat('muzzle', attr_col=True, add=True, shape='disc', keep=0.8)], weld=False, shadow=False)
@@ -303,12 +340,18 @@ def build():
         pos = cam0.lerp(cam1, p)
         s.look(pos, (pos.x * 0.5 + 1.0, 30.0, 3.5))
         W.clock(t)
+        for (i, x0, y0, speed, rate, ph, who) in runners:
+            fig = crowd.figure(i)
+            x = x0 + speed * t
+            fig.root.location = (x, y0, h(x, y0))
+            fig.set_pose(PP.run((t * rate + ph) % 1.0) if who == 'soldier_plain' else PP.walk((t * rate + ph) % 1.0, 1.9, PP.CHARGE))
+        crowd.update(t)
         for f in fl:
             f.update(t)
         fire.update(t)
         fire2.update(t)
         for tr in cols:
-            tr.update(t + 20.0)
+            tr.update(t)
         for dc in dust:
             dc.update(t)
         embers.update(t)

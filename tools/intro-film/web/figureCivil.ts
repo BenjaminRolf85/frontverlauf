@@ -865,10 +865,12 @@ export function civilFaceAtlas(name: string, mood: Mood): THREE.BufferGeometry {
 
 let FRIG: Rig | null = null;
 /**
- * Schlichte Fahne der Verteilungskriege (keine Fraktionszeichen): Stange mit Fuss im Ursprung, Tuch in drei Bahnen
- * (Farben a, b, a: in Blender umgefaerbt), weht nach -x. Stange 4,6 Einheiten.
- * A plain flag of the distribution wars (no faction devices): a pole with its foot at the origin, cloth in three bands
- * (colours a, b, a: recoloured in Blender), flying towards -x. Pole 4.6 units.
+ * Schlichte Fahne der Verteilungskriege (keine Fraktionszeichen, keine Staatsflagge): Stange mit Fuss im Ursprung, Tuch
+ * in zwei ungleichen Bahnen (oben zwei Drittel Farbe a, unten ein Drittel Farbe b: in Blender umgefaerbt), weht nach -x.
+ * Stange 4,6 Einheiten.
+ * A plain flag of the distribution wars (no faction devices, no national flag): a pole with its foot at the origin,
+ * cloth in two unequal bands (the upper two thirds colour a, the lower third colour b: recoloured in Blender), flying
+ * towards -x. Pole 4.6 units.
  */
 export function buildFlag(): THREE.BufferGeometry {
   const A = layout();
@@ -881,7 +883,11 @@ export function buildFlag(): THREE.BufferGeometry {
   });
   sk.part((p) => [0, 1, Math.pow(smooth(0.0, fw, -p.x), 0.8)], () => {
     // ausgefranstes Ende: der Rand springt je Bahn / frayed fly: the edge jumps per band
-    b.add(sheet((u, v) => V(-0.03 - fw * u * (1 - 0.05 * Math.sin(v * 23) * u), top - 0.1 - fh * v - 0.1 * u * u, 0.05 * Math.sin(u * 7) * u), { nu: 32, nv: 21, region: A.get('flag'), thick: 0.012, colorAt: (_u, v) => (v > 1 / 3 && v < 2 / 3 ? cb : ca) }), null, { crease: 0.6 });
+    // zwei einseitige Flaechen (jede mit ihren Bahnen): eine Platte mit Dicke faerbt ihre Rueckseite einfarbig
+    // two one-sided faces (each with its bands): a sheet with thickness colours its back in one colour
+    for (const side of [1, -1]) {
+      b.add(sheet((u, v) => V(-0.03 - fw * u * (1 - 0.05 * Math.sin(v * 23) * u), top - 0.1 - fh * v - 0.1 * u * u, 0.05 * Math.sin(u * 7) * u + side * 0.006), { nu: 32, nv: 21, region: A.get('flag'), flip: side < 0, colorAt: (_u, v) => (v > 0.66 ? cb : ca) }), null, { crease: 0.6 });
+    }
   });
   return finish(b, sk, CIVIL_ATLAS, 'pole', { kind: 'civil', part: 'flag', floor: 0, height: top, palette: { a: [ca.r, ca.g, ca.b], b: [cb.r, cb.g, cb.b] } }, { voxel: 0.03, reach: 0.1 });
 }

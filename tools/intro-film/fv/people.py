@@ -27,6 +27,7 @@ from . import anime as A
 from . import figure as F
 from . import lib as L
 from . import poses as P
+from . import world as W
 
 ATLAS = 'fig-civil'
 # Person -> (Modell, Koerperhoehe in Metern) / person -> (model, body height in metres)
@@ -82,7 +83,7 @@ def recolour(fig, colours, tol=0.004):
             old = np.asarray(pal[key], np.float32)
             m = np.abs(src - old[None, :]).max(axis=1) < tol
             # Abschattungen derselben Farbe (Kragen, Aufschlag) bleiben im Verhaeltnis / shades of the same colour (collar, cuff) keep their ratio
-            col[m, :3] = np.asarray(A.lin(new)[:3], np.float32)[None, :]
+            col[m, :3] = np.asarray(W.col(new)[:3], np.float32)[None, :]
         att.data.foreach_set('color', col.ravel())
         pc.fill_me.update()
     return fig
@@ -110,10 +111,12 @@ class Crowd:
     little about its feet as a whole.
     """
 
-    def __init__(self, shot, cam, near=9.0, mid=28.0, wind=None, atlas=2048, mid_lod=0.5, far_ratio=0.3, full=0.0, sway=1.0):
+    def __init__(self, shot, cam, near=9.0, mid=28.0, wind=None, atlas=2048, mid_lod=0.5, far_ratio=0.3, full=0.0, sway=1.0, mid_shadow=None):
+        # mid_shadow: bis zu dieser Entfernung werfen gebackene Kopien Schatten (None = alle der mittleren Klasse)
+        # mid_shadow: baked copies cast shadows up to this distance (None = all of the mid class)
         self.shot, self.cam = shot, Vector(cam)
         self.near, self.mid, self.wind = near, mid, wind
-        self.atlas, self.mid_lod, self.far_ratio, self.full, self.sway = atlas, mid_lod, far_ratio, full, sway
+        self.atlas, self.mid_lod, self.far_ratio, self.full, self.sway, self.mid_shadow = atlas, mid_lod, far_ratio, full, sway, mid_shadow
         self.plan = []
         self.live = []
         self.baked = []
@@ -173,6 +176,9 @@ class Crowd:
             fr, sc = frames(it, cls, ref)
             b = F.Baked(shot, fr, loc=it['loc'], rot=it['rot'], scale=sc * it['h'] / CAST[it['who']][1], name='crowd_%s_%d' % (it['who'], n))
             self.baked.append((b.root, math.radians(it['rot']), n * 0.6180339 % 1.0))
+            if self.mid_shadow is not None and (it['loc'] - self.cam).length > self.mid_shadow:
+                for fill, _line in b.parts:
+                    fill.visible_shadow = False
         for n, i in enumerate(order):
             it = self.plan[i]
             d = (it['loc'] - self.cam).length
@@ -218,13 +224,13 @@ class Crowd:
 
 class Flag:
     """
-    Schlichte Fahne an einer Stange (fig_civil_flag): bewegliches Tuch im Wind. colours = {'a': Aussenbahnen, 'b':
-    Mittelbahn}. follow(fn) fuehrt den Stangenfuss je Bild nach (Hand eines Traegers).
-    A plain flag on a pole (fig_civil_flag): moving cloth in the wind. colours = {'a': outer bands, 'b': middle band}.
+    Schlichte Fahne an einer Stange (fig_civil_flag): bewegliches Tuch im Wind. colours = {'a': obere Bahn, 'b':
+    untere Bahn}. follow(fn) fuehrt den Stangenfuss je Bild nach (Hand eines Traegers).
+    A plain flag on a pole (fig_civil_flag): moving cloth in the wind. colours = {'a': upper band, 'b': lower band}.
     follow(fn) makes the pole's foot follow per frame (a bearer's hand).
     """
 
-    def __init__(self, shot, loc=(0, 0, 0), rot=0.0, height=2.9, colours=None, wind=None, phase=0.0, tilt=(0.0, 0.0)):
+    def __init__(self, shot, loc=(0, 0, 0), rot=0.0, height=2.9, colours=None, wind=None, phase=0.0, tilt=(0.0, 0.0), glow=0.0):
         self.fig = F.Figure(shot, ['fig_civil_flag'], loc=loc, rot=rot, height=height, wind=wind or F.Wind((-1, 0, 0.15), 0.3, 0.16, speed=1.3, phase=phase), ground=(), crease_k=1.2, name='flag')
         if colours:
             recolour(self.fig, colours)
@@ -234,6 +240,17 @@ class Flag:
         self.root.rotation_euler = (math.radians(tilt[0]), math.radians(tilt[1]), self.rot)
         self.fn = None
         self.fig.no_rim('fig_civil_flag')
+        if glow:
+            # Tuch im Gegenlicht leuchtet durch: Eigenleuchten auf den Tuchecken (alles ausser Stange und Knauf)
+            # cloth against the light glows through: self glow on the cloth corners (everything but pole and finial)
+            pc = self.fig.pieces[0]
+            cloth = pc.fskin.cloth[pc.loop_vert] > 1e-4
+            att = pc.fill_me.attributes['glow']
+            g = np.zeros(len(att.data) * 3, np.float32)
+            att.data.foreach_get('vector', g)
+            g = g.reshape(-1, 3)
+            g[cloth, 0] = glow
+            att.data.foreach_set('vector', g.ravel())
 
     def follow(self, fn):
         self.fn = fn
