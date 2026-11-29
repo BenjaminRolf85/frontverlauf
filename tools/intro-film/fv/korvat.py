@@ -391,11 +391,14 @@ class Grass:
     wind bends the blades per frame.
     """
 
-    def __init__(self, shot, centre, radius, n, seed=1, keep=None, tall=0.012, flowers=0.03, size=1.0, dense=2.2):
+    def __init__(self, shot, centre, radius, n, seed=1, keep=None, tall=0.012, flowers=0.03, size=1.0, dense=2.2, height=None, cols=None, bloom=None):
+        # height: eigene Hoehenfunktion (sonst das Korvat-Gelaende); cols, bloom: eigene Farben (vier Toene, Bluete)
+        # height: own height function (otherwise the Korvat terrain); cols, bloom: own colours (four tones, blossom)
+        hz_ = height or hz
         R = np.random.default_rng(seed)
-        cols = [A.lin(A.cmix('olive600', 'ink700', 0.25)), A.lin(A.cmix('steppe500', 'olive400', 0.5)), A.lin(A.cmix('steppe300', 'khaki500', 0.3)), A.lin(A.cmix('steppe300', 'sunDusk', 0.55))]
+        cols = cols or [A.lin(A.cmix('olive600', 'ink700', 0.25)), A.lin(A.cmix('steppe500', 'olive400', 0.5)), A.lin(A.cmix('steppe300', 'khaki500', 0.3)), A.lin(A.cmix('steppe300', 'sunDusk', 0.55))]
         dry = A.lin(A.cmix('paper300', 'steppe300', 0.5))
-        red = A.lin(A.cmix('korvatRed', 'red500', 0.4))
+        red = bloom or A.lin(A.cmix('korvatRed', 'red500', 0.4))
         V, Fc, C, Hh, Ph = [], [], [], [], []
 
         def blade(bx, by, bz, ang, hgt, wdt, lean, c0, c1):
@@ -420,7 +423,7 @@ class Grass:
             x, y = centre[0] + math.cos(a) * r, centre[1] + math.sin(a) * r
             if keep and not keep(x, y):
                 continue
-            z = hz(x, y)
+            z = hz_(x, y)
             made += 1
             kind = R.random()
             s = size * R.uniform(0.75, 1.3)

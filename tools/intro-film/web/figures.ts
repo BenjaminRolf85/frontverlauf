@@ -13,6 +13,7 @@ import { buildVelkar, FACES as VELKAR_FACES, velkarFaceAtlas } from './figureVel
 import { alveniaFaceAtlas, buildAlvenia, FACES as ALVENIA_FACES } from './figureAlvenia';
 import { buildCoin, buildMeridon, FACES as MERIDON_FACES, meridonFaceAtlas } from './figureMeridon';
 import { CIVIL_FIGURES } from './figureCivil';
+import { VERDAN_FIGURES } from './figureVerdan';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -55,3 +56,6 @@ for (const face of Object.keys(MERIDON_FACES)) if (face !== 'neutral') FIGURES[`
 
 // Stufe A3: Zivilisten und Soldaten der alten Welt (figureCivil.ts) / stage A3: civilians and soldiers of the old world
 for (const [name, make] of Object.entries(CIVIL_FIGURES)) FIGURES[name] = make;
+
+// Akt III Verdan: Banner der fuenf Voelker, Reichsbanner / act III Verdan: banners of the five peoples, realm banner
+for (const [name, make] of Object.entries(VERDAN_FIGURES)) FIGURES[name] = make;

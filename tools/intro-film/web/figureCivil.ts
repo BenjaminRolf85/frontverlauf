@@ -980,6 +980,8 @@ CIVIL_FIGURES.fig_civil_oldman_stick_c = () => withLod(CROWD, () => buildCivil('
 CIVIL_FIGURES.fig_civil_soldier_rifle = () => buildCivil('soldier', 'all', 'neutral', ['rifle']);
 CIVIL_FIGURES.fig_civil_soldier_rifle_c = () => withLod(CROWD, () => buildCivil('soldier', 'all', 'neutral', ['rifle']));
 CIVIL_FIGURES.fig_civil_scribe = () => buildCivil('clerk', 'arm', 'neutral', ['quill']);
+// Akt III: dieselbe Hand ohne Feder (setzt die Spielfiguren auf die Karte) / act III: the same hand without the quill (sets the pieces on the map)
+CIVIL_FIGURES.fig_civil_hand = () => buildCivil('clerk', 'arm', 'neutral', []);
 for (const l of ['lensA', 'lensB', 'lensC'] as CivilPart[]) CIVIL_FIGURES[`fig_civil_banker_${l}`] = () => buildCivil('banker', l);
 CIVIL_FIGURES.fig_civil_flag = () => buildFlag();
 // Nahaufnahmen: Koerper und Kopf getrennt, weitere Mienen / close-ups: body and head separate, further expressions
