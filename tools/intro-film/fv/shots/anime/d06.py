@@ -30,7 +30,7 @@ DUR = 3.0
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 SUN = (5.0, 10.5)
 STAGE = Vector((0.0, 16.0, 2.24))      # Treppenkopf: Malachar / top of the steps: Malachar
-TOWER = Vector((9.5, 31.0, 0.0))
+TOWER = Vector((11.0, 42.0, 0.0))
 
 
 def red_sky(s, centre):
@@ -185,7 +185,7 @@ def build():
                             crowd=r > 1, height=R.uniform(1.66, 1.8), name='cult%d_%d' % (r, i))
             cult.append((f, ph, r))
     # Kniende an den Seiten der Treppe, zur Mitte gewandt: ihre Knochenmasken im Dreiviertelprofil / kneelers at the sides of the steps facing the middle: their bone masks in three-quarter view
-    for i, (x, y) in enumerate(((-4.4, 11.6), (-5.6, 13.2), (4.6, 11.0), (5.8, 12.6), (-3.6, 9.4), (3.9, 9.0))):
+    for i, (x, y) in enumerate(((-4.4, 12.6), (-5.6, 14.0), (-3.4, 10.6))):
         rot_ = (62.0 if x < 0 else -62.0) + (i % 2) * 8.0
         f = SFF.cultist(s, loc=(x, y, 0.0), rot=rot_, pose=PS.CULT_UP if i % 2 else PS.CULT_PRAY, crowd=False, height=1.74, name='side%d' % i)
         cult.append((f, 0.3 * i, 2))
