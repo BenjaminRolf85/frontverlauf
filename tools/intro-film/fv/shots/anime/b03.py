@@ -34,6 +34,10 @@ SUN = (6.0, 8.5)
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 TRUCK = (2.0, 27.0)
 TRUCK_ROT, TRUCK_SCALE = 12.0, 1.15
+# der Getroffene: Zeitpunkt, Schrittfrequenz, Tempo und Startort (er ist beim Treffer bei x = -3,6)
+# the one hit: time, step rate, speed and start (he is at x = -3.6 when hit)
+HIT_T, HIT_RATE, HIT_SPEED = 2.3, 1.35, 3.3
+HIT_X0 = -3.6 - HIT_SPEED * HIT_T
 CRATERS = [(-9.0, 15.5, 3.6, 1.1), (11.5, 13.0, 2.6, 0.8), (-21.0, 30.0, 5.0, 1.5), (19.0, 39.0, 6.0, 1.8), (-4.0, 52.0, 7.5, 2.2), (-40.0, 58.0, 8.0, 2.2),
            (40.0, 70.0, 10.0, 2.6), (-18.0, 96.0, 11.0, 2.8), (30.0, 120.0, 12.0, 3.0), (-60.0, 140.0, 14.0, 3.2), (3.5, 7.0, 1.7, 0.45), (-27.0, 12.0, 2.4, 0.7)]
 TRENCH = [([(17.0, 22.0), (33.0, 26.0), (56.0, 23.0), (90.0, 30.0)], 2.0, 1.6), ([(-90.0, 76.0), (-52.0, 82.0), (-30.0, 77.0)], 2.4, 1.8)]
@@ -159,8 +163,8 @@ def build():
         # links: Sturm auf den Wagen / left: storming the truck
         ('soldier', -5.4, 27.4, 86, PP.AIM, None, None), ('soldier', -7.9, 23.9, 80, PP.AIM_KNEEL, None, None), ('soldier_plain', -10.4, 26.5, 84, PP.BEARER, None, None),
         ('soldier_plain', -12.9, 23.0, 96, PP.FIST, [PP.pump(1.3, 1.0, 0.1)], None), ('porter', -15.2, 28.6, 82, PP.FIST, [PP.pump(1.5, 1.0, 0.6)], civ),
-        ('soldier', -3.6, 24.6, 96, PP.CHARGE, None, None), ('worker', -18.2, 25.2, 90, PP.CALL, None, civ), ('soldier', -9.2, 31.4, 78, PP.AIM, None, None),
-        ('soldier', -22.6, 27.2, 88, PP.ORDER, None, None), ('soldier_plain', -6.4, 20.9, 84, PP.PUSH, None, None),
+        ('soldier', HIT_X0, 25.2, 90, PP.CHARGE, None, None), ('worker', -18.2, 25.2, 90, PP.CALL, None, civ), ('soldier', -9.2, 31.4, 78, PP.AIM, None, None),
+        ('soldier', -22.6, 27.2, 88, PP.ORDER, None, None), ('soldier', -13.0, 20.9, 90, PP.CHARGE, None, None),
         # rechts: Verteidiger / right: defenders
         ('soldier', 8.6, 25.2, -84, PP.AIM, None, grey), ('soldier', 11.0, 28.2, -80, PP.AIM_KNEEL, None, grey), ('soldier_plain', 15.2, 27.0, -86, PP.BEARER, None, grey),
         ('soldier', 13.0, 23.8, -92, PP.AIM, None, grey), ('soldier_plain', 18.4, 23.2, -96, PP.FIST, [PP.pump(1.2, 1.0, 0.4)], grey), ('clerk', 21.2, 29.2, -84, PP.CALL, None, civ),
@@ -184,8 +188,16 @@ def build():
         runners.append((len(crowd.plan) - 1, x0, y0, speed, rate, ph, who))
     crowd.build()
     # der Getroffene: reisst die Arme hoch und faellt nach hinten / the one hit: throws up his arms and falls backward
+    # (bis dahin stuermt er mit; danach sackt er auf die Knie zusammen. Stehende Sturmposen ohne Schritt wirken wie Statuen.)
+    # (until then he storms along; afterwards he crumples onto his knees. Charging poses held without a stride read as statues.)
     hit = crowd.figure(5)
-    hit.track([(0.0, PP.CHARGE), (2.3, PP.CHARGE), (2.62, PP.HIT, L.ease_out), (6.0, {**PP.HIT, 'root': [-34, 0, 8]})])
+    hit_run = lambda t: PP.walk((t * HIT_RATE + 0.5) % 1.0, 1.9, PP.CHARGE)  # noqa: E731
+    DOWN = {'root': [34, 0, 6], 'spine': [22, 0, 0], 'chest': [16, 0, 4], 'neck': [20, 0, 0], 'head': [24, 0, 10],
+            'legL': [112, 16, 6], 'kneeL': [140], 'footL': [-20, 8, 0], 'legR': [100, 14, 6], 'kneeR': [138], 'footR': [-22, 8, 0],
+            'armL': [14, 10, 0], 'elbowL': [16], 'fingersL': 'relaxed', 'armR': [12, 12, 0], 'elbowR': [14], 'fingersR': 'grip'}
+    hit_keys = [(HIT_T, hit_run(HIT_T)), (HIT_T + 0.3, PP.HIT, L.ease_out), (HIT_T + 0.7, {**PP.HIT, 'root': [-30, 0, 8]}), (HIT_T + 1.45, DOWN, L.ease_in), (DUR, {**DOWN, 'head': [30, 0, 12]})]
+    # der vorderste Stuermer links laeuft die ganze Einstellung durch / the foremost stormer on the left runs through the whole shot
+    runners.append((9, -13.0, 20.9, 3.4, 1.4, 0.55, 'soldier'))
     bearer = crowd.figure(len(cast))
     fl = []
     wind = lambda ph: F.Wind((-1, 0, 0.12), 0.34, 0.2, speed=1.5, phase=ph)  # noqa: E731
@@ -345,6 +357,12 @@ def build():
             x = x0 + speed * t
             fig.root.location = (x, y0, h(x, y0))
             fig.set_pose(PP.run((t * rate + ph) % 1.0) if who == 'soldier_plain' else PP.walk((t * rate + ph) % 1.0, 1.9, PP.CHARGE))
+        hx = HIT_X0 + HIT_SPEED * min(t, HIT_T) + 0.35 * (1.0 - math.exp(-max(0.0, t - HIT_T) * 5.0))
+        hit.root.location = (hx, 25.2, h(hx, 25.2))
+        if t < HIT_T:
+            hit.set_pose(hit_run(t))
+        else:
+            hit.track(hit_keys)
         crowd.update(t)
         for f in fl:
             f.update(t)
