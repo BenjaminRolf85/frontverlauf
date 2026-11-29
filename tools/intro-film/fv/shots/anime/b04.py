@@ -204,7 +204,10 @@ def build():
     patch = S.ground(s, lambda x, y: h(x, y) + 0.002, (2.6, 2.6), (8, 8), pv.image('b04_patch'), parea, name='b04_patch', loc=(CHALK[0], 0.1, 0))
     ck = W.MeshB()
     ck.push(CHALK[0], CHALK[1], h(CHALK[0], CHALK[1]) + 0.014, rot=24)
-    ck.tube((-0.05, 0, 0.0), (0.05, 0, 0.004), 0.012, A.cmix('chalk', 'white', 0.6), n=8, emit=0.7)
+    # Stufe C1: ein gezeichnetes Kreidestueck (Bruchkante, abgeschriebenes Ende, Korn) statt eines leuchtenden Stabs
+    # stage C1: a drawn piece of chalk (fracture, worn end, grain) instead of a glowing rod
+    from ... import verdan_props as VP
+    VP.chalk_stick(ck, np.random.default_rng(4), 0.1, 0.0125, A.cmix('chalk', 'white', 0.45), emit=0.18)
     ck.pop()
     chalk = ck.build(s, 'b04_chalk', mats, ink=0.6, cam=(CHALK[0] + 0.2, CHALK[1] - 0.8, 0.3))
     rest = Vector((CHALK[0], CHALK[1], h(CHALK[0], CHALK[1]) + 0.014))

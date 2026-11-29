@@ -508,12 +508,13 @@ def land(shot, near, mid, far, version=LV):
     return out
 
 
-def village(mb, R, x, y, n, spread, church=True, roof=None, scale=1.0):
+def village(mb, R, x, y, n, spread, church=True, roof=None, scale=1.0, height=None):
     """
     Dorf: Haeuser mit Satteldach (helle Waende, rote und braune Daecher), Scheunen, eine Kirche mit Turm und Spitze.
     A village: houses with gable roofs (light walls, red and brown roofs), barns, a church with a tower and a spire.
     """
     c = A.cmix
+    hz_ = height or hz
     walls = [c('paper100', 'sand300', 0.3), c('paper200', 'khaki500', 0.25), c('paper50', 'skyDawn', 0.3)]
     roofs = roof or [c('red700', 'soil500', 0.4), c('rust600', 'soil700', 0.3), c('soil700', 'red700', 0.3), c('smoke700', 'sky700', 0.3)]
     for i in range(n):
@@ -522,14 +523,14 @@ def village(mb, R, x, y, n, spread, church=True, roof=None, scale=1.0):
         hx, hy = x + math.cos(a) * r, y + math.sin(a) * r * 0.7
         w, d_ = R.uniform(7, 13) * scale, R.uniform(6, 9) * scale
         h = R.uniform(4, 7) * scale
-        z = hz(hx, hy) - 0.5
+        z = hz_(hx, hy) - 0.5
         mb.push(hx, hy, z, rot=float(R.uniform(-25, 25)))
         wc = walls[int(R.integers(0, len(walls)))]
         mb.box(-w / 2, -d_ / 2, 0, w / 2, d_ / 2, h, wc)
         mb.gable(-w / 2, -d_ / 2, w / 2, d_ / 2, h, d_ * 0.45, roofs[int(R.integers(0, len(roofs)))], wall=wc, over=0.4 * scale)
         mb.pop()
     if church:
-        z = hz(x, y) - 0.5
+        z = hz_(x, y) - 0.5
         mb.push(x, y, z, rot=float(R.uniform(-10, 10)))
         wc = c('paper50', 'paper200', 0.4)
         mb.box(-6 * scale, -10 * scale, 0, 6 * scale, 10 * scale, 9 * scale, wc)
@@ -539,13 +540,13 @@ def village(mb, R, x, y, n, spread, church=True, roof=None, scale=1.0):
         mb.pop()
 
 
-def trees(mb, R, pts, size=(5.0, 9.0), cols=None):
+def trees(mb, R, pts, size=(5.0, 9.0), cols=None, height=None):
     """Baeume als runde Kronen (zwei Toene) auf kurzem Stamm / trees as round crowns (two tones) on a short trunk"""
     c = A.cmix
     cols = cols or [c('forest500', 'grass600', 0.3), c('forest700', 'forest500', 0.4), c('grass600', 'forest500', 0.5)]
     for (x, y) in pts:
         s = R.uniform(*size)
-        z = hz(x, y) - 0.3
+        z = (height or hz)(x, y) - 0.3
         mb.cyl(x, y, z, 0.12 * s, 0.35 * s, c('timber600', 'ink700', 0.3), n=5)
         mb.push(x, y, z + 0.3 * s)
         mb.revolve(0, 0, [(0.001, 0.0), (0.38 * s, 0.12 * s), (0.5 * s, 0.4 * s), (0.42 * s, 0.68 * s), (0.22 * s, 0.86 * s), (0.001, 0.92 * s)], cols[int(R.integers(0, len(cols)))], n=9)

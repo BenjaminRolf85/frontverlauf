@@ -133,11 +133,66 @@ def build():
 
     env = W.MeshB()
     hut = c('olive600', 'smoke700', 0.45)
+    # Wachhaus (Stufe C1): Bretterwand mit Fugen und Eckpfosten, Sockel aus Sandsaecken, Fenster mit Rahmen, Kreuz und
+    # warmem Licht, Tuer mit Beschlag, Dach mit Ueberstand und Traufbrett, Ofenrohr, Warnstreifen an der Ecke
+    # guard hut (stage C1): a board wall with joints and corner posts, a plinth of sandbags, a window with frame, cross
+    # and warm light, a door with fittings, a roof with overhang and fascia, a stove pipe, warning stripes on the corner
     env.push(14.5, 9.5, 0.0, rot=-6)
-    env.box(-1.6, -1.5, 0, 1.6, 1.5, 2.7, hut, mat=S.MAT['plain'], bay=3.2, floor=2.7, g0=0.2, g1=1.0, top=AR_dark(c))
-    env.box(-1.9, -1.8, 2.7, 1.9, 1.8, 2.95, AR_dark(c), bottom=True)
-    env.face([(-1.62, -0.7, 1.2), (-1.62, 0.7, 1.2), (-1.62, 0.7, 2.1), (-1.62, -0.7, 2.1)][::-1], c('sky800', 'smoke400', 0.3))
-    env.face([(-0.8, -1.52, 1.2), (0.8, -1.52, 1.2), (0.8, -1.52, 2.1), (-0.8, -1.52, 2.1)], c('sky800', 'smoke400', 0.3))
+    dk = AR_dark(c)
+    env.box(-1.6, -1.5, 0.3, 1.6, 1.5, 2.7, hut, g0=0.2, g1=1.0, top=dk)
+    env.ink = 0.35
+    for k in range(10):
+        zz = 0.35 + k * 0.235
+        env.box(-1.63, -1.53, zz, 1.63, -1.5, zz + 0.2, c('olive600', 'smoke700', 0.38 + 0.08 * (k % 3)), sides='s', cap=False)
+        env.box(-1.63, -1.53, zz, -1.6, 1.53, zz + 0.2, c('olive600', 'smoke700', 0.4 + 0.08 * ((k + 1) % 3)), sides='w', cap=False)
+    env.ink = 1.0
+    for (sx, sy) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        for k in range(5):
+            env.box(sx * 1.6 - 0.09, sy * 1.5 - 0.09, 0.3 + k * 0.48, sx * 1.6 + 0.09, sy * 1.5 + 0.09, 0.3 + (k + 1) * 0.48, 'red500' if k % 2 else c('paper50', 'dust300', 0.3))
+    # Fenster (Seite und Front) / windows (side and front)
+    glow = c('window300', 'sunDusk', 0.35)
+    for (pts, fr) in (([(-1.66, -0.6, 1.25), (-1.66, 0.6, 1.25), (-1.66, 0.6, 2.05), (-1.66, -0.6, 2.05)][::-1], 'w'), ([(-0.95, -1.56, 1.25), (0.05, -1.56, 1.25), (0.05, -1.56, 2.05), (-0.95, -1.56, 2.05)], 's')):
+        env.face(pts, glow, emit=0.8)
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        x0_, x1_, y0_, y1_ = min(xs), max(xs), min(ys), max(ys)
+        if fr == 's':
+            env.box(x0_ - 0.08, -1.62, 1.17, x1_ + 0.08, -1.56, 1.25, dk)
+            env.box(x0_ - 0.08, -1.62, 2.05, x1_ + 0.08, -1.56, 2.13, dk)
+            env.box(x0_ - 0.08, -1.62, 1.25, x0_, -1.56, 2.05, dk)
+            env.box(x1_, -1.62, 1.25, x1_ + 0.08, -1.56, 2.05, dk)
+            env.box((x0_ + x1_) / 2 - 0.03, -1.6, 1.25, (x0_ + x1_) / 2 + 0.03, -1.56, 2.05, dk)
+            env.box(x0_, -1.6, 1.62, x1_, -1.56, 1.68, dk)
+            env.box(x0_ - 0.12, -1.7, 1.12, x1_ + 0.12, -1.56, 1.18, c('olive600', 'paper200', 0.3))
+        else:
+            env.box(-1.72, y0_ - 0.08, 1.17, -1.66, y1_ + 0.08, 1.25, dk)
+            env.box(-1.72, y0_ - 0.08, 2.05, -1.66, y1_ + 0.08, 2.13, dk)
+            env.box(-1.72, (y0_ + y1_) / 2 - 0.03, 1.25, -1.68, (y0_ + y1_) / 2 + 0.03, 2.05, dk)
+            env.box(-1.72, y0_, 1.62, -1.68, y1_, 1.68, dk)
+    # Tuer / door
+    env.box(0.45, -1.58, 0.3, 1.35, -1.53, 2.3, c('olive700', 'ink700', 0.3))
+    env.box(1.18, -1.62, 1.2, 1.26, -1.58, 1.35, c('brass400', 'ink700', 0.4))
+    for zz in (0.55, 1.95):
+        env.box(0.45, -1.61, zz, 0.85, -1.58, zz + 0.06, dk)
+    # Dach: Platte mit Ueberstand, Traufbrett, Teerpappe in Bahnen / roof: slab with overhang, fascia, tar felt in strips
+    env.box(-2.0, -1.95, 2.7, 2.0, 1.95, 2.86, dk, bottom=True)
+    env.box(-2.05, -2.0, 2.62, 2.05, -1.95, 2.86, c('olive700', 'ink700', 0.45))
+    env.ink = 0.3
+    for k in range(6):
+        env.box(-1.98, -1.95 + k * 0.65, 2.86, 1.98, -1.95 + k * 0.65 + 0.04, 2.9, c('ink800', 'smoke700', 0.3))
+    env.ink = 1.0
+    env.cyl(1.1, 0.8, 2.86, 0.09, 1.0, c('smoke700', 'ink700', 0.4), n=8)
+    env.revolve(1.1, 0.8, [(0.2, 3.86), (0.001, 4.0)], dk, n=8)
+    # Sockel aus Sandsaecken / a plinth of sandbags
+    sand = [c('dust300', 'mud500', 0.55), c('mud500', 'dust300', 0.35)]
+    for r_ in range(2):
+        for x_ in np.arange(-1.7 + 0.3 * r_, 1.7, 0.62):
+            col_ = sand[int((x_ * 7 + r_) % 2)]
+            pa, pb = Vector((x_ - 0.28, -1.62, 0.12 + r_ * 0.22)), Vector((x_ + 0.28, -1.62, 0.12 + r_ * 0.22))
+            q0, q1 = pa.lerp(pb, 0.15), pa.lerp(pb, 0.85)
+            env.tube(tuple(pa), tuple(q0), 0.07, col_, n=8, r2=0.12)
+            env.tube(tuple(q0), tuple(q1), 0.12, col_, n=8)
+            env.tube(tuple(q1), tuple(pb), 0.12, col_, n=8, r2=0.07)
     env.pop()
     # Wachturm / watchtower
     env.push(-7.5, 16.0, 0.0)
@@ -187,8 +242,11 @@ def build():
                  for i in range(n)]
         dust.append(AT.Cards(s, 'dust%d' % k, dimg, items, cam=tuple(cam0), drift=(v, 0, 0)))
     pimg = AT.puff_atlas('b02_burst', (4, 7, 11), c('mud500', 'dust300', 0.4), c('dust300', 'flash100', 0.35), rim=c('flash100', 'dust300', 0.3), size=(256, 192), n=7, flat_base=False)
-    burst = AT.Burst(s, 'burst', pimg, (fx, 0.0, 0.95), T_HIT, n=12, life=1.1, reach=1.3, size=(0.06, 0.34), alpha=0.85, seed=3, up=0.5)
-    burst2 = AT.Burst(s, 'burst2', pimg, (fx, -0.2, 0.05), T_HIT + 0.04, n=9, life=1.4, reach=1.6, size=(0.08, 0.42), alpha=0.7, seed=5, up=0.15)
+    # Staubstoss (Stufe C1): deckend gezeichnet, hinter dem Pfosten und am Boden, wenige Ballen; keine durchscheinenden
+    # Wolken mehr ueber dem Baum / dust burst (stage C1): drawn opaque, behind the post and at the ground, few lumps; no
+    # translucent clouds over the boom any more
+    burst = AT.Burst(s, 'burst', pimg, (fx + 0.25, 0.55, 0.2), T_HIT, n=6, life=1.0, reach=1.1, size=(0.08, 0.3), alpha=1.0, seed=3, up=0.35, spread=(1.0, 0.4), hold=0.7)
+    burst2 = AT.Burst(s, 'burst2', pimg, (fx + 0.6, 0.35, 0.02), T_HIT + 0.04, n=7, life=1.3, reach=1.5, size=(0.1, 0.36), alpha=1.0, seed=5, up=0.1, spread=(1.0, 0.4), hold=0.7)
     ash = AT.Particles(s, 'ash', 160, ((-4, -3, 0), (16, 22, 9)), (1.2, -0.1, -0.5), (0.008, 0.024), c('scorch900', 'mud700', 0.4), mode='flake', seed=5, sway=0.4, alpha=0.9, shape='disc')
 
     sky, spec = B03.war_sky(s, (0.0, 0.0, 0.0), name='sky_b02')

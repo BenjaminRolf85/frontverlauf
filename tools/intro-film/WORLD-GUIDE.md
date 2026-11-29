@@ -175,6 +175,23 @@ dann im Cache (`paint/`). Bilder rund 2-2,6 MB je PNG; alle 792 Bilder der beide
 
 Neue Farben waren nicht noetig: alles ist aus vorhandenen Tokens gemischt (`A.cmix`).
 
+
+## Akt III Verdan (Stufe C1)
+
+| Baustein | Inhalt |
+|---|---|
+| `web/figureVerdan.ts` | Banner der fuenf Voelker (`fig_verdan_banner_<volk>`: Stange 4,6 Einheiten, Knauf je Volk, Tuch mit Feld, Borte und Emblem aus `emblems.ts`, Umriss je Volk: Fransen, Schwalbenschwanz, Spitzen, Wimpel) und das Reichsbanner `fig_verdan_realm` (verdanRed, weisser Ring mit fuenf Sternen, ohne Stange fuer die Leine); ein Atlas `fig-verdan` |
+| `fv/verdan.py` | `uniform(volk)` (Umfaerben des Zivilsoldaten), `WindMix` (Tuch zwischen Haengen und Wehen: das Banner entfaltet sich), `Standard` (Banner durch beide Haende des Traegers), `Realm` (Reichsbanner an der Leine), `Rope`, `hoist_poses` / `haul_poses` (Haende mit `reach()` auf Stange und Leine), `SLEEP_SIT`, `snore`; das gemeinsame Land: `hill`, `paint_land` (Wiese, Hang, Felder mit Furchen und Hecken, Wald, Fluss, Strassen an Weltkoordinaten), `land`, `village`, `trees` |
+| `fv/verdan_props.py` | gezeichnete Requisiten: `crate` (Bretter, Leisten, Strebe, Schablonenzeichen), `bush` (runde Kugeln statt Achtecke), `rustication`, `pilaster`, `cornice`, `console` (Volute statt gestufter Kloetze), `wall_lamp`, `poster_image`, `stains_image`, `chalk_stick` |
+| `fv/shots/anime/c01.py`, `c02.py`, `c03.py` | Banner auf dem Huegel, Kartentisch mit Kreidegrenze, stilles Land mit Stromleitung |
+
+- Die Kreide in C02 ist ein RGBA-Bild (Korn, Bruchkante, Aussetzer, Staub) plus ein zweites Bild mit dem Weg entlang
+  des Strichs je Bildpunkt; das Material vergleicht ihn mit dem Wert `progress`. F03 (Akt VI) kann dasselbe Bild
+  verschmieren: `chalk_path()` und `paint_chalk()` liefern Linie und Weg, die Karte `paint_map()` dieselbe Welt.
+- Das Reichsbanner, die Banner und die Figuren auf ihren Sockeln (C02) sind dieselben Modelle in drei Groessen; fuer
+  F04 (Titel) stehen sie fertig.
+
+
 ---
 
 <a name="english"></a>
@@ -323,3 +340,19 @@ a second run of the character kit used the same cores) and 1.6 GB.
   haze), debris trails in the sky via `post`.
 
 No new colours were needed: everything is mixed from existing tokens (`A.cmix`).
+
+## Act III Verdan (stage C1)
+
+| Part | Content |
+|---|---|
+| `web/figureVerdan.ts` | banners of the five peoples (`fig_verdan_banner_<people>`: pole 4.6 units, finial per people, cloth with field, border and emblem from `emblems.ts`, outline per people: fringe, swallowtail, points, pennant) and the realm banner `fig_verdan_realm` (verdanRed, a white ring with five stars, no pole, for the halyard); one atlas `fig-verdan` |
+| `fv/verdan.py` | `uniform(people)` (recolouring the civil soldier), `WindMix` (cloth between hanging and flying: the banner unfurls), `Standard` (banner through both of the bearer's hands), `Realm` (realm banner on the halyard), `Rope`, `hoist_poses` / `haul_poses` (hands put onto pole and line with `reach()`), `SLEEP_SIT`, `snore`; the shared land: `hill`, `paint_land` (meadow, slope, fields with furrows and hedges, woods, river, roads at world coordinates), `land`, `village`, `trees` |
+| `fv/verdan_props.py` | drawn props: `crate` (boards, battens, brace, stencil marks), `bush` (round balls instead of octagons), `rustication`, `pilaster`, `cornice`, `console` (a volute instead of stepped blocks), `wall_lamp`, `poster_image`, `stains_image`, `chalk_stick` |
+| `fv/shots/anime/c01.py`, `c02.py`, `c03.py` | banners on the hill, the map table with the chalk border, the quiet land with the power line |
+
+- The chalk in C02 is an RGBA picture (grain, broken edge, skips, dust) plus a second picture holding the distance
+  along the stroke per pixel; the material compares it with the value `progress`. F03 (act VI) can smear the same
+  picture: `chalk_path()` and `paint_chalk()` give line and path, the map `paint_map()` the same world.
+- The realm banner, the banners and the pieces on their bases (C02) are the same models at three sizes; they stand
+  ready for F04 (title).
+

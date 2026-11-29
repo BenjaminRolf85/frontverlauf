@@ -120,9 +120,11 @@ def build():
     s = L.Shot(DUR)
     c = A.cmix
     R = np.random.default_rng(11)
-    s.cam.data.lens = 30
+    # Stufe C1: laengere Brennweite und etwas naeher, damit die Kaempfer am Tankwagen groesser stehen
+    # stage C1: a longer lens and a little closer so the fighters at the fuel truck stand larger
+    s.cam.data.lens = 36
     s.cam.data.clip_start, s.cam.data.clip_end = 0.4, 14000.0
-    cam0, cam1 = Vector((-5.5, 0.0, 2.0)), Vector((5.5, 0.0, 2.05))
+    cam0, cam1 = Vector((-5.0, 2.2, 2.0)), Vector((5.0, 2.2, 2.05))
     s.look(cam0, (0, 30, 3.4))
     rot, d = A.sun_rot(*SUN)
     s.sunlight(rot=tuple(rot))
@@ -230,7 +232,7 @@ def build():
     # ----- Tankwagen und Wracks / the fuel truck and wrecks -----
     mb = W.MeshB()
     mb.push(TRUCK[0], TRUCK[1], h(*TRUCK) + 0.05, rot=TRUCK_ROT, scale=TRUCK_SCALE)
-    P.tanker(mb)
+    P.tanker(mb, round_cab=True)
     mb.pop()
     mb.build(s, 'tanker', mats, ink=1.6)
     fg = W.MeshB()
@@ -339,7 +341,8 @@ def build():
                                                         (-80.0, 170.0, (4.5, 27.0), 190.0, (64.0, 0.0), 0.055), (130.0, 260.0, (7.0, 40.0), 270.0, (90.0, 0.0), 0.045),
                                                         (-30.0, 380.0, (9.0, 52.0), 340.0, (120.0, 0.0), 0.04), (-300.0, 520.0, (13.0, 72.0), 430.0, (150.0, 0.0), 0.034),
                                                         (330.0, 620.0, (15.0, 90.0), 520.0, (180.0, 0.0), 0.03))):
-        cols.append(AT.Column(s, 'col%d' % k, (x, y, (h(x, y) if y < 190 else 0.0) + 0.6), sm_d, sm_m, sm_l, width=wd_, rise=rise, wind=wind_, speed=sp_, seed=7 + k, keep=0.5))
+        cols.append(AT.Column(s, 'col%d' % k, (x, y, (h(x, y) if y < 190 else 0.0) + 0.6), sm_d, sm_m, sm_l, width=wd_, rise=rise, wind=wind_, speed=sp_, seed=7 + k, keep=0.5,
+                              lumps=7, stretch=2.1, rough=0.55))
     # Staub: flache weiche Baenke dicht am Boden, in Schichten / dust: flat soft banks close to the ground, in layers
     dimg, duv = AT.puff_atlas('b03_dust', (5, 9, 13), c('dust300', 'mud500', 0.3), c('dust300', 'flash100', 0.3), size=(384, 128), n=10, soft=20.0)
     dust = []

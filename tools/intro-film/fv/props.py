@@ -143,7 +143,7 @@ def wire_fence(mb, R, pts, h=1.5, color=None, wires=3):
 
 
 # ---------- Fahrzeuge / vehicles ----------
-def tanker(mb, color=None, stripe='hazard'):
+def tanker(mb, color=None, stripe='hazard', round_cab=False):
     """
     Tankwagen der alten Welt entlang x (Front bei +x), Raeder auf z = 0: lange Haube mit Kuehler, Fahrerhaus mit rundem
     Dach und geteilter Scheibe, Kotfluegel, drei Achsen mit breiten Reifen und Naben, Tank mit gewoelbten Boeden,
@@ -158,7 +158,9 @@ def tanker(mb, color=None, stripe='hazard'):
     c2 = np.asarray(A.hexc(c) if isinstance(c, str) else c, np.float32) * 0.78
     dark = A.cmix('char800', 'ink700', 0.4)
     steel = A.cmix('smoke700', 'char800', 0.5)
-    n = 18
+    # round_cab (Stufe C1): runderer Tank, Fahrerhaus mit gerundeten Kanten, Auspuff, Spiegel, Kanister, Reserverad
+    # round_cab (stage C1): a rounder tank, a cab with rounded edges, exhaust, mirrors, jerry cans, a spare wheel
+    n = 32 if round_cab else 18
 
     def ring_x(x, r, cz, k=n):
         return [(x, math.cos(2 * math.pi * i / k) * r, cz + math.sin(2 * math.pi * i / k) * r) for i in range(k)]
@@ -214,25 +216,50 @@ def tanker(mb, color=None, stripe='hazard'):
         mb.face([(4.67, sy * 0.86 + 0.14 * math.cos(t), 1.72 + 0.14 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 10, endpoint=False)][::-1], A.cmix('dust300', 'paper100', 0.5))
     mb.box(4.72, -1.3, 0.78, 4.9, 1.3, 1.04, dark, bottom=True)
     # Fahrerhaus: Kasten mit rundem Dach, geteilte Scheibe, Tuerfenster, Trittbrett / cab: a box with a round roof, split screen, door windows, running board
-    mb.box(1.75, -1.12, 1.16, 3.0, 1.12, 2.3, c, g0=0.6, g1=1.0)
-    mb.box(1.75, -1.08, 2.3, 2.9, 1.08, 3.05, c, cap=False)
-    roof = [(1.7, 3.05), (1.78, 3.2), (2.2, 3.3), (2.7, 3.27), (2.98, 3.12), (3.0, 3.05)]
-    for (xa, za), (xb, zb) in zip(roof[:-1], roof[1:]):
-        mb.face([(xa, -1.12, za), (xa, 1.12, za), (xb, 1.12, zb), (xb, -1.12, zb)][::-1], c2, smooth=True)
-    for sy in (-1, 1):
-        q = [(p[0], sy * 1.12, p[1]) for p in roof] + [(3.0, sy * 1.12, 3.05), (1.7, sy * 1.12, 3.05)]
-        mb.face(q if sy > 0 else q[::-1], c2)
+    if round_cab:
+        # Querschnitt mit runden oberen Ecken, entlang x ausgezogen / cross section with round upper corners, extruded along x
+        sec = [(-1.12, 1.16), (-1.12, 2.92)] + [(-1.12 + 0.42 - 0.42 * math.cos(a), 2.92 + 0.42 * math.sin(a)) for a in np.linspace(0.2, math.pi / 2, 5)]
+        sec += [(-p[0], p[1]) for p in sec[::-1]]
+        for (ya, za), (yb, zb) in zip(sec[:-1], sec[1:]):
+            mb.face([(1.75, ya, za), (3.0, ya, za), (3.0, yb, zb), (1.75, yb, zb)], c if za < 2.9 or zb < 2.9 else c2, smooth=True)
+        mb.face([(3.0, y_, z_) for (y_, z_) in sec], c)
+        mb.face([(1.75, y_, z_) for (y_, z_) in sec[::-1]], c2)
+        # Auspuff hinter dem Haus, Spiegel, Reserverad / exhaust behind the cab, mirrors, spare wheel
+        mb.tube((1.62, 0.98, 1.1), (1.62, 0.98, 3.95), 0.075, steel, n=10)
+        mb.revolve(1.62, 0.98, [(0.09, 3.95), (0.11, 4.05), (0.001, 4.08)], dark, n=10)
+        for sy in (-1, 1):
+            mb.tube((2.95, sy * 1.12, 2.55), (3.15, sy * 1.42, 2.62), 0.025, dark, n=4)
+            mb.box(3.08, sy * 1.42 - 0.07, 2.45, 3.18, sy * 1.42 + 0.07, 2.8, dark)
+        ring = [(1.42, math.cos(t) * 0.55, 1.75 + math.sin(t) * 0.55) for t in np.linspace(0, 2 * math.pi, 17)]
+        for q0, q1 in zip(ring[:-1], ring[1:]):
+            mb.tube(q0, q1, 0.13, dark, n=6)
+        mb.face([(1.42, math.cos(t) * 0.22, 1.75 + math.sin(t) * 0.22) for t in np.linspace(0, 2 * math.pi, 10, endpoint=False)], steel)
+    else:
+        mb.box(1.75, -1.12, 1.16, 3.0, 1.12, 2.3, c, g0=0.6, g1=1.0)
+        mb.box(1.75, -1.08, 2.3, 2.9, 1.08, 3.05, c, cap=False)
+        roof = [(1.7, 3.05), (1.78, 3.2), (2.2, 3.3), (2.7, 3.27), (2.98, 3.12), (3.0, 3.05)]
+        for (xa, za), (xb, zb) in zip(roof[:-1], roof[1:]):
+            mb.face([(xa, -1.12, za), (xa, 1.12, za), (xb, 1.12, zb), (xb, -1.12, zb)][::-1], c2, smooth=True)
+        for sy in (-1, 1):
+            q = [(p[0], sy * 1.12, p[1]) for p in roof] + [(3.0, sy * 1.12, 3.05), (1.7, sy * 1.12, 3.05)]
+            mb.face(q if sy > 0 else q[::-1], c2)
     glass = A.cmix('sky800', 'smoke400', 0.3)
     for sy in (-1, 1):
         y0, y1 = (0.06, 0.98) if sy > 0 else (-0.98, -0.06)
-        mb.face([(2.92, y0, 2.36), (2.92, y1, 2.36), (2.92, y1, 2.98), (2.92, y0, 2.98)], glass)
-        q = [(1.95, sy * 1.1, 2.4), (2.75, sy * 1.1, 2.4), (2.75, sy * 1.1, 2.98), (1.95, sy * 1.1, 2.98)]
+        fxw = 3.01 if round_cab else 2.92
+        mb.face([(fxw, y0, 2.36), (fxw, y1, 2.36), (fxw, y1, 2.98), (fxw, y0, 2.98)], glass)
+        yw = 1.125 if round_cab else 1.1
+        q = [(1.95, sy * yw, 2.4), (2.75, sy * yw, 2.4), (2.75, sy * yw, 2.98), (1.95, sy * yw, 2.98)]
         mb.face(q if sy < 0 else q[::-1], glass)
         mb.box(1.8, min(sy * 1.12, sy * 1.42), 0.98, 2.95, max(sy * 1.12, sy * 1.42), 1.08, dark, bottom=True)
     # Tank: liegender Zylinder mit gewoelbten Boeden, Warnbaender, Dome, Laufsteg, Leiter
     # tank: a lying cylinder with domed ends, warning bands, domes, catwalk, ladder
     cz = 2.42
-    lathe_x([(-5.0, 0.2), (-4.9, 0.75), (-4.62, 1.14), (-4.2, 1.3), (1.0, 1.3), (1.4, 1.14), (1.62, 0.75), (1.7, 0.2)], cz, c)
+    if round_cab:
+        dome = [(0.8 * (1 - math.cos(a)), 1.3 * math.sin(a)) for a in np.linspace(0.12, math.pi / 2, 7)]
+        lathe_x([(-5.0 + d_, r_) for d_, r_ in dome] + [(1.7 - d_, r_) for d_, r_ in dome[::-1]], cz, c)
+    else:
+        lathe_x([(-5.0, 0.2), (-4.9, 0.75), (-4.62, 1.14), (-4.2, 1.3), (1.0, 1.3), (1.4, 1.14), (1.62, 0.75), (1.7, 0.2)], cz, c)
     for sx, xx in ((-1, -5.0), (1, 1.7)):
         cap = ring_x(xx, 0.2, cz)
         mb.face(cap if sx < 0 else cap[::-1], c2)
@@ -255,6 +282,13 @@ def tanker(mb, color=None, stripe='hazard'):
     # Schlauchkasten und Kotbleche hinten / hose box and rear mud guards
     mb.box(-1.4, -1.25, 0.95, 0.9, -0.8, 1.32, c2, bottom=True)
     mb.box(-1.4, 0.8, 0.95, 0.9, 1.25, 1.32, c2, bottom=True)
+    if round_cab:
+        # Kanister auf dem Schlauchkasten, Plane auf dem Laufsteg / jerry cans on the hose box, a tarp on the catwalk
+        for k, xx in enumerate((-1.2, -0.75, -0.3)):
+            for sy in (-1, 1):
+                mb.box(xx, sy * 1.02 - 0.13, 1.32, xx + 0.34, sy * 1.02 + 0.13, 1.82, A.cmix('olive700', 'rust', 0.25 * (k % 2)))
+                mb.box(xx + 0.1, sy * 1.02 - 0.05, 1.82, xx + 0.24, sy * 1.02 + 0.05, 1.9, dark)
+        mb.revolve(-2.6, 0.0, [(0.001, cz + 1.3), (0.38, cz + 1.34), (0.42, cz + 1.5), (0.3, cz + 1.66), (0.001, cz + 1.7)], A.cmix('khaki500', 'olive700', 0.5), n=12)
     for sy in (-1, 1):
         y0, y1 = (0.5, 1.28) if sy > 0 else (-1.28, -0.5)
         mb.box(-4.5, y0, 1.3, -1.7, y1, 1.38, c2, bottom=True)
