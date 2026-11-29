@@ -178,7 +178,7 @@ def build():
     for r, (y, n, gap) in enumerate(rows):
         for i in range(n):
             x = (i - (n - 1) / 2) * gap + R.uniform(-0.3, 0.3) + (0.6 if r % 2 else 0.0)
-            if (abs(x - cam.x) < 1.0 and y < 5.0) or (r == 0 and x > 0.5) or (r == 1 and x > 1.5):
+            if (abs(x - cam.x) < 1.0 and y < 5.0) or (r == 0 and x > -0.8) or (r == 1 and x > 0.8):
                 continue
             ph = R.uniform(0, 1)
             f = SFF.cultist(s, loc=(x, y + R.uniform(-0.3, 0.3), 0.0), rot=math.degrees(math.atan2(-x, -(STAGE.y - y))) + R.uniform(-8, 8), pose=PS.CULT_BOW,

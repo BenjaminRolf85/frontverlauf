@@ -21,11 +21,11 @@ W, H = 1920, 1080
 # (Kennung, Sekunden, Ordner, Standbild-Sekunde, Datei, Aufprallbild-Sekunde) / (id, seconds, folder, still second, file, impact frame second)
 SHOTS = [
     ('D01', 3.0, 'anime.d01', 2.6, 'd01.png', None),
-    ('D02', 3.0, 'anime.d02', 1.6, 'd02.png', 0.0),
+    ('D02', 3.0, 'anime.d02', 1.6, 'd02.png', 1 / 24),  # Bild 1 weiss, Bild 2 invertiert / frame 1 white, frame 2 inverted
     ('D03', 3.0, 'anime.d03', 1.4, 'd03.png', None),
     ('D04', 3.0, 'anime.d04', 1.2, 'd04.png', 0.0),
     ('D05', 5.0, 'anime.d05', 4.2, 'd05.png', None),
-    ('D06', 3.0, 'anime.d06', 2.2, 'd06.png', None),
+    ('D06', 3.0, 'anime.d06', 1.85, 'd06.png', None),
     ('D07', 3.0, 'anime.d07', 2.9, 'd07.png', None),
     ('D08', 4.0, 'anime.d08', 3.7, 'd08.png', None),
 ]
