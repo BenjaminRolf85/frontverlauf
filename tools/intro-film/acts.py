@@ -25,7 +25,7 @@ ACTS = {
         ('A02', 6.0, 'anime.a02', 5.6, ''),
         ('A03', 3.0, 'anime.a03', 2.6, ''),
         ('A04a', 2.0, None, 0.0, 'Nahaufnahme: Augen des Bankiers (Figuren) / close-up: the banker\'s eyes (characters)'),
-        ('A04b', 4.0, 'anime.a04', 0.3, ''),
+        ('A04b', 4.0, 'anime.a04', 1.9, ''),
     ],
     'act2': [
         ('B01', 4.0, 'anime.b01', 3.6, ''),
@@ -74,7 +74,7 @@ def main():
                 f = os.path.join(src, '%04d.png' % (i + 1)) if have else ph
                 os.symlink(os.path.abspath(f), os.path.join(tmp, '%05d.png' % n))
                 if (n % FPS) == FPS // 2:
-                    sheet.append((f, '%s %s %ds' % (act, ident, n // FPS)))
+                    sheet.append((Image.open(f).convert('RGB').resize((384, 216), Image.LANCZOS), '%s %s %ds' % (act, ident, n // FPS)))
                 n += 1
             if have and ident in STILLS:
                 shutil.copyfile(os.path.join(src, '%04d.png' % (int(round(still_t * FPS)) + 1)), os.path.join(a.out, STILLS[ident]))
@@ -90,7 +90,7 @@ def main():
     d = ImageDraw.Draw(im)
     for k, (f, label) in enumerate(sheet):
         x, y = (k % cols) * tw, (k // cols) * (th + 22)
-        im.paste(Image.open(f).convert('RGB').resize((tw, th), Image.LANCZOS), (x, y))
+        im.paste(f, (x, y))
         d.text((x + 6, y + th + 3), label, fill=(239, 230, 198), font=font(14))
     im.save(os.path.join(a.out, 'sheet.jpg'), quality=90)
     print('sheet', len(sheet))

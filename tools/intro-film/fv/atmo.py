@@ -631,7 +631,9 @@ class Flag:
                 c = c0
                 if stripe is not None and stripe[1](i / nx, j / ny):
                     c = W.col(stripe[0])
-                cols += [(c[0], c[1], c[2], 1.0)] * 4
+                # gezeichnete Falten: jede dritte, vierte Bahn dunkler / drawn folds: every third and fourth lane darker
+                k = 0.82 if (i % 4) in (2, 3) else 1.0
+                cols += [(c[0] * k, c[1] * k, c[2] * k, 1.0)] * 4
         ca.data.foreach_set('color', np.asarray(cols, np.float32).ravel())
         # glow: durchscheinendes Tuch im Gegenlicht (Farbe ungeschattet) / translucent cloth against the light (colour unshaded)
         ax = me.attributes.new('aux', 'FLOAT_VECTOR', 'CORNER')

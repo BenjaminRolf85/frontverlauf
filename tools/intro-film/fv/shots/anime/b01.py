@@ -153,7 +153,7 @@ def build():
     places.sort(key=lambda p: -p[1])
     AT.people(s, 'b01_people', atlas, places, cam=cam)
     heads = [(p[0], p[1] - 0.25, p[2] + 1.6 * (0.6 if kinds[p[3]] == 'child' else 1.0) * p[4]) for p in places]
-    breath = AT.Particles(s, 'breath', len(heads), ((0, 0, 0), (1, 1, 1)), (0.1, -0.04, 0.26), (0.1, 0.19), c('moon300', 'paper50', 0.35), mode='puff', seed=3, alpha=0.42,
+    breath = AT.Particles(s, 'breath', len(heads), ((0, 0, 0), (1, 1, 1)), (0.1, -0.04, 0.26), (0.07, 0.14), c('moon300', 'paper50', 0.35), mode='puff', seed=3, alpha=0.3,
                           sway=0.25, life=2.6, origins=heads)
     snow = AT.Particles(s, 'snow', 620, ((-24, -57, 0), (28, -30, 34)), (0.5, -0.2, -1.4), (0.014, 0.04), c('moon300', 'paper50', 0.5), mode='flake', seed=5, alpha=0.85, sway=0.5)
 

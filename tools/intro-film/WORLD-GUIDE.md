@@ -109,14 +109,15 @@ Kerne; je Prozess rund 2,5 GB Speicher):
 |---|---|
 | A02, 8 Proben, feine Schatten (1,0 / 0,01) | 41 |
 | A02, 8 Proben, Schatten 0,5 / 0,05 | 24 |
-| A02, 6 Proben, Schatten 0,5 / 0,05 (verwendet) | TIME_A02 |
+| A02, 6 Proben, Schatten 0,5 / 0,05 (verwendet; 144 Bilder, waehrend ein zweiter Lauf die Kerne teilte) | 27,7 im Mittel (16,5 allein bis 45) |
 | A02, 5 Proben, Schatten 0,5 / 0,05 | 14 |
-| A04 / B03 / B01 / B02 / A03 / B04, 5 Proben (verwendet) | TIME_REST |
+| 5 Proben (verwendet): A04 / B03 / B01 / B02 / A03 / B04 / A01 | 17,2 / 28,9 / 13,2 / 8,9 / 27,5 / 10,8 / 7,8 |
 
 Die feinen Schatten des Filmprofils (0,01 m je Schattenpunkt) sind fuer Totalen unnoetig und in Nahszenen sehr teuer
 (A03: 90 s statt 11 s je halbem Vorschaubild); 0,5 / 0,05 sieht gleich aus. Ab 5 Proben ist die Kantenglaettung der
 Tuschelinien nicht mehr von 8 zu unterscheiden. Szenenaufbau 3-15 s, der Himmel wird einmal gemalt (10-40 s) und liegt
-dann im Cache (`paint/`). Bilder rund 2-2,6 MB je PNG.
+dann im Cache (`paint/`). Bilder rund 2-2,6 MB je PNG; alle 792 Bilder der beiden Akte brauchten rund 4,3 Stunden Rechenzeit
+(waehrend ein zweiter Lauf des Figuren-Baukastens dieselben Kerne nutzte) und 1,6 GB.
 
 ## Hinweise fuer die naechsten Orte
 
@@ -223,14 +224,15 @@ gains nothing, llvmpipe uses all cores; about 2.5 GB of memory per process):
 |---|---|
 | A02, 8 samples, fine shadows (1.0 / 0.01) | 41 |
 | A02, 8 samples, shadows 0.5 / 0.05 | 24 |
-| A02, 6 samples, shadows 0.5 / 0.05 (used) | TIME_A02 |
+| A02, 6 samples, shadows 0.5 / 0.05 (used; 144 frames, while a second run shared the cores) | 27.7 mean (16.5 alone up to 45) |
 | A02, 5 samples, shadows 0.5 / 0.05 | 14 |
-| A04 / B03 / B01 / B02 / A03 / B04, 5 samples (used) | TIME_REST |
+| 5 samples (used): A04 / B03 / B01 / B02 / A03 / B04 / A01 | 17.2 / 28.9 / 13.2 / 8.9 / 27.5 / 10.8 / 7.8 |
 
 The fine shadows of the film profile (0.01 m per shadow texel) are unnecessary for wide shots and very expensive in
 close scenes (A03: 90 s instead of 11 s per half-size preview still); 0.5 / 0.05 looks the same. From 5 samples up the
 anti-aliasing of the ink lines cannot be told from 8. Scene build 3-15 s, the sky is painted once (10-40 s) and then
-cached (`paint/`). Frames about 2-2.6 MB per PNG.
+cached (`paint/`). Frames about 2-2.6 MB per PNG; all 792 frames of the two acts took about 4.3 hours of render time (while
+a second run of the character kit used the same cores) and 1.6 GB.
 
 ## Notes for the next places
 
