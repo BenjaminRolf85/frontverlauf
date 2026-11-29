@@ -33,7 +33,7 @@ from . import troops as T
 from . import world as W
 
 # Version der gemalten Bilder dieser Welt (erhoehen, wenn sich ein Maler aendert) / version of this world's painted pictures
-DV = 5
+DV = 7
 c = A.cmix
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 
@@ -52,6 +52,9 @@ EMBLEM = (-52.0, -74.0, 30.0, 54.0)
 NORTH_H, WEST_H = 27.0, 22.0
 GATE_X = -150.0
 # Flutlichtmasten im Hof (x, y) / floodlight masts in the yard
+# Bildbereich des gemalten Himmels (Azimut): schmal, damit er bei 62 mm scharf bleibt; Einstellungen drehen ihn (turn)
+# picture range of the painted sky (azimuth): narrow so it stays sharp at 62 mm; shots turn it (turn)
+SKY_AZ = (-44.0, 32.0)
 FLAG_ARC = (-64, -38, -13, 13, 38, 64)
 FLOODS = ((-34.0, 118.0), (-150.0, 96.0), (-250.0, 150.0), (-62.0, 236.0), (-196.0, 250.0), (-120.0, -60.0), (-262.0, -20.0), (-40.0, -140.0), (-200.0, -170.0), (-292.0, 262.0))
 # Tuerme der Kommandomauer: (y, Breite, Hoehe) / towers of the command wall: (y, width, height)
@@ -571,18 +574,17 @@ def _mountains(img, spec):
     def ridge(seed, base, amp, cell):
         f = A.fbm(2, w, cell / px_az, seed, 4)[0]
         g = A.fbm(2, w, cell * 0.22 / px_az, seed + 7, 3)[0]
-        p = np.clip((1.0 - np.abs(2.0 * f - 1.0) - 0.35) / 0.65, 0, 1)
+        p = np.clip((1.0 - np.abs(2.0 * f - 1.0) - 0.12) / 0.88, 0, 1)
         q = 1.0 - np.abs(2.0 * g - 1.0)
-        k = A.fbm(2, w, cell * 0.05 / px_az, seed + 13, 2)[0]
-        return base + amp * (0.62 * p ** 1.15 + 0.3 * q * (0.35 + 0.65 * p) + 0.08 * (1.0 - np.abs(2.0 * k - 1.0)))
+        return base + amp * (0.66 * p ** 1.15 + 0.34 * q * (0.35 + 0.65 * p))
 
     yy = np.arange(h, dtype=np.float32)[:, None]
 
     def rows(el):
         return np.interp(np.tan(np.radians(el)), [math.tan(math.radians(spec.el[0])), math.tan(math.radians(spec.el[1]))], [h - 1, 0])
 
-    far = ridge(3, 3.0, 6.8, 40.0)
-    near = ridge(11, 1.8, 4.6, 26.0)
+    far = ridge(3, 3.6, 6.4, 20.0)
+    near = ridge(11, 2.0, 4.4, 13.0)
     tf, tn = rows(far), rows(near)
     cf = c('dravonAnthracite', 'sky700', 0.5) * 0.9
     cn = c('dravonBlack', 'dravonAnthracite', 0.5)
@@ -590,7 +592,7 @@ def _mountains(img, spec):
     mf = np.clip(yy - tf[None, :] + 0.5, 0, 1)
     img = img * (1 - mf[..., None]) + cf[None, None, :] * mf[..., None]
     # Schneefelder der fernen Gipfel als blasse Flecken / snow fields of the far peaks as pale patches
-    line = 6.9 + 1.4 * (A.fbm(2, w, 60, 23, 3)[0] - 0.5) + 1.0 * (A.fbm(2, w, 7, 29, 2)[0] - 0.5)
+    line = 6.6 + 1.4 * (A.fbm(2, w, 9.0 / px_az, 23, 3)[0] - 0.5) + 0.7 * (1.0 - np.abs(2.0 * A.fbm(2, w, 1.6 / px_az, 29, 2)[0] - 1.0))
     ts = rows(line.astype(np.float32))
     snow = (yy > tf[None, :] + 0.5) & (yy < ts[None, :]) & (far[None, :] > line[None, :])
     img[snow] = c('rock400', 'sky700', 0.5)
@@ -611,7 +613,7 @@ def _mountains(img, spec):
         img[band] = img[band] * 0.74 + c('rock600', 'dravonGold', 0.3) * 0.26
     # Lichter / lights
     lamp = c('dravonGold', 'paper50', 0.4)
-    for _ in range(int(900 * SKY_SCALE)):
+    for _ in range(int(520 * SKY_SCALE)):
         x = int(R.integers(2, w - 2))
         k = int(R.integers(1, 9))
         e = 0.62 * k + 1.6 + float(R.normal(0, 0.03))
@@ -626,10 +628,10 @@ def _mountains(img, spec):
                 img[y - 1:y + 2, x] += (lamp - img[y - 1:y + 2, x]) * 0.4
     # Foerdertuerme und Schlote auf dem nahen Kamm / head frames and chimneys on the near ridge
     red = A.hexc('red500')
-    for i in range(22):
+    for i in range(11):
         x = int(R.integers(30, w - 30))
         y = int(tn[x])
-        s = float(R.uniform(0.8, 1.6)) * el_px * 0.5
+        s = float(R.uniform(0.8, 1.6)) * el_px * 0.42
         if R.random() < 0.55:
             # Foerderturm: A-Bock mit Seilscheibe / head frame: an A-frame with a sheave
             for dy in range(int(s * 2.2)):
@@ -656,12 +658,12 @@ def sky(shot, cam, name='sky_dravon', turn=0.0):
     # lange, flache Schichtwolken in drei Hoehen: unten vom Lager angeleuchtet, oben fast schwarz
     # long, flat stratus at three heights: lit by the camp below, almost black above
     bands = [
-        {'el': 12.5, 'az': (-110, 100), 'n': 16, 'len': (40, 110), 'thick': (1.4, 3.0), 'jitter': 2.2, 'seed': 4, 'rim': 1.2, 'cols': lo, 'split': 0.1},
-        {'el': 21.0, 'az': (-110, 100), 'n': 14, 'len': (60, 140), 'thick': (2.6, 5.0), 'jitter': 3.0, 'seed': 9, 'rim': 0.0, 'cols': mid, 'split': 0.15},
-        {'el': 33.0, 'az': (-110, 100), 'n': 12, 'len': (70, 160), 'thick': (4.0, 8.0), 'jitter': 4.0, 'seed': 14, 'rim': 0.0, 'cols': hi, 'split': 0.2},
-        {'el': 45.0, 'az': (-110, 100), 'n': 10, 'len': (80, 170), 'thick': (5.0, 9.0), 'jitter': 4.0, 'seed': 19, 'rim': 0.0, 'cols': hi, 'split': 0.3},
+        {'el': 12.5, 'az': (-60, 50), 'n': 9, 'len': (30, 70), 'thick': (1.4, 3.0), 'jitter': 2.2, 'seed': 4, 'rim': 1.2, 'cols': lo, 'split': 0.1},
+        {'el': 21.0, 'az': (-60, 50), 'n': 8, 'len': (40, 80), 'thick': (2.6, 5.0), 'jitter': 3.0, 'seed': 9, 'rim': 0.0, 'cols': mid, 'split': 0.15},
+        {'el': 33.0, 'az': (-60, 50), 'n': 7, 'len': (40, 90), 'thick': (4.0, 8.0), 'jitter': 4.0, 'seed': 14, 'rim': 0.0, 'cols': hi, 'split': 0.2},
+        {'el': 45.0, 'az': (-60, 50), 'n': 6, 'len': (50, 90), 'thick': (5.0, 9.0), 'jitter': 4.0, 'seed': 19, 'rim': 0.0, 'cols': hi, 'split': 0.3},
     ]
-    out = AT.sky(shot, '%s_k%d' % (name, DV), (cam[0], cam[1], 0.0), radius=5200.0, bands=bands, post=_mountains, w=w, h=int(w * 0.44), az=(-92.0, 82.0), el=(-8.0, 52.0),
+    out = AT.sky(shot, '%s_k%d' % (name, DV), (cam[0], cam[1], 0.0), radius=5200.0, bands=bands, post=_mountains, w=w, h=int(w * 0.6), az=SKY_AZ, el=(-8.0, 46.0),
                   sun=(0.0, 80.0), glow=None, seed=6,
                   grad=[(-8, c('dravonBlack', 'dravonAnthracite', 0.5)), (0.0, glow), (2.5, c('dravonGold', 'dravonAnthracite', 0.68)), (7.0, c('dravonAnthracite', 'sky800', 0.35)),
                         (15, c('dravonAnthracite', 'sky900', 0.55)), (28, c('sky900', 'dravonBlack', 0.45)), (52, c('ink900', 'dravonBlack', 0.4))],

@@ -217,6 +217,22 @@ FV_LEADER=meridon FV_SHEET=motion FV_RESUME=1 FV_QUALITY=anime EGL_PLATFORM=surf
 Was die Heimat-Einstellungen von anderen Modellen brauchen: siehe Uebergabebericht der Stufe B1 (Fahrzeuge, Schiffe
 und Laeufer bleiben die Modelle des Spiels).
 
+### 8. Soldaten im Heer (Stufe H1)
+
+- Die `_crowd`-Soldaten der vier Voelker sind exportiert und im Heer erprobt (Dravon, Velkar):
+  `node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/anime/models --only fig_dravon_rifle_crowd,fig_dravon_guard_crowd,fig_dravon_officer_crowd,fig_velkar_trooper_crowd,fig_velkar_tech_crowd`
+  (je Teil etwa 10 s). Fuer Alvenia und Meridon dieselben Namen mit `_crowd`.
+- `fv/troops.py` stellt sie in Bloecken auf und laesst sie im Gleichschritt marschieren (siehe WORLD-GUIDE, Kapitel
+  Heimaten). Posen im Glied: `STANCE` je Ausruestung; ein Gegenstand in der Hand braucht eine Pose mit `'prop': 'up'`.
+- Die Ausruestungen der Dravon unterscheiden sich jetzt im Umriss: `rifle` Stahlhelm, Tornister mit Zeltbahn, Gewehr
+  steil auf dem Ruecken mit Bajonett ueber dem Helm; `guard` Barett, Gewehr bei Fuss mit Bajonett; `officer` schwarzer
+  Rock und schwarzes Barett. Die Gewehre aller Voelker sind schlanker (dunkles Holz, duenner Lauf, Korn); `rifle(...,
+  bayonet)` setzt eine Klinge auf. Ein zweiter Stil je Ausruestung geht ueber `styleOf` (wie `marine`), eine zweite
+  Kopfbedeckung ueber die Zelle `tHat2`.
+- Voss: die Kniekachel ist dunkler Stahl, schmaler und unten spitz (im Mantelschlitz stand sonst ein graues Kaestchen).
+- Atemdampf, Lichthoefe an Brille und Probenglas: `dravon.Breath`, `velkar.Glow` (weiche additive Scheiben zur Kamera)
+  statt der facettierten Kugeln der Proben (`leaders.Vapour`, `leaders.Halos`).
+
 ---
 
 ## English
@@ -382,3 +398,17 @@ was added to the tools along the way applies to every further figure. (Commands 
 
 What the homeland shots need from other models: see the hand-over report of stage B1 (vehicles, ships and walkers
 stay the game's models).
+
+### 8. Soldiers in an army (stage H1)
+
+- The four peoples' `_crowd` soldiers are exported and proven in an army (Dravon, Velkar); the export command is in the
+  German part above (about 10 s per piece). For Alvenia and Meridon use the same names with `_crowd`.
+- `fv/troops.py` places them in blocks and marches them in step (see WORLD-GUIDE, chapter on the homelands). Stances in
+  the ranks: `STANCE` per kit; a hand-held item needs a pose with `'prop': 'up'`.
+- The Dravon kits now differ in silhouette: `rifle` steel helmet, pack with a rolled shelter half, rifle slung steeply
+  with the bayonet above the helmet; `guard` beret, rifle at order arms with bayonet; `officer` black coat and black
+  beret. The rifles of all peoples are slimmer (dark wood, thin barrel, front sight); `rifle(..., bayonet)` adds a
+  blade. A second style per kit goes through `styleOf` (as `marine`), a second headgear through the cell `tHat2`.
+- Voss: the knee cop is dark steel, narrower and pointed below (otherwise a grey box stood in the coat opening).
+- Breath vapour, halos on goggles and vial: `dravon.Breath`, `velkar.Glow` (soft additive discs facing the camera)
+  instead of the faceted spheres of the proofs (`leaders.Vapour`, `leaders.Halos`).

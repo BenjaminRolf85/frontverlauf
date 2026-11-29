@@ -75,7 +75,7 @@ def build():
     fig.layer(P.breathe(1.0, phase=0.1))
     fig.layer(P.sway(0.35))
     fig.set_pose(PL.DRAVON_WALL)
-    D.sky(s, cam0, turn=AZ + 6.0)
+    D.sky(s, cam0, turn=AZ + 6.0)   # die Bildmitte (-6 Grad) zeigt in Blickrichtung / the picture's middle (-6 degrees) points along the view
     D.finish(s, sdir, haze=(110.0, 780.0, 0.8))
 
     @s.on
