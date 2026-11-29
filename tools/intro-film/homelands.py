@@ -26,7 +26,7 @@ LANDS = {
     'dravon': [('e2a', 'anime.e2a', 3.0, 2.2), ('e2b', 'anime.e2b', 4.0, 3.0), ('e2c', 'anime.e2c', 1.0, 0.8)],
     'velkar': [('e3a', 'anime.e3a', 3.0, 2.0), ('e3b', 'anime.e3b', 4.0, 3.0), ('e3c', 'anime.e3c', 1.0, 0.8)],
     'alvenia': [('e4a', 'anime.e4a', 3.0, 2.0), ('e4b', 'anime.e4b', 4.0, 3.0), ('e4c', 'anime.e4c', 1.0, 0.75)],
-    'meridon': [('e5a', 'anime.e5a', 3.0, 2.0), ('e5b', 'anime.e5b', 4.0, 3.2), ('e5c', 'anime.e5c', 1.0, 0.5)],
+    'meridon': [('e5a', 'anime.e5a', 3.0, 0.5), ('e5b', 'anime.e5b', 4.0, 3.2), ('e5c', 'anime.e5c', 1.0, 0.5)],
 }
 # Akt V in der Reihenfolge des Drehbuchs / act V in the script's order
 ACT5 = ['korvat', 'dravon', 'velkar', 'alvenia', 'meridon']
