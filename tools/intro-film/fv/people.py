@@ -19,11 +19,9 @@ People of the old world (anime cut, stage A3): civilians and soldiers from web/f
 """
 import math
 
-import bpy
 import numpy as np
 from mathutils import Vector
 
-from . import anime as A
 from . import figure as F
 from . import lib as L
 from . import poses as P
@@ -120,6 +118,8 @@ class Crowd:
         self.plan = []
         self.live = []
         self.baked = []
+        # Flaechenobjekte der gebackenen Kopien (z. B. fuer Spiegelbilder im Wasser) / fill objects of the baked copies (e.g. for mirror images in water)
+        self.objects = []
 
     def add(self, who, loc, rot=0.0, pose=None, height=None, colours=None, key=None, layers=None, idle=1.0, live=None, scale=None, track=None):
         """
@@ -176,6 +176,7 @@ class Crowd:
             fr, sc = frames(it, cls, ref)
             b = F.Baked(shot, fr, loc=it['loc'], rot=it['rot'], scale=sc * it['h'] / CAST[it['who']][1], name='crowd_%s_%d' % (it['who'], n))
             self.baked.append((b.root, math.radians(it['rot']), n * 0.6180339 % 1.0))
+            self.objects += [fill for fill, _line in b.parts]
             if self.mid_shadow is not None and (it['loc'] - self.cam).length > self.mid_shadow:
                 for fill, _line in b.parts:
                     fill.visible_shadow = False

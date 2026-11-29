@@ -13,8 +13,6 @@ dunkel), das Gesicht ueber ein gezeichnetes Zwischenbild.
 The changes are hard as in cel animation (no cross-fades): the lenses as three pieces (all windows, few, dark), the
 face through a drawn in-between.
 """
-import math
-
 import numpy as np
 from mathutils import Vector
 

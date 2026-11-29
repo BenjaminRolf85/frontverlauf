@@ -18,7 +18,6 @@ a film set): its top edge runs parallel to the wall, so the shadow edge lies lev
 """
 import math
 
-import bpy
 import numpy as np
 
 from ... import anime as A

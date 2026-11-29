@@ -20,7 +20,6 @@ import numpy as np
 from ... import anime as A
 from ... import arch as AR
 from ... import atmo as AT
-from ... import figure as F
 from ... import lib as L
 from ... import people as PE
 from ... import poses_people as PP

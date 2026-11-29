@@ -93,18 +93,25 @@ def foreground(s, city):
     ob = mb.build(s, 'jetty', city.mats, ink=1.3, cam=CAM1)
     lo = lights.build(s, 'jetty_lights', [city.mats[0], city.halo, city.pool], weld=False, shadow=False)
     # Hafenarbeiter / dock workers
-    kinds = ['carry', 'push', 'stand', 'carry', 'hat', 'lean', 'old', 'child']
-    atlas = AT.people_atlas('jetty_people', kinds, A.cmix('ink800', 'sky800', 0.4), rim=A.cmix('sunDusk', 'yellow400', 0.5), light=(-1.0, 0.35), seed=9,
-                            flip=[False, True, False, True, True, False, False, True])
+    # (Figuren aus dem Figuren-Baukasten als gebackene Kopien: im Bild rund 60 Bildpunkte hoch)
+    # (figures from the character kit as baked copies: about 60 pixels tall in frame)
+    from ... import people as PE
+    from ... import poses as PO
+    from ... import poses_people as PP
+    c = A.cmix
     d = (b - a).normalized()
     side = Vector((-d.y, d.x))
-    places = []
-    for u, v, k in ((ln - 3.5, -1.8, 2), (ln - 13.0, -1.6, 0), (ln - 17.5, -0.6, 3), (ln - 24.0, 1.5, 4), (ln - 38.0, 1.4, 1), (ln - 44.0, 0.8, 5), (ln - 51.0, -1.4, 0),
-                    (ln - 66.0, 1.4, 6), (ln - 25.6, 2.0, 7), (ln - 72.0, -1.2, 3), (ln - 80.0, 0.3, 1), (ln - 21.0, -1.9, 5)):
+    crowd = PE.Crowd(s, CAM1, near=0.0, mid=400.0, sway=0.0)
+    shirts = [c('sky800', 'smoke400', 0.55), c('paper200', 'sunDusk', 0.2), c('rust600', 'smoke700', 0.4), c('olive700', 'smoke400', 0.3)]
+    cast = ((ln - 3.5, -1.8, 'porter', PP.WAIT_ARMS, 'ARMS', 40), (ln - 13.0, -1.6, 'docker', PP.CARRY, 'CARRY', -70), (ln - 17.5, -0.6, 'worker', PP.LIFT, 'LIFT', 110),
+            (ln - 24.0, 1.5, 'docker', PP.CARRY, 'CARRY', 100), (ln - 38.0, 1.4, 'worker', PO.STAND, 'STAND', 30), (ln - 44.0, 0.8, 'clerk', PP.WAIT_ARMS, 'ARMS', -150),
+            (ln - 51.0, -1.4, 'docker', PP.CARRY, 'CARRY', -80), (ln - 66.0, 1.4, 'oldman', PP.STICK, 'STICK', 160), (ln - 25.6, 2.0, 'boy', PO.STAND, 'STAND', 150),
+            (ln - 72.0, -1.2, 'worker', PP.CALL, 'CALL', 60), (ln - 80.0, 0.3, 'porter', PP.WAIT_COLD, 'COLD', -20), (ln - 21.0, -1.9, 'worker', PO.STAND, 'STAND', -160))
+    for i, (u, v, who, pose, key, rot_) in enumerate(cast):
         q = a + d * u + side * v
-        places.append((q.x, q.y, 2.4, k))
-    ppl = AT.people(s, 'jetty_people', atlas, places, cam=CAM1)
-    S.mirror(s, [ob, lo, ppl.ob], stretch=1.45)
+        crowd.add(who, (q.x, q.y, 2.4), rot=rot + rot_, pose=pose, key=key, colours={'top': shirts[i % 4], 'bottom': c('timber600', 'ink700', 0.3 + 0.1 * (i % 3))})
+    crowd.build()
+    S.mirror(s, [ob, lo] + crowd.objects, stretch=1.45)
     return ob
 
 
