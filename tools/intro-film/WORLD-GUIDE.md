@@ -104,6 +104,13 @@ REACH, err = PE.reach(boy, PP.mirror(PP.CROUCH_REACH), ziel, mark='gripL', side=
 - Laufende Figuren: Schrittlaenge an die Geschwindigkeit binden (B03: `speed = 2.5 m * rate`), sonst gleiten die Fuesse.
 - Aus der Untersicht verdeckt eine Steinbalustrade Menschen bis zum Scheitel: Gelaender aus duennen Staeben (A03).
 - Harte Wechsel statt Ueberblendungen (Mienen `fig.face(..., step=True)`, Brillenglaeser als Teile ein- und ausblenden).
+- Ferne Figuren unter der Karten-Grenze, die trotzdem Koerper haben sollen (Steg in A02): `PE.Crowd(near=0.0, mid=400.0,
+  sway=0.0)` backt alle; die Linienbreite wird dann fuer die eigene Entfernung jeder Figur gebacken. `crowd.objects`
+  gibt die Kopien fuer `S.mirror`.
+- Lasten auf der Schulter verdecken von schraeg hinten den Kopf: Knochen `load` weit genug aussen, Figur in Gehrichtung
+  drehen (sonst seitlicher Krebsgang) und vor dem Rendern von hinten pruefen (`FV_SHEET=one FV_ROT=180`).
+- Gesichter gross im Bild: die ganze Miene zeigen (Stirn bis Kinn), nicht nur die Augen; Falten, die unter einem Bart
+  herauslaufen, wirken wie Faeden.
 
 Ferne Trupps (unter 60 Bildpunkten) bleiben Karten: `AT.people_atlas(...)` malt Silhouetten (gent, lady, carry, push,
 stand, woman, fist, child, soldier, run, bearer, hat, lean, old) mit Lichtsaum, `AT.people` stellt sie auf. Karten
@@ -254,6 +261,13 @@ hair, hat; props on bones of their own `propR`, `propL`, `load`), all in one atl
 - Walking figures: tie the stride to the speed (B03: `speed = 2.5 m * rate`), otherwise the feet slide.
 - From a low angle a stone balustrade hides people up to the crown: use a rail of thin bars (A03).
 - Hard changes instead of cross-fades (expressions `fig.face(..., step=True)`, spectacle lenses shown and hidden as pieces).
+- Far figures below the card limit that should still have bodies (the jetty in A02): `PE.Crowd(near=0.0, mid=400.0,
+  sway=0.0)` bakes all of them; the line width is then baked for each figure's own distance. `crowd.objects` returns
+  the copies for `S.mirror`.
+- Loads on the shoulder hide the head from behind at an angle: keep the `load` bone far enough out, turn the figure
+  into its walking direction (otherwise it crab-walks) and check from behind before rendering (`FV_SHEET=one FV_ROT=180`).
+- Faces large in frame: show the whole expression (forehead to chin), not only the eyes; folds that run out below a
+  moustache read as threads.
 
 Far squads (below 60 pixels) stay cards: `AT.people_atlas(...)` paints silhouettes (gent, lady, carry, push, stand,
 woman, fist, child, soldier, run, bearer, hat, lean, old) with a light fringe, `AT.people` places them. Cards cast no

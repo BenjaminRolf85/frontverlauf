@@ -71,7 +71,7 @@ def build():
                 fl = PE.Flag(s, loc=(g.x, g.y, 0.0), rot=180, height=3.0, colours={'a': 'red700', 'b': 'ink700'}, wind=F.Wind((-1, 0, 0.12), 0.3, 0.18))
                 fl.update(0.6)
         s.cam.data.lens = 85
-        s.look((0, -34.0, 1.25), (0, 0, 1.12))
+        s.look((0, -36.5, 1.25), (0, 0, 1.12))
     elif KIND.startswith('poses'):
         # Posenbogen: (Person, Pose, Drehung) / pose sheet: (person, pose, rotation)
         from ... import poses_people as PP
