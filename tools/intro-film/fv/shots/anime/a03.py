@@ -217,7 +217,11 @@ def build():
     # ----- Blende: Schatten ueber dem Hof, Sonne auf der Terrasse / the flag: shade over the yard, sun on the terrace -----
     sx_, sy_, sz_ = d[0], d[1], d[2]
     gy = 64.0
-    gz = (tz - 0.25) + (y0 - gy) * sz_ / max(1e-6, -sy_)
+    # die Schattengrenze liegt knapp ueber der Terrassenkante: die Stirn der Terrasse bleibt ganz im Schatten (eine Grenze
+    # mitten auf der Stirn zeigt die Stufen der Schattenkarte als Saege)
+    # the shadow edge lies just above the terrace edge: the terrace front stays fully in shade (an edge across the front
+    # shows the shadow map's steps as a sawtooth)
+    gz = (tz + 0.12) + (y0 - gy) * sz_ / max(1e-6, -sy_)
     gb = W.MeshB()
     off = (y1 - gy) * sx_ / sy_
     gb.box(x0 - 6.0 - abs(off) * 1.05, gy - 0.2, YARD_Z - 1.0, x1 + 4.0, gy, gz, 'ink900')
