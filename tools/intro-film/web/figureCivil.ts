@@ -78,7 +78,7 @@ export function civilRig(build: Build): Rig {
   const P = PROPS[build], k = P.hand;
   r = humanRig(P);
   for (const [S, s] of [['R', -1], ['L', 1]] as [string, number][]) r.add({ name: `prop${S}`, parent: `hand${S}`, offset: [-s * 0.045 * k, -0.105 * k, 0.01 * k], kind: 'free', bind: [90, 0, 0] });
-  r.add({ name: 'load', parent: 'chest', offset: [-P.shoulder[0] - 0.14, P.shoulder[1] - P.chestY + 0.1, -0.02], kind: 'free' });
+  r.add({ name: 'load', parent: 'chest', offset: [-P.shoulder[0] - 0.2, P.shoulder[1] - P.chestY + 0.1, 0.03], kind: 'free' });
   RIGS.set(build, r);
   return r;
 }

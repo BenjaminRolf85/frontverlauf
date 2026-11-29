@@ -168,6 +168,10 @@ class Crowd:
             cls = 'mid' if d < self.mid else 'far'
             # Linienbreite fuer zwei Entfernungen backen / bake the line width for two distances
             ref = self.near * 1.1 if d < (self.near + self.mid) * 0.5 else (self.near + self.mid) * 0.55
+            if self.near <= 0.0:
+                # ohne Nahbereich (alles gebacken, z. B. ferne Figuren am Steg): Linienbreite fuer die eigene Entfernung, auf 10 m gerundet
+                # without a near range (everything baked, e.g. far figures on a jetty): line width for the figure's own distance, rounded to 10 m
+                ref = max(10.0, round(d / 10.0) * 10.0)
             todo.append((it, cls, ref if cls == 'mid' else (self.near + self.mid) * 0.55, n))
         # erst backen (das Vereinfachen wertet die Szene aus), dann die Kopien aufstellen / bake first (simplifying evaluates the scene), then place the copies
         for it, cls, ref, n in todo:

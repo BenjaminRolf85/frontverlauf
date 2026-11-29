@@ -247,7 +247,7 @@ def build():
     party.add('boy', (93.6, 86.3, YARD_Z), rot=178, pose=PP.LOOK_UP, idle=0.5)
     party.add('porter', (101.8, 87.6, YARD_Z), rot=150, pose=PP.WAIT_BOWED, colours={'top': brown, 'bottom': grey}, idle=0.6)
     # im Vordergrund: ein Traeger von hinten, gross und dunkel / in the foreground: a porter from behind, large and dark
-    party.add('docker', (90.3, 74.9, YARD_Z), rot=160, pose=PP.walk(0.3, 0.6, PP.CARRY), colours={'top': blue, 'bottom': c('olive800', 'ink700', 0.4)}, idle=0.0)
+    party.add('docker', (90.3, 74.9, YARD_Z), rot=178, pose=PP.walk(0.3, 0.6, PP.CARRY), colours={'top': blue, 'bottom': c('olive800', 'ink700', 0.4)}, idle=0.0)
     party.build()
     carrier, pusher, fg = party.figure(9), party.figure(10), party.figure(15)
     A.rim_units(s, d, c('sunDusk', 'paper50', 0.35), width=0.26, amount=0.85)

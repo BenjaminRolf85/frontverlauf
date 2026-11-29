@@ -66,7 +66,7 @@ BARS = {
 # Kiste auf der rechten Schulter, die Rechte haelt sie, Schritt / crate on the right shoulder, the right hand steadies it, a step
 CARRY = {
     'root': [4, 0, -3], 'spine': [3, -5, 0], 'chest': [2, -4, 0], 'neck': [4, 8, 6], 'head': [0, 6, 4],
-    'clavR': [22, -4], 'armR': [112, 62, 20], 'elbowR': [96], 'handR': [-30, 0, 20], 'fingersR': 'open',
+    'clavR': [22, -4], 'armR': [112, 70, 20], 'elbowR': [84], 'handR': [-62, 0, 20], 'fingersR': 'relaxed',
     'armL': [-14, 12, -10], 'elbowL': [22], 'handL': [6, 0, 0], 'fingersL': 'relaxed',
     'legL': [22, 4, 6], 'kneeL': [16], 'footL': 'flat:6', 'legR': [-16, 4, 6], 'kneeR': [10], 'footR': [-10, 4, 0],
     'load': [0, 0, -8],
