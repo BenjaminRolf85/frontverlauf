@@ -263,7 +263,7 @@ def build():
         # the porter and the cart walk in step; the stride matches the speed (no sliding feet)
         x = 99.5 - 1.05 * t
         carrier.root.location = (x, 88.3, YARD_Z)
-        carrier.set_pose(PP.walk((t * 0.82) % 1.0, 0.9, PP.CARRY))
+        carrier.set_pose(PP.walk((t * 0.9) % 1.0, 0.9, PP.CARRY))
         px = 88.0 + 0.8 * t
         pusher.root.location = (px, 87.2, YARD_Z)
         pusher.set_pose(PP.walk((t * 0.74 + 0.2) % 1.0, 0.8, PP.PUSH))
