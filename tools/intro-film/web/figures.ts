@@ -12,6 +12,7 @@ import { buildDravon, dravonFaceAtlas, FACES as DRAVON_FACES } from './figureDra
 import { buildVelkar, FACES as VELKAR_FACES, velkarFaceAtlas } from './figureVelkar';
 import { alveniaFaceAtlas, buildAlvenia, FACES as ALVENIA_FACES } from './figureAlvenia';
 import { buildCoin, buildMeridon, FACES as MERIDON_FACES, meridonFaceAtlas } from './figureMeridon';
+import { CIVIL_FIGURES } from './figureCivil';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -51,3 +52,6 @@ FIGURES.fig_meridon_head = () => buildMeridon('head');
 FIGURES.fig_meridon_coat = () => buildMeridon('coat');
 FIGURES.fig_meridon_coin = () => buildCoin();
 for (const face of Object.keys(MERIDON_FACES)) if (face !== 'neutral') FIGURES[`figatlas_meridon_head_${face}`] = () => meridonFaceAtlas(face);
+
+// Stufe A3: Zivilisten und Soldaten der alten Welt (figureCivil.ts) / stage A3: civilians and soldiers of the old world
+for (const [name, make] of Object.entries(CIVIL_FIGURES)) FIGURES[name] = make;

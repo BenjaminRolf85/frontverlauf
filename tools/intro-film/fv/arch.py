@@ -283,16 +283,28 @@ def bank(mb, pal, lit=0.85, cols=10, gate='shut', flutes=False):
     for i in range(cols):
         cx = -pw + 2.2 + i * (2 * pw - 4.4) / (cols - 1)
         mb.box(cx - 1.9, py - 1.9, base, cx + 1.9, py + 1.9, base + 1.0, stone2, g0=0.12, g1=0.14)
-        mb.revolve(cx, py, [(1.45, base + 1.0), (1.3, base + chh * 0.6), (1.18, base + chh - 1.2)], trim, n=14)
-        mb.revolve(cx, py, [(1.2, base + chh - 1.2), (1.75, base + chh - 0.6), (1.75, base + chh)], stone2, n=14)
         if flutes:
-            # Kanneluren als gezeichnete Linien (nur fuer Nahaufnahmen) / flutes as drawn lines (close shots only)
+            # Nahaufnahme (B01): runder Schaft mit Entasis, attische Basis, Kapitell mit Halsring; Kanneluren als feine
+            # gleichmaessige Linien, im Licht hell, im Schatten dunkel (liest sich als runde Saeule statt als Brett)
+            # close shot (B01): a round shaft with entasis, an Attic base, a capital with a necking ring; flutes as fine
+            # even lines, light in the light, dark in the shade (reads as a round column instead of a plank)
+            mb.revolve(cx, py, [(1.78, base + 1.0), (1.78, base + 1.22), (1.6, base + 1.36), (1.66, base + 1.52), (1.5, base + 1.7), (1.45, base + 1.82)], stone2, n=24)
+            mb.revolve(cx, py, [(1.45, base + 1.82), (1.43, base + chh * 0.33), (1.3, base + chh * 0.7), (1.18, base + chh - 1.5)], trim, n=24)
+            mb.revolve(cx, py, [(1.18, base + chh - 1.5), (1.3, base + chh - 1.42), (1.3, base + chh - 1.24), (1.2, base + chh - 1.16), (1.45, base + chh - 0.7), (1.78, base + chh - 0.5), (1.78, base + chh)], stone2, n=24)
             mb.ink = 0.0
-            for k in range(14):
-                a = 2 * math.pi * (k + 0.5) / 14
-                r0, r1 = 1.455, 1.19
-                mb.tube((cx + math.cos(a) * r0, py + math.sin(a) * r0, base + 1.6), (cx + math.cos(a) * r1, py + math.sin(a) * r1, base + chh - 1.5), 0.035, _dk(stone2, 0.62), n=4)
+            nf = 22
+            for k in range(nf):
+                a = 2 * math.pi * (k + 0.5) / nf
+                # Mondlicht von links vorn: Rillen auf der Schattenseite dunkler / moonlight from the front left: grooves on the shade side darker
+                sh = 0.5 + 0.5 * math.cos(a - math.radians(236))
+                colf = _dk(trim, 0.86 - 0.3 * (1 - sh))
+                pts_ = [(1.445, base + 2.1), (1.435, base + chh * 0.33), (1.305, base + chh * 0.7), (1.19, base + chh - 1.7)]
+                for (r0, z0), (r1, z1) in zip(pts_[:-1], pts_[1:]):
+                    mb.tube((cx + math.cos(a) * r0, py + math.sin(a) * r0, z0), (cx + math.cos(a) * r1, py + math.sin(a) * r1, z1), 0.026, colf, n=3)
             mb.ink = 1.0
+        else:
+            mb.revolve(cx, py, [(1.45, base + 1.0), (1.3, base + chh * 0.6), (1.18, base + chh - 1.2)], trim, n=14)
+            mb.revolve(cx, py, [(1.2, base + chh - 1.2), (1.75, base + chh - 0.6), (1.75, base + chh)], stone2, n=14)
         mb.box(cx - 1.95, py - 1.95, base + chh, cx + 1.95, py + 1.95, base + chh + 0.6, trim)
     ez = base + chh + 0.6
     # Gebaelk: Architrav, Fries (Goldband), Gesims / entablature: architrave, frieze (gold band), cornice

@@ -287,6 +287,78 @@ def bronze_gate(mb, w=10.4, h=13.0, color=None, depth=1.6):
     return {'chain': [(-1.6, 0.05, 5.2), (-0.7, 0.0, 4.5), (0.0, -0.05, 4.2), (0.8, 0.0, 4.6), (1.7, 0.05, 5.3)], 'lock': (0.0, -0.12, 3.6)}
 
 
+def bank_gate(mb, w=10.4, h=13.0, depth=1.6):
+    """
+    Das geschlossene Tor der Bank: tiefe Rundbogennische mit gestuftem Gewaende, zwei Bronzefluegel mit je drei
+    Kassetten (Rahmen, Spiegel, Buckel), Sockelblech, grosse Ringe, im Bogenfeld ein Strahlenkranz um den Stern der
+    Republik. Ursprung unten Mitte, Front nach -y. Rueckgabe: Punkte fuer Kette und Schloss.
+    The bank's shut gate: a deep round-arched niche with stepped jambs, two bronze leaves with three coffers each (frame,
+    panel, boss), a kick plate, large rings, in the tympanum a ring of rays around the republic's star. Origin bottom
+    centre, front towards -y. Returns points for chain and lock.
+    """
+    c = A.cmix('goldDark', 'ink700', 0.42)
+    lit, dk, stone = A.cmix('goldDark', 'paper300', 0.3), A.cmix('goldDark', 'ink800', 0.75), A.cmix('paper100', 'paper200', 0.6)
+    r = w / 2
+    sp = h - r
+    arcp = lambda rr, y, n=20: [(rr * math.cos(t), y, sp + rr * math.sin(t)) for t in np.linspace(0, math.pi, n)]  # noqa: E731
+    # Gewaende in drei Stufen: jede Stufe ein Rahmen aus Pfosten und Bogen / jambs in three steps: each step a frame of posts and an arch
+    for k, (grow, y) in enumerate(((1.25, 0.0), (0.8, depth * 0.4), (0.38, depth * 0.75))):
+        ro, ri = r + grow, r + grow - 0.46
+        col = A.cmix('paper100', 'sky700', 0.45) if k % 2 == 0 else A.cmix('paper100', 'sky700', 0.6)
+        for sx in (-1, 1):
+            mb.box(min(sx * ri, sx * ro), y - 0.05, 0, max(sx * ri, sx * ro), y + depth * 0.4, sp, col, cap=False)
+        po, pi = arcp(ro, y), arcp(ri, y)
+        for i in range(len(po) - 1):
+            mb.face([pi[i], po[i], po[i + 1], pi[i + 1]], col)
+            mb.face([pi[i + 1], (pi[i + 1][0], y + depth * 0.4, pi[i + 1][2]), (pi[i][0], y + depth * 0.4, pi[i][2]), pi[i]], _dkc(col, 0.8))
+    # Fluegel / leaves
+    back = [(-r, depth, 0), (r, depth, 0)] + [(r * math.cos(t), depth, sp + r * math.sin(t)) for t in np.linspace(0, math.pi, 21)]
+    mb.face(back, c)
+    mb.box(-0.14, depth - 0.2, 0, 0.14, depth, sp, dk, cap=False)
+    mb.box(-r, depth - 0.16, sp - 0.22, r, depth, sp + 0.22, lit, bottom=True)
+    for sx in (-1, 1):
+        x0, x1 = (0.34, r - 0.3) if sx > 0 else (-r + 0.3, -0.34)
+        mb.box(x0, depth - 0.1, 0.0, x1, depth, 1.0, dk, cap=False)
+        ph = (sp - 1.6) / 3
+        for row in range(3):
+            z0 = 1.3 + row * ph
+            z1 = z0 + ph - 0.36
+            # Rahmen, zurueckgesetzter Spiegel, Buckel / frame, recessed panel, boss
+            for (xa, za, xb, zb) in ((x0, z0, x1, z0 + 0.24), (x0, z1 - 0.24, x1, z1), (x0, z0, x0 + 0.24, z1), (x1 - 0.24, z0, x1, z1)):
+                mb.box(xa, depth - 0.2, za, xb, depth, zb, lit, bottom=True)
+            mb.box(x0 + 0.5, depth - 0.1, z0 + 0.5, x1 - 0.5, depth, z1 - 0.5, A.cmix('goldDark', 'ink700', 0.3), bottom=True)
+            cxm, czm = (x0 + x1) / 2, (z0 + z1) / 2
+            ring = [(cxm + 0.34 * math.cos(t), depth - 0.3, czm + 0.34 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+            mb.face(ring[::-1], lit)
+            for i in range(14):
+                q0, q1 = ring[i], ring[(i + 1) % 14]
+                mb.face([q0, q1, (cxm + (q1[0] - cxm) * 1.5, depth - 0.1, czm + (q1[2] - czm) * 1.5), (cxm + (q0[0] - cxm) * 1.5, depth - 0.1, czm + (q0[2] - czm) * 1.5)], c)
+        # Ring am Mittelstoss / the ring at the centre joint
+        hx, hz = sx * 0.85, 1.3 + ph * 1.0 - 0.18
+        mb.ink = 0.5
+        pts = [(hx + 0.42 * math.cos(t), depth - 0.34, hz - 0.3 + 0.42 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)]
+        for q0, q1 in zip(pts[:-1], pts[1:]):
+            mb.tube(q0, q1, 0.07, lit, n=5)
+        mb.ink = 1.0
+        mb.cbox(hx, depth - 0.24, hz + 0.16, 0.2, 0.14, 0.2, dk)
+    # Bogenfeld: Strahlen und Stern / tympanum: rays and the star
+    mb.ink = 0.5
+    for k in range(9):
+        t = math.pi * (k + 0.5) / 9
+        mb.tube((1.3 * math.cos(t), depth - 0.14, sp + 0.3 + 1.3 * math.sin(t)), ((r - 0.5) * math.cos(t), depth - 0.14, sp + 0.3 + (r - 0.5) * math.sin(t) * 0.94), 0.09, lit, n=5)
+    mb.ink = 1.0
+    disc = [(1.15 * math.cos(t), depth - 0.2, sp + 0.34 + 1.15 * math.sin(t)) for t in np.linspace(0, math.pi, 12)]
+    mb.face([(-1.15, depth - 0.2, sp + 0.34)] + disc[::-1][1:], lit)
+    star = [((0.92 if k % 2 == 0 else 0.3) * math.sin(k * math.pi / 4), depth - 0.26, sp + 0.34 + max(0.0, (0.92 if k % 2 == 0 else 0.3) * math.cos(k * math.pi / 4))) for k in range(-2, 3)]
+    mb.face([(0, depth - 0.26, sp + 0.34)] + star[::-1], dk)
+    return {'chain': [(-0.85, depth - 0.42, 4.55), (-0.4, depth - 0.5, 4.0), (0.0, depth - 0.52, 3.8), (0.4, depth - 0.5, 4.05), (0.85, depth - 0.42, 4.55)], 'lock': (0.0, depth - 0.66, 3.25)}
+
+
+def _dkc(c, k):
+    c = W.col(c)
+    return (c[0] * k, c[1] * k, c[2] * k, 1.0)
+
+
 def dead_lamp(mb, pal, h=6.6, arm=1.2, size=1.0, tilt=0.0):
     """Erloschene Laterne: gusseiserner Mast mit Sockel, Ausleger, dunkles Glas / dead street lamp: cast-iron post, arm, dark glass"""
     dk = A.cmix('char800', 'sky900', 0.5)

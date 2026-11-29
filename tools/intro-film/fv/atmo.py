@@ -480,7 +480,8 @@ class Particles:
     that rise and fade). Particles leaving the box re-enter on the opposite side.
     """
 
-    def __init__(self, shot, name, n, box, vel, size, color, mode='flake', seed=1, alpha=1.0, sway=0.6, length=6.0, life=2.5, origins=None, keep=0.0):
+    def __init__(self, shot, name, n, box, vel, size, color, mode='flake', seed=1, alpha=1.0, sway=0.6, length=6.0, life=2.5, origins=None, keep=0.0, shape=None):
+        # shape = 'disc': runde weiche Teilchen (Schnee) statt Quadraten / round soft particles (snow) instead of squares
         R = np.random.default_rng(seed)
         self.shot, self.n, self.mode = shot, n, mode
         self.lo, self.hi = np.array(box[0], np.float64), np.array(box[1], np.float64)
@@ -493,7 +494,7 @@ class Particles:
         self.origins = None if origins is None else np.array(origins, np.float64)[R.integers(0, len(origins), n)]
         c = W.col(color)
         add = mode == 'ember'
-        self.mat = W.sprite_mat(name, attr_col=True, add=add, shape='disc' if mode in ('puff', 'ember') else None, keep=keep)
+        self.mat = W.sprite_mat(name, attr_col=True, add=add, shape=shape or ('disc' if mode in ('puff', 'ember') else None), keep=keep)
         me = bpy.data.meshes.new(name)
         me.from_pydata([(0, 0, 0)] * (4 * n), [], [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(n)])
         ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
