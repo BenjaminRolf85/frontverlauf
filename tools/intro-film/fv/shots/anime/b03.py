@@ -318,7 +318,7 @@ def build():
     AT.shafts(s, [((x, 150.0, 80.0), (x - 14.0, 50.0, -2.0), 9.0, 22.0) for x in (-64.0, -24.0, 26.0, 70.0)], c('dust300', 'flash100', 0.5), alpha=0.14)
     embers = AT.Particles(s, 'embers', 70, ((fire_at[0] - 6, fire_at[1] - 3, fire_at[2]), (fire_at[0] + 14, fire_at[1] + 3, fire_at[2] + 13)), (1.6, 0.0, 2.4), (0.04, 0.1),
                           c('fire400', 'yellow400', 0.4), mode='ember', seed=3, sway=0.5)
-    ash = AT.Particles(s, 'ash', 220, ((-26, 2, 0), (26, 40, 13)), (0.9, -0.1, -0.7), (0.01, 0.03), c('scorch900', 'mud700', 0.4), mode='flake', seed=5, sway=0.5, alpha=0.9)
+    ash = AT.Particles(s, 'ash', 220, ((-26, 2, 0), (26, 40, 13)), (0.9, -0.1, -0.7), (0.01, 0.03), c('scorch900', 'mud700', 0.4), mode='flake', seed=5, sway=0.5, alpha=0.9, shape='disc')
     crows = AT.Birds(s, 'crows', 9, (36.0, 150.0, 42.0), 55.0, c('scorch900', 'ink800', 0.5), size=(1.1, 1.7), speed=8.0, seed=4, spread_z=10.0)
     # Muendungsfeuer / muzzle flashes
     mz = W.MeshB()

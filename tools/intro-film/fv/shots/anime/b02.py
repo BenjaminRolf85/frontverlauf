@@ -25,6 +25,11 @@ DUR = 2.0
 HIT = 10            # Bildnummer (ab 0) des Aufschlags / frame number (from 0) of the hit
 T_HIT = HIT / 24.0
 LEN = 9.0
+# Anfangswinkel des Baums: so flach, dass er vom ersten Bild an im Bild steht (die Kamera sieht auf die Gabel am Baumende;
+# bei steilerem Winkel liegt der ganze Baum ueber dem Bildrand)
+# the boom's starting angle: flat enough to stand in frame from the first frame (the camera looks at the fork at the
+# boom's end; at a steeper angle the whole boom lies above the frame edge)
+UP0 = 8.5
 
 
 def boom_angle(t):
@@ -33,8 +38,8 @@ def boom_angle(t):
         # der Baum steht von Anfang an schraeg im Bild, zittert kurz und faellt dann / the boom stands slanted in frame from the start, trembles briefly, then falls
         hold = 0.12
         if t < hold:
-            return 31.0 + 0.5 * math.sin(t * 60.0)
-        return 31.0 * (1.0 - ((t - hold) / (T_HIT - hold)) ** 2.2)
+            return UP0 + 0.35 * math.sin(t * 60.0)
+        return UP0 * (1.0 - ((t - hold) / (T_HIT - hold)) ** 2.2)
     d = t - T_HIT
     return 4.2 * math.exp(-d * 7.0) * abs(math.sin(d * 19.0))
 
@@ -184,7 +189,7 @@ def build():
     pimg = AT.puff_atlas('b02_burst', (4, 7, 11), c('mud500', 'dust300', 0.4), c('dust300', 'flash100', 0.35), rim=c('flash100', 'dust300', 0.3), size=(256, 192), n=7, flat_base=False)
     burst = AT.Burst(s, 'burst', pimg, (fx, 0.0, 0.95), T_HIT, n=12, life=1.1, reach=1.3, size=(0.06, 0.34), alpha=0.85, seed=3, up=0.5)
     burst2 = AT.Burst(s, 'burst2', pimg, (fx, -0.2, 0.05), T_HIT + 0.04, n=9, life=1.4, reach=1.6, size=(0.08, 0.42), alpha=0.7, seed=5, up=0.15)
-    ash = AT.Particles(s, 'ash', 160, ((-4, -3, 0), (16, 22, 9)), (1.2, -0.1, -0.5), (0.008, 0.024), c('scorch900', 'mud700', 0.4), mode='flake', seed=5, sway=0.4, alpha=0.9)
+    ash = AT.Particles(s, 'ash', 160, ((-4, -3, 0), (16, 22, 9)), (1.2, -0.1, -0.5), (0.008, 0.024), c('scorch900', 'mud700', 0.4), mode='flake', seed=5, sway=0.4, alpha=0.9, shape='disc')
 
     sky, spec = B03.war_sky(s, (0.0, 0.0, 0.0), name='sky_b02')
     W.haze(s, c('dust300', 'mud500', 0.2), start=10.0, dist=150.0, amount=0.93, hfloor=0.7, hscale=160.0, ink=0.86)
