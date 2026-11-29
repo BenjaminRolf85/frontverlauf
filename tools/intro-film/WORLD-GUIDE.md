@@ -236,6 +236,12 @@ Bruchflaechen drei Toene, gezackte Risse und Flechten. E1c: Hauptlicht fast von 
 und ein weniger rosa Schattenton; graues Haar im Schattenband wurde sonst rosa. E1a: zwei Fussblocks diesseits der
 Reiter fuellen den leeren Vordergrund.
 
+**Zeiten** (1080p, 5 Proben, Schatten 0,5 / 0,05; drei Stufen teilten sich die Sperre): E4a 41 s je Bild, E4b 41,
+E4c 27; E5a 11,5, E5b 12, E5c 10; E1a 29, E1b 31, E1c 7. Aufbau 55 s (Meridon) bis 160 s (Alvenia). Eine Renderschlange
+holt sich die gemeinsame Sperre am besten je ganzer Einstellung: kleine Abschnitte verlieren jedes Mal das Rennen um die
+Sperre gegen die anderen Stufen. In der Sperre nicht noch auf andere Prozesse warten (Verklemmung), und Warteschleifen
+mit `read -t N <> <(:)` statt `read -t N < /dev/null` (das kehrt sofort zurueck und frisst Rechenzeit).
+
 # English
 
 Film only (Blender side, `tools/intro-film/fv/`); the game is untouched. The places of acts I and II are built with
@@ -457,3 +463,9 @@ inversion; `paint_sky_korvat`, version `SKYV`). Rocks: `facet_rock(..., detail=â
 tones, jagged cracks and lichen. E1c: key almost from the front and higher (azimuth 168, elevation 30) and a less pink
 shadow tone; grey hair turned pink in the shadow band otherwise. E1a: two foot blocks this side of the riders fill the
 bare foreground.
+
+**Timings** (1080p, 5 samples, shadows 0.5 / 0.05; three stages shared the lock): E4a 41 s per frame, E4b 41, E4c 27;
+E5a 11.5, E5b 12, E5c 10; E1a 29, E1b 31, E1c 7. Build 55 s (Meridon) to 160 s (Alvenia). A render queue best takes the
+shared lock per whole shot: small chunks lose the race for the lock to the other stages every time. Inside the lock do
+not wait for other processes as well (deadlock), and wait in loops with `read -t N <> <(:)` instead of
+`read -t N < /dev/null` (which returns at once and burns CPU).
