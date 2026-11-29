@@ -177,9 +177,9 @@ def build():
     zs = h(CHALK[0], CHALK[1]) + 0.003
     slate = [(-0.27, -0.17), (0.2, -0.19), (0.29, -0.06), (0.24, 0.04), (0.3, 0.13), (0.08, 0.17), (-0.02, 0.1), (-0.2, 0.16), (-0.3, 0.02)]
     sl.push(CHALK[0], CHALK[1], zs, rot=6)
-    sl.face([(x, y, 0.009) for x, y in slate], c('ink700', 'smoke700', 0.45))
+    sl.face([(x, y, 0.009) for x, y in slate[::-1]], c('smoke700', 'sky700', 0.3), emit=0.34)
     for (x0_, y0_), (x1_, y1_) in zip(slate, slate[1:] + slate[:1]):
-        sl.face([(x0_, y0_, 0.0), (x1_, y1_, 0.0), (x1_, y1_, 0.009), (x0_, y0_, 0.009)], c('ink700', 'smoke400', 0.3))
+        sl.face([(x0_, y0_, 0.0), (x1_, y1_, 0.0), (x1_, y1_, 0.009), (x0_, y0_, 0.009)], c('smoke400', 'smoke300', 0.3), emit=0.4)
     sl.ink = 0.0
     ch_ = A.cmix('chalk', 'paper50', 0.5)
     for k in range(4):
@@ -221,7 +221,7 @@ def build():
     START = {**REACH, 'root': [18, 0, 0], 'spine': [14, 0, 4], 'chest': [10, 0, 6], 'neck': [0, 0, 6], 'head': [12, 0, 10], 'armL': [48, 8, 20], 'elbowL': [70], 'handL': [10, 0, 0],
              **F.expand({'fingersL': 'relaxed'})}
     # aufsehen: der Oberkoerper richtet sich auf, das Gesicht dreht sich ins Licht / looking up: the trunk straightens, the face turns into the light
-    UP = {**START, 'root': [8, 0, 0], 'spine': [4, 0, 6], 'chest': [-4, 0, 8], 'neck': [-12, 0, -4], 'head': [-20, 3, -10],
+    UP = {**START, 'root': [8, 0, 0], 'spine': [4, 0, 6], 'chest': [-4, 0, 8], 'neck': [-5, 0, -4], 'head': [-25, 3, -10], 'clavL': [20, 0], 'clavR': [20, 0],
           'armL': [36, 4, 10], 'elbowL': [24], 'handL': [10, 0, 0], 'armR': [38, 4, 10], 'elbowR': [28], 'handR': [10, 0, 0], **F.expand({'fingersR': 'relaxed'})}
     boy.track([(0.0, START), (0.4, START), (1.05, UP, L.ease_io), (1.7, UP), (CUT + 0.3, REACH, L.ease_io), (CUT + 0.75, GRASP, L.ease_io), (CUT + 0.95, GRASP),
                (CUT + 1.5, LIFT, L.ease_io), (DUR, LIFT)])
@@ -258,8 +258,8 @@ def build():
                       fade=1.0, keep=0.4)
         tr.origin = np.array([x, y, 0.2])
         wisps.append(tr)
-    ash = AT.Particles(s, 'ash', 320, ((-5, -5.5, 0), (6, 6, 5.5)), (0.25, -0.05, -0.45), (0.006, 0.02), c('smoke300', 'ash600', 0.45), mode='flake', seed=5, sway=0.3, alpha=0.9)
-    ash2 = AT.Particles(s, 'ash2', 120, ((-5, -5.5, 0), (6, 6, 5.5)), (0.25, -0.05, -0.4), (0.006, 0.016), c('scorch900', 'ash600', 0.3), mode='flake', seed=8, sway=0.3, alpha=0.9)
+    ash = AT.Particles(s, 'ash', 320, ((-5, -5.5, 0), (6, 6, 5.5)), (0.25, -0.05, -0.45), (0.006, 0.02), c('smoke300', 'ash600', 0.45), mode='flake', seed=5, sway=0.3, alpha=0.9, shape='disc')
+    ash2 = AT.Particles(s, 'ash2', 120, ((-5, -5.5, 0), (6, 6, 5.5)), (0.25, -0.05, -0.4), (0.006, 0.016), c('scorch900', 'ash600', 0.3), mode='flake', seed=8, sway=0.3, alpha=0.9, shape='disc')
     sky, spec = B03.war_sky(s, (0.0, 0.0, 0.0), name='sky_b04')
     AT.sky_tint(sky, (0.8, 0.82, 0.86))
     W.haze(s, c('smoke400', 'dust300', 0.4), start=6.0, dist=70.0, amount=0.9, hfloor=0.7, hscale=40.0, ink=0.8)
