@@ -17,7 +17,7 @@ import type { LeaderDef } from '../../../src/render/models/inked/leaders';
 import { fold, lineScale, type MoodArt } from '../../../src/render/models/inked/leaderPaint';
 import { REF, UvBuilder, type AtlasLayout, type Region } from '../../../src/render/models/inked/uvkit';
 import { curve, limb, smooth, type SkinFn } from './figureKit';
-import type { Human, TrunkRow } from './figureHuman';
+import { trunkPoint, type Human, type TrunkRow } from './figureHuman';
 
 // ---------- Bueste zerlegen / splitting the bust ----------
 
@@ -239,6 +239,12 @@ export function shellPoint(o: TorsoSpec, a: number, vv: number, grow: number): T
   return p.addScaledVector(n, grow);
 }
 
+/** Zellkoordinate s (rundum, 0.5 = vorn) des Rumpfpunkts vorn bei Modellkoordinate (x, y) / cell coordinate s (around, 0.5 = front) of the trunk's front point at model coordinate (x, y) */
+export function trunkS(rows: TrunkRow[], x: number, y: number): number {
+  let lo = 0.02, hi = Math.PI - 0.02;
+  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (trunkPoint(rows, mid, y).x > x) lo = mid; else hi = mid; }
+  return (1.5 * Math.PI - (lo + hi) / 2) / (2 * Math.PI);
+}
 /** Ausschnitt eines Rumpfs zwischen zwei Hoehen (mit eingefuegten Randzeilen) / a slice of a trunk between two heights (with end rows inserted) */
 export function rowsBetween(rows: TrunkRow[], yTop: number, yBottom: number): TrunkRow[] {
   const f = curve(rows.slice().sort((p, q) => p[0] - q[0]));

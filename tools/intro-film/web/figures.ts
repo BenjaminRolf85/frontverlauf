@@ -10,6 +10,8 @@ import { buildBanner, buildHorse, buildSoldier } from './figureArmy';
 import { atlasOnly, buildFigure, FACES } from './figureKorvat';
 import { buildDravon, dravonFaceAtlas, FACES as DRAVON_FACES } from './figureDravon';
 import { buildVelkar, FACES as VELKAR_FACES, velkarFaceAtlas } from './figureVelkar';
+import { alveniaFaceAtlas, buildAlvenia, FACES as ALVENIA_FACES } from './figureAlvenia';
+import { buildCoin, buildMeridon, FACES as MERIDON_FACES, meridonFaceAtlas } from './figureMeridon';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -40,3 +42,12 @@ FIGURES.fig_velkar_body = () => buildVelkar('body');
 FIGURES.fig_velkar_head = () => buildVelkar('head');
 FIGURES.fig_velkar_coat = () => buildVelkar('coat');
 for (const face of Object.keys(VELKAR_FACES)) if (face !== 'neutral') FIGURES[`figatlas_velkar_head_${face}`] = () => velkarFaceAtlas(face);
+FIGURES.fig_alvenia_body = () => buildAlvenia('body');
+FIGURES.fig_alvenia_head = () => buildAlvenia('head');
+FIGURES.fig_alvenia_cape = () => buildAlvenia('cape');
+for (const face of Object.keys(ALVENIA_FACES)) if (face !== 'neutral') FIGURES[`figatlas_alvenia_head_${face}`] = () => alveniaFaceAtlas(face);
+FIGURES.fig_meridon_body = () => buildMeridon('body');
+FIGURES.fig_meridon_head = () => buildMeridon('head');
+FIGURES.fig_meridon_coat = () => buildMeridon('coat');
+FIGURES.fig_meridon_coin = () => buildCoin();
+for (const face of Object.keys(MERIDON_FACES)) if (face !== 'neutral') FIGURES[`figatlas_meridon_head_${face}`] = () => meridonFaceAtlas(face);

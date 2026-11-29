@@ -107,7 +107,21 @@ class Rig:
         for i, b in enumerate(self.bones):
             ang = pose.get(b['name'], self.bind[b['name']])
             j = b['parent']
-            if isinstance(ang, str):
+            if isinstance(ang, str) and ang == 'up':
+                # 'up': der Knochen (ein gehaltener Gegenstand, z. B. ein aufgestuetztes Schwert) steht lotrecht: seine
+                # Bindehaltung an der Hand wird auf kuerzestem Weg aufgerichtet (y-Achse nach oben)
+                # 'up': the bone (a held prop, e.g. a planted sword) stands plumb: its bind attitude on the hand is
+                # righted the shortest way (y axis up)
+                base = R[j] @ joint_rot(b['kind'], b['side'], self.bind[b['name']])
+                v = base[:, 1]
+                ax = np.cross(v, (0.0, 1.0, 0.0))
+                sn, cs = float(np.linalg.norm(ax)), float(v[1])
+                if sn > 1e-9:
+                    ax = ax / sn
+                    K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+                    base = (np.eye(3) + sn * K + (1 - cs) * (K @ K)) @ base
+                loc = R[j].T @ base
+            elif isinstance(ang, str):
                 # 'flat' oder 'flat:12': Sohle waagerecht, Spitze in Laufrichtung des Unterschenkels (+ Grad nach aussen)
                 # 'flat' or 'flat:12': sole level, toe along the shin's heading (+ degrees outward)
                 f = R[j][:, 2]

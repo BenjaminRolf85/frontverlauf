@@ -44,3 +44,43 @@ KESH_STUDY = {
     'armL': [2, 22, -7], 'elbowL': [98],
     'clavR': [0, 4], 'armR': [25, -16, -12], 'elbowR': [115], 'handR': [6, -25, -11],
 }
+
+# ---------- Alvenia: Hohepriesterin Valen / High Priestess Valen ----------
+# Grundstellung: das Schwert haengt lotrecht in der rechten Faust / at ease: the sword hangs plumb in the right fist
+VALEN_STAND = {**STAND, 'sword': 'up', 'fingersR': 'fist', 'armR': [6, 12, -8], 'elbowR': [30], 'handR': [0, 0, -50]}
+# Wache: das Schwert vor sich auf den Boden gestuetzt, beide Haende am Griff (die Linke ueber der Rechten), Brust
+# heraus, der Blick nach oben / vigil: the sword planted on the ground in front of her, both hands on the grip (the
+# left above the right), chest out, the eyes raised
+VALEN_VIGIL = {
+    **STAND, 'sword': 'up', 'root': [-1, 0, 0], 'spine': [-3, 0, 0], 'chest': [-6, 0, 0], 'neck': [-4, 0, 0], 'head': [-13, 0, 0],
+    'clavL': [2, 8], 'armL': [14, 8, -35], 'elbowL': [107], 'handL': [-2, -25, 23], 'fingersL': 'grip',
+    'clavR': [2, 8], 'armR': [5, 5, -32], 'elbowR': [97], 'handR': [5, -13, 15], 'fingersR': 'grip',
+    'legL': [0, 9, 10], 'kneeL': [2], 'footL': 'flat:6', 'legR': [0, 9, 10], 'kneeR': [2], 'footR': 'flat:6',
+}
+# Gebet davor: derselbe Stand, der Kopf gesenkt (die Augen geschlossen), die Haende locker am Griff
+# prayer before: the same stance, the head bowed (eyes closed), the hands loose on the grip
+VALEN_PRAY = {**VALEN_VIGIL, 'neck': [8, 0, 0], 'head': [15, 0, 0], 'fingersL': 'relaxed', 'fingersR': 'relaxed'}
+
+# ---------- Meridon: Admiralin Nerezza / Admiral Nerezza ----------
+# Auf der Brueckennock: Gewicht auf dem linken Bein, die rechte Faust in der Huefte, die Linke haelt das Fernrohr gesenkt,
+# der Kopf zum Horizont gedreht, Kinn gehoben / on the bridge wing: weight on the left leg, the right fist on the hip,
+# the left hand holds the telescope lowered, the head turned to the horizon, chin raised
+NEREZZA_DECK = {
+    **STAND, 'root': [-1, 0, 3], 'spine': [-3, 3, -3], 'chest': [-6, 2, -6], 'neck': [0, 0, -8], 'head': [-6, -2, -16],
+    'clavR': [4, -4], 'armR': [-40, 56, -26], 'elbowR': [112], 'handR': [44, 22, -3], 'fingersR': 'fist',
+    'clavL': [0, 0], 'armL': [14, 14, -6], 'elbowL': [34], 'handL': [0, -10, -30], 'fingersL': 'grip',
+    'legL': [-2, 3, 8], 'kneeL': [2], 'footL': 'flat:6', 'legR': [10, 12, 22], 'kneeR': [14], 'footR': 'flat:18',
+}
+# Ausschau: das Fernrohr am linken Auge, der Kopf geradeaus / look-out: the telescope at the left eye, the head straight
+NEREZZA_SPY = {
+    **NEREZZA_DECK, 'spine': [-2, 1, 2], 'chest': [-4, 0, 4], 'neck': [0, 0, 0], 'head': [-2, 0, 0],
+    'clavL': [10, 6], 'armL': [89, 2, -18], 'elbowL': [96], 'handL': [-5, -10, 4], 'fingersL': 'grip',
+}
+# Muenzspiel: die Rechte waagerecht vor der Brust, Handruecken oben, die Finger leicht gebeugt
+# coin play: the right hand level in front of the chest, back of the hand up, the fingers slightly bent
+NEREZZA_COIN = {
+    **NEREZZA_DECK, 'head': [6, -2, -10],
+    'clavR': [2, 6], 'armR': [22, 3, -29], 'elbowR': [101], 'handR': [36, 10, -60],
+    'fingersR': {'thumb1': [-30, 50, 0], 'thumb2': [12], 'thumb3': [14], 'index1': [16, 6], 'index2': [22], 'index3': [14], 'middle1': [12, 1], 'middle2': [20], 'middle3': [12],
+                 'ring1': [16, -4], 'ring2': [22], 'ring3': [14], 'pinky1': [22, -10], 'pinky2': [26], 'pinky3': [16]},
+}

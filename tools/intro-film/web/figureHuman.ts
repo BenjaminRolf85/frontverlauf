@@ -100,6 +100,8 @@ export interface ArmOpts {
   bulk?: number;
   /** Aufschlag: Laenge und Zugabe / cuff: length and extra radius */
   cuffLen?: number; cuffGrow?: number;
+  /** Stulpe: zusaetzliche Weite am Unterarmende, zum Handgelenk auslaufend (Panzerhandschuh) / gauntlet: extra width at the forearm end, fading towards the wrist */
+  cuffFlare?: number;
   crease?: number;
 }
 /** Arme im Aermel: Schulterkappe (unter dem Schulterstueck), Bizeps, Ellbogen, Unterarm; Aufschlag am Handgelenk / arms in the sleeve */
@@ -124,7 +126,7 @@ export function arms(H: Human, o: ArmOpts): void {
     // Aufschlag / cuff
     const cl = o.cuffLen ?? 0.115, cg = o.cuffGrow ?? 0.012;
     sk.part(`elbow${S}`, () => {
-      b.add(limb([wr.clone().addScaledVector(dF, -cl), wr.clone().addScaledVector(dF, 0.016)], (d, a) => k * (ell(0.066, 0.07, a) + cg + 0.004 * smooth(0, cl, d)),
+      b.add(limb([wr.clone().addScaledVector(dF, -cl), wr.clone().addScaledVector(dF, 0.016)], (d, a) => k * (ell(0.066, 0.07, a) + cg + 0.004 * smooth(0, cl, d) + (o.cuffFlare ?? 0) * Math.pow(1 - smooth(0, cl, d), 1.3)),
         { seg: 28, step: 0.012, region: o.cuff, out, mirror: s < 0, color: o.cuffColor, cap0: 0.008, cap1: 0.014 }), null, { crease: 1 });
     });
   }

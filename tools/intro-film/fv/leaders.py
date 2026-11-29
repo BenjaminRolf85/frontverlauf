@@ -42,6 +42,18 @@ LEADERS = {
         'height': 1.8, 'wind': dict(direction=(-0.95, 0, -0.3), strength=0.42, wave=0.08, speed=1.1), 'stand': P.STAND, 'hero': PL.KESH_BRIDGE, 'hero_rot': 16,
         'collide': {'fig_velkar_coat': LEGS + BODY},
     },
+    'alvenia': {
+        'pieces': ['fig_alvenia_body', 'fig_alvenia_head', 'fig_alvenia_cape'], 'head': 'fig_alvenia_head', 'cloth': ['fig_alvenia_cape'],
+        'faces': {'neutral': 'fig-alvenia-head', 'narrow': 'fig-alvenia-head-narrow', 'narrowhalf': 'fig-alvenia-head-narrowhalf', 'blink': 'fig-alvenia-head-blink'},
+        'height': 1.8, 'wind': dict(direction=(-0.85, 0, -0.5), strength=0.3, wave=0.07, speed=0.9), 'stand': PL.VALEN_STAND, 'hero': PL.VALEN_VIGIL, 'hero_rot': 8,
+        'collide': {'fig_alvenia_cape': LEGS + BODY},
+    },
+    'meridon': {
+        'pieces': ['fig_meridon_body', 'fig_meridon_head', 'fig_meridon_coat'], 'head': 'fig_meridon_head', 'cloth': ['fig_meridon_coat'],
+        'faces': {'neutral': 'fig-meridon-head', 'smirk': 'fig-meridon-head-smirk', 'smirkhalf': 'fig-meridon-head-smirkhalf', 'narrow': 'fig-meridon-head-narrow', 'blink': 'fig-meridon-head-blink'},
+        'height': 1.74, 'wind': dict(direction=(-0.9, 0, -0.4), strength=0.4, wave=0.09, speed=1.2), 'stand': P.STAND, 'hero': PL.NEREZZA_DECK, 'hero_rot': 12,
+        'collide': {'fig_meridon_coat': LEGS},
+    },
 }
 
 
@@ -170,6 +182,36 @@ class Vapour:
             s = sz * (0.35 + 0.65 * math.sin(min(1.0, p * 1.5) * math.pi * 0.5)) * (1 - L.seg(p, 0.7, 1.0))
             ob.scale = (max(s * 1.25, 1e-4), max(s, 1e-4), max(s * 0.9, 1e-4))
             ob.location = self.origin + Vector(off) * (1 + 3 * p) + self.drift * (p * sp) + Vector((0, 0, 0.03 * p * p))
+
+
+class Rays:
+    """Strahlenkranz hinter der Figur (wie auf den Portraets): schmale, halb durchsichtige Keile um eine Mitte, die sich langsam drehen / ray burst behind the figure (as on the portraits): narrow translucent wedges about a centre, turning slowly"""
+
+    def __init__(self, shot, centre, color, n=22, r0=1.2, r1=60.0, width=0.07, alpha=0.2, seed=2, spin=0.02):
+        R = np.random.default_rng(seed)
+        self.c, self.n, self.r0, self.spin = np.array(centre, float), n, r0, spin
+        self.a = (np.arange(n) + R.uniform(-0.25, 0.25, n)) / n * 2 * math.pi
+        self.w = width * R.uniform(0.6, 1.5, n)
+        self.r1 = r1 * R.uniform(0.6, 1.0, n)
+        me = bpy.data.meshes.new('rays')
+        me.from_pydata(np.zeros((n * 3, 3)).tolist(), [], [(i * 3, i * 3 + 1, i * 3 + 2) for i in range(n)])
+        me.materials.append(L.flat(color, alpha=alpha))
+        self.ob = bpy.data.objects.new('rays', me)
+        shot.sc.collection.objects.link(self.ob)
+        self.ob.visible_shadow = False
+        self.update(0.0)
+
+    def update(self, t):
+        a = self.a + t * self.spin
+        v = np.zeros((self.n, 3, 3))
+        for k, (da, r) in enumerate(((0.0, self.r0), (-1.0, None), (1.0, None))):
+            ang = a + da * self.w
+            rr = self.r1 if r is None else np.full(self.n, r)
+            v[:, k, 0] = self.c[0] + np.cos(ang) * rr
+            v[:, k, 1] = self.c[1]
+            v[:, k, 2] = self.c[2] + np.sin(ang) * rr
+        self.ob.data.vertices.foreach_set('co', v.reshape(-1, 3).astype(np.float32).ravel())
+        self.ob.data.update()
 
 
 def beam(shot, origin, target, r0, r1, color, alpha):
@@ -395,5 +437,210 @@ def stage_velkar(kind):
     return s
 
 
-STAGES = {'dravon': stage_dravon, 'velkar': stage_velkar}
+# --- Alvenia: Morgen vor der Kathedrale, Lichtsaeule im Ruecken / morning in front of the cathedral, a pillar of light behind ---
+def stage_alvenia(kind):
+    sp = LEADERS['alvenia']
+    s = L.Shot(3.5 if kind == 'motion' else 1.0)
+    close = kind == 'close'
+    sdir = light(s, lin('alveniaBlue', 'paper50', 0.5, 0.86), lin('paper50', 'alveniaGoldLight', 0.16, 0.96), lin('white', 'alveniaBeam', 0.3), 208.0, 34.0)
+    L.sky(s, [(-1, lin('alveniaBlue', 'white', 0.4)), (-0.02, lin('alveniaBeam', 'white', 0.4)), (0.05, lin('alveniaBlue', 'alveniaBeam', 0.45)), (0.35, lin('alveniaBlue', 'white', 0.1)), (1, lin('alveniaRoyal', 'alveniaBlue', 0.3))])
+    # Stufen aus weissem Stein mit Goldkante / steps of white stone with a gold edge
+    stone = L.toon(s, lin('alveniaPlate', 'paper100', 0.25))
+    gold = L.toon(s, lin('alveniaGold'))
+    for i, (r, h) in enumerate(((3.2, 0.0), (4.6, -0.22), (6.2, -0.44))):
+        L.prim(s, 'cyl', stone, loc=(0, 0.6, h - 0.11), size=(r * 2, r * 2, 0.22), segments=48, px=2.2)
+        L.prim(s, 'cyl', gold, loc=(0, 0.6, h - 0.012), size=(r * 2 + 0.02, r * 2 + 0.02, 0.022), segments=48, ink=False)
+    L.prim(s, 'cube', stone, loc=(0, 0.6, -0.9), size=(80, 80, 0.5), ink=False)
+    # Lichtsaeule (schmaler heller Kern) und Strahlenkranz hinter dem Kopf / pillar of light (a narrow bright core) and a ray burst behind the head
+    for r, al in ((0.42, 0.55), (0.8, 0.24)):
+        beam(s, (0, 9.0, -4), (0, 9.0, 80), r, r * 1.15, lin('alveniaBeam', 'white', 0.35), al)
+    rays = Rays(s, (0, 9.5, 2.3), lin('alveniaBeam', 'white', 0.4), n=26, r0=0.9, r1=70.0, width=0.055, alpha=0.2)
+    fig = make(s, 'alvenia', rot=8 if not close else 0, pose=PL.VALEN_VIGIL)
+    finish(s, sdir, lin('alveniaBeam', 'white', 0.4), lin('white', 'alveniaBeam', 0.4), lin('alveniaGoldLight', 'white', 0.4), rim_width=0.3, bounce_amount=0.22)
+    detail = close and os.environ.get('FV_CLOSE', '') != 'face'
+    if kind == 'hero':
+        fig.update(0.5)
+        camera(s, (0, 0, 1.0), 7.0, -6.0, -0.8, 62, aim=(0, 0, 0.08))
+    elif detail:
+        # Detail: die Hand schliesst sich um den Griff, ein Lichtstreif laeuft ueber die Klinge
+        # detail: the hand closes on the grip, a streak of light runs along the blade
+        fig.track([(0.0, PL.VALEN_PRAY), (0.2, PL.VALEN_PRAY), (0.55, PL.VALEN_VIGIL, L.ease_io), (1.0, PL.VALEN_VIGIL)])
+        fig.layer(P.breathe(0.5, phase=0.2))
+        fig.update(0.0)
+        hilt = fig.bone_world('sword', (0, 0.03, 0))
+        cam0 = camera(s, hilt, 1.25, -24.0, 0.1, 85, aim=(0, 0, -0.03))
+        flash = L.mesh_obj(s, 'flash', [(0, 0, 0)] * 4, [(0, 1, 2, 3)], L.flat(lin('white'), name='blade_flash', alpha=0.85))
+        flash.visible_shadow = False
+
+        @s.on
+        def update(t):
+            fig.update(t)
+            # Lichtstreif: schmales schraeges Band, das vom Griff zur Spitze wandert / streak: a narrow slanted band travelling from the guard to the tip
+            k = L.seg(t, 0.5, 0.92)
+            a = fig.bone_world('sword', (0, -0.1, 0))
+            b = fig.bone_world('sword', (0, -1.9, 0))
+            sx = fig.bone_world('sword', (1, 0, 0)) - fig.bone_world('sword', (0, 0, 0))
+            sz = (fig.bone_world('sword', (0, 0, 1)) - fig.bone_world('sword', (0, 0, 0))).normalized()
+            if (cam0 - a).dot(sz) < 0:
+                sz = -sz
+            ax = (b - a)
+            c = a + ax * (0.02 + 0.55 * k) + sz * 0.012
+            w = sx.normalized() * 0.034
+            ln = ax.normalized() * (0.075 if 0.0 < k < 1.0 else 0.0)
+            for i, v in enumerate((c - w - ln * 0.4, c + w + ln * 0.6, c + w + ln * 1.6, c - w + ln * 0.6)):
+                flash.data.vertices[i].co = v
+            flash.data.update()
+            s.look(cam0, hilt + Vector((0, 0, -0.03)))
+        update(float(os.environ.get('FV_T', '0.7')))
+    elif close:
+        fig.layer(P.breathe(0.6, phase=0.3))
+        face_keys(fig, sp, [(0.0, 'narrowhalf', 0.0), (0.3, 'narrowhalf', 1.0), (0.385, 'narrow', 1.0)], step=True)
+        fig.update(0.0)
+        e = fig.world('eyes')
+        cam0 = camera(s, e + Vector((0, 0, 0.0)), 1.15, -10.0, -0.3, 85)
+
+        @s.on
+        def update(t):
+            fig.update(t)
+            ee = fig.world('eyes')
+            s.look(cam0 + (ee - cam0).normalized() * (0.04 * L.ease_out(L.seg(t, 0, 1.0))), ee)
+        update(float(os.environ.get('FV_T', '0.9')))
+    else:
+        fig.layer(P.breathe(1.0, phase=0.1))
+        fig.track([(0.0, PL.VALEN_PRAY), (0.8, PL.VALEN_PRAY), (2.0, PL.VALEN_VIGIL, L.ease_io), (3.5, PL.VALEN_VIGIL)])
+        face_keys(fig, sp, [(0.0, 'blink', 1.0), (1.3, 'blink', 1.0), (1.42, 'blink', 0.0), (2.9, 'narrow', 0.0), (3.1, 'narrow', 1.0)])
+        cam0 = camera(s, (0, 0, 1.0), 7.2, -6.0, -0.8, 62, aim=(0, 0, 0.08))
+        aim = Vector((0, 0, 1.08))
+
+        @s.on
+        def update(t):
+            fig.update(t)
+            rays.update(t)
+            p = L.ease_io(L.seg(t, 0, 3.5))
+            s.look(cam0 + (aim - cam0).normalized() * (0.45 * p) + Vector((0, 0, 0.12 * p)), aim + Vector((0, 0, 0.05 * p)))
+        update(0.0)
+    return s
+
+
+class CoinWalk:
+    """
+    Muenzspiel: die Muenze wandert ueber die Fingerruecken der Hand (vom Zeigefinger zum kleinen Finger und zurueck),
+    kippt dabei von Finger zu Finger um ihre Kante. Die Muenze ist ein eigenes Modell (fig_meridon_coin).
+    Coin play: the coin walks across the backs of the fingers (index to little finger and back), tipping over its edge
+    from finger to finger. The coin is a model of its own (fig_meridon_coin).
+    """
+
+    def __init__(self, shot, fig, side='R', rate=1.6):
+        self.fig, self.side, self.rate = fig, side, rate
+        self.coin = F.Figure(shot, ['fig_meridon_coin'], height=0.096 * fig.scale * L.TILE, ground=(), name='coin')
+        self.r = 0.048 * fig.scale * L.TILE
+
+    def update(self, t):
+        f, S = self.fig, self.side
+        # Stuetzpunkte: Mitte der Grundglieder / supports: the middle of the proximal bones
+        pts = [(f.bone_world(n + '1' + S) + f.bone_world(n + '2' + S)) * 0.5 for n in ('index', 'middle', 'ring', 'pinky')]
+        along = (f.bone_world('middle2' + S) - f.bone_world('middle1' + S)).normalized()
+        up = (f.bone_world('hand' + S, (-1.0 if S == 'R' else 1.0, 0, 0)) - f.bone_world('hand' + S)).normalized()
+        u = (t * self.rate) % 6.0
+        seg = int(u)
+        k = L.ease_io(u - seg)
+        i, j = (seg, seg + 1) if seg < 3 else (6 - seg, 5 - seg)
+        a, b = pts[i], pts[j]
+        pos = a.lerp(b, k) + up * (self.r * (0.16 + 0.84 * math.sin(math.pi * k)) + 0.006)
+        # die Muenze kippt um die Fingerrichtung: bei k = 0 und 1 liegt sie flach / the coin tips about the finger direction: flat at k = 0 and 1
+        ang = math.pi * k * (1 if seg < 3 else -1)
+        side = along.cross(up).normalized()
+        n = (up * math.cos(ang) + side * math.sin(ang)).normalized()
+        x = along
+        z = x.cross(n).normalized()
+        from mathutils import Matrix
+        sc = self.coin.scale
+        m = Matrix(((x.x * sc, z.x * sc, n.x * sc, pos.x), (x.y * sc, z.y * sc, n.y * sc, pos.y), (x.z * sc, z.z * sc, n.z * sc, pos.z), (0, 0, 0, 1)))
+        self.coin.root.matrix_world = m
+        self.coin.update(t)
+
+
+# --- Meridon: Sonnenuntergang auf der Brueckennock / sunset on the bridge wing ---
+def stage_meridon(kind):
+    sp = LEADERS['meridon']
+    s = L.Shot(3.5 if kind == 'motion' else 1.0)
+    close = kind == 'close'
+    sdir = light(s, lin('sky700', 'paper200', 0.6, 0.98), lin('paper100', 'meridonOrange', 0.3, 0.98), lin('paper50', 'yellow400', 0.2), 292.0, 14.0)
+    L.sky(s, [(-1, lin('meridonTeal', 'sky800', 0.55)), (-0.02, lin('meridonTeal', 'sky700', 0.3)), (0.0, lin('yellow400', 'meridonOrange', 0.3)), (0.1, lin('meridonOrange', 'yellow400', 0.25)), (0.34, lin('meridonTeal', 'meridonOrange', 0.3)), (1, lin('meridonTeal', 'sky800', 0.5))])
+    # Sonne mit Strahlenkranz tief am Horizont / the sun with a ray burst low on the horizon
+    sun_at = Vector((-150, 330, 26))
+    L.prim(s, 'uv', L.flat(lin('paper50', 'yellow400', 0.3)), loc=sun_at, size=58, ink=False, segments=40, smooth=True).visible_shadow = False
+    rays = Rays(s, (sun_at.x, sun_at.y - 6, sun_at.z), lin('yellow400', 'paper50', 0.4), n=20, r0=34.0, r1=520.0, width=0.05, alpha=0.2, seed=6)
+    # Meer mit Glanzstreifen unter der Sonne / the sea with glints below the sun
+    L.prim(s, 'cube', L.flat(lin('meridonTeal', 'sky800', 0.42)), loc=(0, 300, -14.5), size=(3000, 1200, 1.0), ink=False).visible_shadow = False
+    R = np.random.default_rng(4)
+    glint = L.flat(lin('yellow400', 'paper50', 0.35), name='sea_glint', alpha=0.75)
+    for i in range(46):
+        d = R.uniform(40, 300)
+        w = R.uniform(2.0, 9.0) * (0.4 + d / 300)
+        x = sun_at.x * d / 330 + R.normal() * (6 + d * 0.05)
+        L.mesh_obj(s, 'glint', [(x - w, d, -13.95), (x + w, d, -13.95), (x + w, d + 0.5 + d * 0.012, -13.95), (x - w, d + 0.5 + d * 0.012, -13.95)], [(0, 1, 2, 3)], glint).visible_shadow = False
+    # Brueckennock: Stahldeck, Schanzkleid aus Segeltuch zwischen Stuetzen, Messinghandlauf / bridge wing: steel deck, a canvas dodger between stanchions, brass handrail
+    steel = L.toon(s, lin('meridonTeal', 'ink700', 0.6))
+    brass = L.toon(s, lin('brass400', 'meridonOrange', 0.2))
+    L.prim(s, 'cube', steel, loc=(0, 1.2, -0.1), size=(30, 4.2, 0.2), px=2.2)
+    ry, rz = 2.3, 1.08
+    L.prim(s, 'cube', L.toon(s, lin('paper100', 'meridonOrange', 0.12)), loc=(0, ry, 0.36), size=(30, 0.04, 0.52), px=2.0)
+    L.beam(s, steel, (-15, ry, 0.72), (15, ry, 0.72), radius=0.014, segments=8, px=1.6)
+    L.beam(s, brass, (-15, ry, rz), (15, ry, rz), radius=0.028, segments=12, px=2.0)
+    for i in range(-7, 8):
+        L.beam(s, steel, (i * 2.1 + 1.0, ry, 0.0), (i * 2.1 + 1.0, ry, rz), radius=0.024, segments=8, px=1.8)
+    fig = make(s, 'meridon', rot=12 if not close else 0, pose=PL.NEREZZA_DECK)
+    finish(s, sdir, lin('meridonOrange', 'paper100', 0.4), lin('yellow400', 'paper50', 0.35), lin('meridonOrange', 'yellow400', 0.4), rim_width=0.36, bounce_amount=0.24)
+    detail = close and os.environ.get('FV_CLOSE', '') != 'face'
+    if kind == 'hero':
+        fig.update(0.5)
+        camera(s, (0, 0, 1.0), 6.9, 8.0, -0.76, 62, aim=(0, 0, 0.02))
+    elif detail:
+        # Detail: die Goldmuenze laeuft ueber die Finger der Rechten / detail: the gold coin runs across the fingers of the right hand
+        fig.set_pose(PL.NEREZZA_COIN)
+        fig.layer(P.breathe(0.5, phase=0.2))
+        fig.update(0.0)
+        coin = CoinWalk(s, fig, 'R', rate=3.0)
+        hand = fig.bone_world('middle1R')
+        cam0 = camera(s, hand, 0.8, -40.0, 0.36, 85, aim=(0.03, 0, -0.01))
+
+        @s.on
+        def update(t):
+            fig.update(t)
+            coin.update(t)
+            s.look(cam0, fig.bone_world('middle1R') + Vector((0.03, 0, -0.01)))
+        update(float(os.environ.get('FV_T', '0.5')))
+    elif close:
+        fig.layer(P.breathe(0.6, phase=0.3))
+        face_keys(fig, sp, [(0.0, 'smirkhalf', 0.0), (0.4, 'smirkhalf', 1.0), (0.5, 'smirk', 1.0)], step=True)
+        fig.update(0.0)
+        e = fig.world('eyes')
+        cam0 = camera(s, e + Vector((0, 0, -0.01)), 1.2, -22.0, -0.1, 85)
+
+        @s.on
+        def update(t):
+            fig.update(t)
+            ee = fig.world('eyes')
+            s.look(cam0 + (ee - cam0).normalized() * (0.04 * L.ease_out(L.seg(t, 0, 1.0))), ee + Vector((0, 0, -0.01)))
+        update(float(os.environ.get('FV_T', '0.9')))
+    else:
+        fig.layer(P.breathe(1.0, phase=0.1))
+        fig.layer(P.sway(0.5))
+        fig.track([(0.0, PL.NEREZZA_SPY), (0.7, PL.NEREZZA_SPY), (1.9, PL.NEREZZA_DECK, L.ease_io), (3.5, PL.NEREZZA_DECK)])
+        face_keys(fig, sp, blink(1.5) + [(2.4, 'smirk', 0.0), (2.7, 'smirk', 1.0)])
+        cam0 = camera(s, (0, 0, 1.0), 7.1, 14.0, -0.76, 62, aim=(0, 0, 0.02))
+        aim = Vector((0, 0, 1.02))
+
+        @s.on
+        def update(t):
+            fig.update(t)
+            rays.update(t)
+            p = L.ease_io(L.seg(t, 0, 3.5))
+            s.look(cam0 + Vector((-1.5 * p, 0.1 * p, 0.0)), aim)
+        update(0.0)
+    return s
+
+
+STAGES = {'dravon': stage_dravon, 'velkar': stage_velkar, 'alvenia': stage_alvenia, 'meridon': stage_meridon}
 SOLDIERS = {}
