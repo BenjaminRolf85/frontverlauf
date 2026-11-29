@@ -171,14 +171,14 @@ function paintTrousers(p: Pen): void {
 /** Kniekachel: Stahlplatte mit Grat, Nieten, Goldrand unten / knee cop: steel plate with a ridge, rivets, a gold rim below */
 function paintKnee(p: Pen): void {
   const W = p.w, H = p.h, lw = lineScale(W / 0.2);
-  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.25, 0.8);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.1, 0.8);
   p.fill([[0, H * 0.84], [W, H * 0.84], [W, H], [0, H]], GOLD);
   p.line([[-2, H * 0.84], [W + 2, H * 0.84]], lw(1.1), { taper: 0 });
   p.mark(rrect(4, 4, W - 8, H - 8, 5), lw(1), EDGE, 0.8, { closed: true, wobble: 0.1 });
   p.line(spline([[W * 0.5, H * 0.06], [W * 0.52, H * 0.45], [W * 0.5, H * 0.82]], 4), lw(1.2), { taper: 0.3, wobble: 0.2 });
   p.shade([[W * 0.5, H * 0.06], [W * 0.62, H * 0.1], [W * 0.62, H * 0.8], [W * 0.5, H * 0.82]], 0.84, 0.8);
   for (const x of [0.16, 0.84]) for (const y of [0.18, 0.66]) p.rivet(W * x, H * y, lw(1.7));
-  p.fill([[W * 0.14, H * 0.3], [W * 0.38, H * 0.26], [W * 0.36, H * 0.44], [W * 0.14, H * 0.5]], mat.white, 0.3);
+  p.fill([[W * 0.14, H * 0.3], [W * 0.38, H * 0.26], [W * 0.36, H * 0.44], [W * 0.14, H * 0.5]], mat.white, 0.18);
 }
 /** Stiefelschaft: mattes Leder, zwei Schnallenriemen, Naht / boot shaft: dull leather, two buckled straps, seam */
 function paintBootShaft(p: Pen): void {
@@ -363,7 +363,9 @@ function body(H: Human, A: AtlasLayout): void {
   for (const [S, s] of [['L', 1], ['R', -1]] as [string, number][]) {
     sk.part(`knee${S}`, () => {
       const c = rig.point(`knee${S}`, [0, -0.015, 0.118]), n = rig.dir(`knee${S}`, [0, 0.05, 1]), up = rig.dir(`knee${S}`, [0, 1, 0]);
-      b.add(plate(c, n, up, 0.2, 0.2, 0.115, { region: A.get('knee'), back: A.get('blank'), color: STEEL, thick: 0.016, bulge: 0.02, point: 0.3 }), null, { crease: 1, gloss: 0.5 });
+      // Stufe H1: dunkler Stahl, schmaler und unten spitz: im Mantelschlitz stand sonst ein graues Kaestchen
+      // stage H1: dark steel, narrower and pointed below: otherwise a grey box stood in the coat opening
+      b.add(plate(c, n, up, 0.165, 0.2, 0.105, { region: A.get('knee'), back: A.get('blank'), color: shade(mix(STEEL, BOOT, 0.55), 0.8), thick: 0.016, bulge: 0.024, point: 0.62 }), null, { crease: 1, gloss: 0.5 });
       void s;
     });
   }

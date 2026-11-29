@@ -57,7 +57,14 @@ const STYLES: Record<string, Style> = {
   meridon: { f: 'meridon', coat: LM.primary, pants: shade(LM.primary, 0.82), boot: mat.dark, hand: SKIN, belt: LM.secondary, skin: SKIN, head: LM.secondary, trim: LM.secondary, gun: mat.gunmetal, gunTrim: shade(mat.sand, 0.9), flag: LM.primary, flagMark: mat.paper },
   marine: { f: 'meridon', coat: NAVY, pants: shade(NAVY, 0.85), boot: mat.dark, hand: mat.darkMid, belt: mat.darkMid, skin: SKIN, head: shade(NAVY, 1.15), trim: LM.secondary, gun: mat.gunmetal, gunTrim: shade(mat.sand, 0.9), flag: LM.primary, flagMark: mat.paper },
 };
-const styleOf = (f: TroopFaction, kit: string): Style => (kit === 'marine' ? STYLES.marine : STYLES[f]);
+// Stufe H1: Offiziere der Dravon in Schwarz mit Gold (im Glied vom Mannschaftsgrau zu unterscheiden), dunkles Schaftholz
+// stage H1: Dravon officers in black with gold (told apart from the ranks' grey in a formation), dark stock wood
+STYLES.dravonOfficer = { ...STYLES.dravon, coat: mix(BLACK, LD.jacket, 0.22), pants: mix(BLACK, LD.pants, 0.3), head: BLACK };
+const WOOD = shade(mix(mat.wood, mat.dark, 0.2), 0.8);
+for (const k of ['dravon', 'dravonOfficer', 'meridon', 'marine']) STYLES[k].gunTrim = WOOD;
+/** Stahlhelm der Dravon-Schuetzen / steel helmet of the Dravon riflemen */
+const D_HELMET = mix(LD.helmet, mat.concrete, 0.22);
+const styleOf = (f: TroopFaction, kit: string): Style => (kit === 'marine' ? STYLES.marine : f === 'dravon' && kit === 'officer' ? STYLES.dravonOfficer : STYLES[f]);
 
 // ---------- Zeichnung / drawing ----------
 
@@ -108,7 +115,15 @@ function paintScalp(p: Pen): void {
 function paintHat(p: Pen, f: TroopFaction, marine = false): void {
   const W = p.w, H = p.h, lw = lineScale(W / 0.7), S = STYLES[f];
   p.gradient(0, 0, W, H, [0, 0], [0, H], 0.9, 1.06);
-  if (f === 'dravon') {
+  if (f === 'dravon' && marine) {
+    // Stahlhelm (Stufe H1): Randwulst, Kinnriemenniete, goldene Faust vorn, Glanzstreif / steel helmet (stage H1): rim bead, chin strap rivet, a golden fist at the front, a gleam
+    p.fill([[0, 0], [W, 0], [W, H * 0.13], [0, H * 0.13]], BLACK);
+    p.line([[0, H * 0.13], [W, H * 0.13]], lw(1.3), { taper: 0 });
+    paintEmblem(p, 'dravon', W * 0.035, H * 0.5, H * 0.2, GOLD, 0);
+    p.fill([[W * 0.28, H * 0.5], [W * 0.56, H * 0.47], [W * 0.54, H * 0.6], [W * 0.28, H * 0.63]], mat.white, 0.4);
+    for (const x of [0.2, 0.7]) p.line(spline([[W * x, H * 0.18], [W * (x + 0.02), H * 0.6], [W * x, H * 0.95]], 3), lw(1), { taper: 0.3, wobble: 0.2 });
+    p.spot(W * 0.5, H * 0.22, H * 0.045, GOLD);
+  } else if (f === 'dravon') {
     // Barett: Schweissband, Goldschild vorn / beret: band, a gold shield at the front
     p.fill([[0, 0], [W, 0], [W, H * 0.16], [0, H * 0.16]], BLACK);
     p.line([[0, H * 0.16], [W, H * 0.16]], lw(1.2), { taper: 0 });
@@ -320,6 +335,7 @@ function cells(f: TroopFaction): Cell[] {
     { name: 'banner', w: 368, h: 256, paint: (p) => paintBanner(p, f) },
   ];
   if (f === 'alvenia') out.push({ name: 'tCloak', w: 256, h: 240, paint: paintCloak });
+  if (f === 'dravon') out.push({ name: 'tHat2', w: 176, h: 72, paint: (p) => paintHat(p, f, true) });
   if (f === 'meridon') out.push({ name: 'tFace2', w: 168, h: 168, design: [512, 512], paint: (p) => paintFace(p, 'plain') }, { name: 'tHat2', w: 176, h: 72, paint: (p) => paintHat(p, f, true) }, { name: 'tCoat2', w: 336, h: 216, paint: (p) => paintCoat(p, f, true) }, { name: 'tSleeve2', w: 176, h: 96, paint: (p) => paintSleeve(p, f, true) });
   return out;
 }
@@ -337,16 +353,26 @@ const S_ROWS: TrunkRow[] = [
 ];
 const S_BELT: [number, number] = [-0.255, -0.195];
 /** Gewehr entlang einer Achse: Kolben, Gehaeuse mit Magazin, Lauf / rifle along an axis: stock, receiver with magazine, barrel */
-function rifle(b: UvBuilder, A: AtlasLayout, at: (d: number) => THREE.Vector3, out: THREE.Vector3, S: Style, len: number, glow = false): void {
+function rifle(b: UvBuilder, A: AtlasLayout, at: (d: number) => THREE.Vector3, out: THREE.Vector3, S: Style, len: number, glow = false, bayonet = 0): void {
+  // Stufe H1: schlanker Schaft in dunklem Holz, duenner Lauf mit Korn, optional ein Bajonett (Reihen von Klingen ueber den Gliedern)
+  // stage H1: a slim stock in dark wood, a thin barrel with a front sight, optionally a bayonet (rows of blades above the ranks)
   const flat = 0.5;
-  b.add(rod(at(0), at(len * 0.3), (_d, t) => 0.056 - 0.016 * t, A.get('blank'), S.gunTrim, { out, flat, seg: 10, step: 0.05, cap0: 0.02 }), null, { crease: 0.8 });
-  b.add(rod(at(len * 0.28), at(len * 0.58), 0.044, A.get('blank'), S.gun, { out, flat: 0.55, seg: 10, step: 0.05 }), null, { crease: 0.9, gloss: 0.3 });
-  b.add(rod(at(len * 0.56), at(len * 0.78), 0.034, A.get('blank'), S.gunTrim, { out, flat: 0.7, seg: 10, step: 0.05 }), null, { crease: 0.9 });
-  b.add(rod(at(len * 0.76), at(len), 0.018, A.get('blank'), glow ? S.trim : S.gun, { out, seg: 8, step: 0.08, cap1: 0.01 }), null, { crease: 0.8, gloss: 0.4 });
-  // Magazin und Visier quer zur Achse / magazine and sight across the axis
-  const a = at(len * 0.46), c = at(len * 0.5), dir = c.clone().sub(a).normalize(), down = new THREE.Vector3().crossVectors(dir, out).normalize();
-  b.add(pouch(a.clone().addScaledVector(down, 0.03), a.clone().addScaledVector(down, 0.17).addScaledVector(dir, 0.04), 0.03, 0.018, out, A.get('blank'), S.gun), null, { crease: 0.9, gloss: 0.3 });
-  b.add(rod(at(len * 0.36).addScaledVector(down, -0.052), at(len * 0.5).addScaledVector(down, -0.052), 0.015, A.get('blank'), S.gun, { out, seg: 8, step: 0.05, cap0: 0.006, cap1: 0.006 }), null, { crease: 0.8, gloss: 0.5 });
+  b.add(rod(at(0), at(len * 0.27), (_d, t) => 0.046 - 0.016 * t, A.get('blank'), S.gunTrim, { out, flat, seg: 10, step: 0.05, cap0: 0.016 }), null, { crease: 0.8 });
+  b.add(rod(at(len * 0.25), at(len * 0.5), 0.033, A.get('blank'), S.gun, { out, flat: 0.55, seg: 10, step: 0.05 }), null, { crease: 0.9, gloss: 0.3 });
+  b.add(rod(at(len * 0.48), at(len * 0.74), (_d, t) => 0.027 - 0.005 * t, A.get('blank'), S.gunTrim, { out, flat: 0.7, seg: 10, step: 0.05 }), null, { crease: 0.9 });
+  b.add(rod(at(len * 0.72), at(len), 0.0125, A.get('blank'), glow ? S.trim : S.gun, { out, seg: 8, step: 0.08, cap1: 0.008 }), null, { crease: 0.8, gloss: 0.4 });
+  // Magazin, Visier und Korn quer zur Achse / magazine, rear sight and front sight across the axis
+  const a = at(len * 0.4), c = at(len * 0.44), dir = c.clone().sub(a).normalize(), down = new THREE.Vector3().crossVectors(dir, out).normalize();
+  b.add(pouch(a.clone().addScaledVector(down, 0.025), a.clone().addScaledVector(down, 0.14).addScaledVector(dir, 0.035), 0.024, 0.014, out, A.get('blank'), S.gun), null, { crease: 0.9, gloss: 0.3 });
+  b.add(rod(at(len * 0.3).addScaledVector(down, -0.04), at(len * 0.44).addScaledVector(down, -0.04), 0.011, A.get('blank'), S.gun, { out, seg: 8, step: 0.05, cap0: 0.005, cap1: 0.005 }), null, { crease: 0.8, gloss: 0.5 });
+  b.add(rod(at(len * 0.965), at(len * 0.965).addScaledVector(down, -0.036), 0.007, A.get('blank'), S.gun, { out, seg: 6, step: 0.02 }), null, { crease: 0.6 });
+  b.add(rod(at(len * 0.6), at(len * 0.63), 0.031, A.get('blank'), S.gun, { out, seg: 8, step: 0.02 }), null, { crease: 0.7, gloss: 0.4 });
+  if (bayonet > 0) {
+    // Klinge: flach, laeuft spitz aus / blade: flat, tapering to a point
+    b.add(limb([at(len - 0.01), at(len + bayonet)], (d, an) => Math.max(0.1, 1 - d / (bayonet + 0.01)) ** 0.6 / (Math.abs(Math.cos(an)) / 0.019 + Math.abs(Math.sin(an)) / 0.005),
+      { seg: 6, step: 0.06, region: A.get('blank'), out: down, color: mat.metalLight }), null, { crease: 0.8, gloss: 0.9 });
+    b.add(rod(at(len - 0.05), at(len - 0.02), 0.019, A.get('blank'), S.gun, { out, seg: 8, step: 0.02 }), null, { crease: 0.7 });
+  }
 }
 
 const RIGS = new Map<string, Rig>();
@@ -369,7 +395,9 @@ export function buildTroop(f: TroopFaction, kit: string): THREE.BufferGeometry {
   const rig = troopRig(!!held), marine = kit === 'marine';
   const b = new UvBuilder(A.get('blank')), sk = new Skinner(b, rig);
   const H: Human = { b, sk, rig, P: SP };
-  const cell = (n: string) => A.get(marine && ['tFace', 'tHat', 'tCoat', 'tSleeve'].includes(n) ? `${n}2` : n);
+  // Dravon (Stufe H1): Schuetzen tragen Stahlhelm und Tornister, Posten und Offiziere das Barett / Dravon (stage H1): riflemen wear a steel helmet and a pack, guards and officers the beret
+  const helmeted = f === 'dravon' && kit === 'rifle';
+  const cell = (n: string) => A.get((marine && ['tFace', 'tHat', 'tCoat', 'tSleeve'].includes(n)) || (helmeted && n === 'tHat') ? `${n}2` : n);
   trunk(H, { region: cell('tCoat'), color: S.coat, rows: S_ROWS, beltY: S_BELT[0], follow: 0.55, cols: lod() < 1 ? 28 : 44 });
   belt(H, S_ROWS, S_BELT[0], S_BELT[1], A.get('tBelt'), S.belt, 0.01);
   legs(H, { trouser: A.get('tTrouser'), color: S.pants, flare: 0.35, bulk: 0.94 });
@@ -390,8 +418,10 @@ export function buildTroop(f: TroopFaction, kit: string): THREE.BufferGeometry {
     // Rueckenlast: Gewehr quer (rifle, trooper, sailor), Geraet (tech), Rucksack (marine, sailor) / load on the back: rifle across (rifle, trooper, sailor), radio set (tech), pack (marine, sailor)
     const slung = ['rifle', 'trooper', 'sailor'].includes(kit);
     if (slung) {
-      const a0 = new THREE.Vector3(-0.3, -0.42, -0.21), dir = new THREE.Vector3(0.42, 0.9, -0.02).normalize();
-      rifle(b, A, (d) => a0.clone().addScaledVector(dir, d), new THREE.Vector3(0, 0, -1), S, 1.3, f === 'velkar');
+      // Dravon: steiler getragen, das Bajonett ragt ueber den Helm / Dravon: slung steeper, the bayonet rises above the helmet
+      const a0 = f === 'dravon' ? new THREE.Vector3(-0.22, -0.5, -0.225) : new THREE.Vector3(-0.3, -0.42, -0.21);
+      const dir = (f === 'dravon' ? new THREE.Vector3(0.3, 0.95, -0.02) : new THREE.Vector3(0.42, 0.9, -0.02)).normalize();
+      rifle(b, A, (d) => a0.clone().addScaledVector(dir, d), new THREE.Vector3(0, 0, -1), S, 1.3, f === 'velkar', f === 'dravon' ? 0.3 : 0);
     }
     if (kit === 'tech') {
       // Funkgeraet mit Spule und Antenne / radio set with a coil and an antenna
@@ -401,10 +431,12 @@ export function buildTroop(f: TroopFaction, kit: string): THREE.BufferGeometry {
       b.add(rod(new THREE.Vector3(0.13, 0.2, -0.3), new THREE.Vector3(0.16, 1.05, -0.33), 0.008, A.get('blank'), mat.gunmetal, { seg: 6, step: 0.2 }), null, { crease: 0.5 });
       b.add(rod(new THREE.Vector3(0.158, 1.03, -0.33), new THREE.Vector3(0.162, 1.08, -0.33), 0.022, A.get('blank'), TEAL, { seg: 10, step: 0.02, cap0: 0.02, cap1: 0.02 }), null, { crease: 0 });
     }
-    if (marine || kit === 'sailor') {
-      const c = marine ? shade(NAVY, 1.1) : LM.secondary;
+    if (marine || kit === 'sailor' || helmeted) {
+      const c = marine ? shade(NAVY, 1.1) : helmeted ? shade(LD.pants, 0.9) : LM.secondary;
       b.add(pouch(new THREE.Vector3(marine ? 0 : 0.06, 0.25, -0.25), new THREE.Vector3(marine ? 0 : 0.06, -0.14, -0.26), marine ? 0.2 : 0.13, 0.1, new THREE.Vector3(0, 0, -1), A.get('blank'), c), null, { crease: 1 });
       if (marine) b.add(rod(new THREE.Vector3(-0.2, 0.3, -0.25), new THREE.Vector3(0.2, 0.3, -0.25), 0.06, A.get('blank'), LM.secondary, { seg: 12, step: 0.06, cap0: 0.03, cap1: 0.03 }), null, { crease: 0.8 });
+      // gerollte Zeltbahn auf dem Tornister / a rolled shelter half on the pack
+      if (helmeted) b.add(rod(new THREE.Vector3(-0.1, 0.31, -0.25), new THREE.Vector3(0.22, 0.31, -0.25), 0.055, A.get('blank'), mix(BLACK, LD.jacket, 0.4), { seg: 12, step: 0.06, cap0: 0.03, cap1: 0.03 }), null, { crease: 0.8 });
     }
   });
   if (f === 'alvenia' && kit === 'paladin') {
@@ -421,7 +453,7 @@ export function buildTroop(f: TroopFaction, kit: string): THREE.BufferGeometry {
     sk.part('prop', () => {
       const pt = (x: number, y: number, z = 0) => rig.point('prop', [x, y, z]);
       const out = rig.dir('prop', [0, 0, 1]);
-      if (held === 'rifle') rifle(b, A, (d) => pt(0, -1.27 + d), out, S, 1.5, f === 'alvenia');
+      if (held === 'rifle') rifle(b, A, (d) => pt(0, -1.27 + d), out, S, 1.5, f === 'alvenia', f === 'dravon' ? 0.32 : 0);
       else if (held === 'sword') {
         b.add(limb([pt(0, -0.08), pt(0, -1.5)], (d, a) => (d > 1.2 ? Math.max(0.04, (1.42 - d) / 0.22) : 1) / (Math.abs(Math.cos(a)) / 0.013 + Math.abs(Math.sin(a)) / 0.05), { seg: 10, step: 0.1, region: A.get('blank'), out, color: mix(FAITH.plate, mat.metalLight, 0.35) }), null, { crease: 0.9, gloss: 0.9 });
         b.add(rod(pt(-0.18, -0.07), pt(0.18, -0.07), 0.02, A.get('blank'), FAITH.gold, { seg: 8, step: 0.06, cap0: 0.02, cap1: 0.02, out }), null, { crease: 0.7, gloss: 0.7 });
@@ -444,8 +476,8 @@ export function buildTroop(f: TroopFaction, kit: string): THREE.BufferGeometry {
     if (!masked) b.mirrorX(() => { b.group({ p: Sc.dir([1, -0.06, -0.06], -0.03), r: [0, -0.62, 0.08] }, () => b.add(earGeometry(A.get('tEar'), 0.062, S.skin), null, { crease: 0.5 })); });
     const dome: [number, number][] = [[0.172, 0.76], [0.2, 0.756], [0.204, 0.772], [0.188, 0.782], [0.186, 0.84], [0.166, 0.9], [0.118, 0.945], [0.05, 0.966], [1e-4, 0.97]];
     const beret: [number, number][] = [[0.166, 0.775], [0.178, 0.782], [0.215, 0.81], [0.224, 0.845], [0.19, 0.878], [0.1, 0.9], [1e-4, 0.905]];
-    const isBeret = f === 'dravon' || kit === 'sailor';
-    b.add(revolve(isBeret ? beret : dome, { seg: 24, sub: 1, region: cell('tHat'), centre: [isBeret ? 0.02 : 0, 0.02], front: 1.06, mirror: true, color: S.head, tilt: isBeret ? () => 0.1 : undefined, pivot: [0.8, 0] }), null, { crease: 0.9, gloss: isBeret ? 0 : 0.3 });
+    const isBeret = (f === 'dravon' && !helmeted) || kit === 'sailor';
+    b.add(revolve(isBeret ? beret : dome, { seg: 24, sub: 1, region: cell('tHat'), centre: [isBeret ? 0.02 : 0, 0.02], front: 1.06, mirror: true, color: helmeted ? D_HELMET : S.head, tilt: isBeret ? () => 0.1 : undefined, pivot: [0.8, 0] }), null, { crease: 0.9, gloss: isBeret ? 0 : 0.3 });
     if (f === 'velkar') {
       // Visierband ueber den Augen, Antenne mit Leuchtspitze / visor band over the eyes, antenna with a glowing tip
       b.add(revolve([[0.172, 0.64], [0.186, 0.65], [0.19, 0.75], [0.178, 0.762]], { seg: 24, region: A.get('blank'), centre: [0, 0.03], front: 1.1, color: mix(mat.window, mat.blue, 0.35) }), null, { crease: 0.9, gloss: 0.8 });
