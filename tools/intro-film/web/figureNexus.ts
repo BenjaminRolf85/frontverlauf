@@ -1,0 +1,245 @@
+/**
+ * Nur Filmexport (Anime-Schnitt, Stufe D1): der Android von NEXUS als Filmfigur fuer die Nahaufnahme (D07). Wie der
+ * Android des Spiels (beings.ts: kantige helle Platten auf dunklen Gelenkkugeln, Visierkopf, Sechseckfelder, cyanes
+ * Leuchten, Energierucksack), aber in Heldenfeinheit: Helm mit Visier und einem Auge (eigenes Teil, damit es in Blender
+ * aufleuchten kann), Ohrscheiben mit Leuchtring, gegliederter Hals mit Kabeln, Brustpanzer mit Sechseckkern, Bauch aus
+ * Ringen, Schulter-, Ellbogen- und Kniekugeln, Plattenarme, Haende aus Gliedern, Panzerfuesse, Rucksack mit
+ * Kuehlrippen. Farben: Eis-Weiss und Stahl der NEXUS, Tinte fuer Gelenke, Cyan fuer Licht.
+ * Film export only (anime cut, stage D1): the NEXUS android as a film figure for the close shot (D07). Like the game's
+ * android (beings.ts: angular light plates on dark joint balls, visor head, hexagon panels, cyan glow, power pack) but
+ * at hero fineness: helmet with a visor and one eye (a piece of its own so it can light up in Blender), ear discs with
+ * a glowing ring, segmented neck with cables, chest armour with a hexagon core, a belly of rings, shoulder, elbow and
+ * knee balls, plated arms, jointed hands, armoured feet, a backpack with cooling fins. Colours: the NEXUS ice white and
+ * steel, ink for the joints, cyan for light.
+ */
+import * as THREE from 'three';
+import { semantic } from '../../../src/design/tokens';
+import { col, mix, shade } from '../../../src/render/models/kit';
+import { look, mat } from '../../../src/render/models/look';
+import { atlasDef, defineAtlas, hasAtlas, rrect, spline, type Cell, type Pen, type Pt } from '../../../src/render/models/inked/atlas';
+import { sheet } from '../../../src/render/models/inked/leaderKit';
+import { lineScale } from '../../../src/render/models/inked/leaderPaint';
+import { UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uvkit';
+import { ell, limb, Skinner, type Rig } from './figureKit';
+import { arms, boots, floorY, hands, HERO, humanRig, legs, trunk, trunkPoint, type Human, type HumanProp, type TrunkRow } from './figureHuman';
+import { finish } from './figureKorvat';
+import { paintBootFootBase, paintBootShaftBase, plate, pouch, rod } from './figureLead';
+
+const Lk = look('nexus');
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const ICE = mix(Lk.secondary, mat.paper, 0.25);
+const ICE_SH = mix(Lk.secondary, Lk.primary, 0.35);
+const STEEL = shade(Lk.primary, 0.85);
+const JOINT = mix(mat.ink, mat.darkMid, 0.5);
+const GLOW = col(semantic.caveGlowTeal);
+const CYAN = mix(Lk.primary, mat.white, 0.1);
+const VISOR = mix(mat.ink, Lk.primary, 0.25);
+export const NEXUS_ATLAS = 'fig-nexus';
+
+/** schlank, etwas groesser als ein Mensch / slender, a little taller than a human */
+const P: HumanProp = { ...HERO, hipX: 0.14, thigh: 0.8, shin: 0.72, shoulder: [0.33, 0.225, -0.012], upperArm: 0.52, foreArm: 0.46, hand: 1.0 };
+export const FLOOR = floorY(P);
+const HEM = -0.6;
+const ROWS: TrunkRow[] = [
+  [0.365, 0.11, 0.1, -0.012, 2.4], [0.33, 0.21, 0.13, -0.012, 3], [0.29, 0.31, 0.155, -0.012, 3.4], [0.22, 0.345, 0.18, -0.01, 3.6], [0.08, 0.33, 0.19, -0.006, 3.4],
+  [-0.06, 0.27, 0.17, -0.004, 3], [-0.2, 0.24, 0.15, -0.002, 2.8], [-0.32, 0.27, 0.16, -0.004, 2.8], [-0.45, 0.31, 0.18, -0.008, 3], [HEM, 0.32, 0.19, -0.01, 3],
+];
+const HEAD_C = V(0, 0.68, 0.02), HEAD_R = V(0.155, 0.175, 0.17);
+
+// ---------- Zeichnung / drawing ----------
+
+/** Plattenfuge: dunkle Linie mit hellem Saum (Licht von oben) / plate joint: a dark line with a light fringe (light from above) */
+function seam(p: Pen, pts: Pt[], lw: (n: number) => number): void {
+  p.line(pts, lw(1.5), { taper: 0.05, wobble: 0.15 });
+  p.mark(pts.map((q): Pt => [q[0], q[1] + lw(1.6)]), lw(1.1), mat.white, 0.45, { taper: 0.05 });
+}
+/** Rumpf: Brustpanzer, Sechseckkern (ausgespart, eigenes Teil leuchtet), Bauchringe, Rueckenplatte / trunk */
+function paintTorso(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 2.3), cx = W / 2, ty = (y: number) => ((0.365 - y) / (0.365 - HEM)) * H;
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.04, 0.9);
+  // Brustplatten links und rechts, Mittelsteg / chest plates left and right, centre bar
+  for (const s of [-1, 1]) {
+    const pl: Pt[] = [[cx + s * W * 0.015, ty(0.32)], [cx + s * W * 0.16, ty(0.33)], [cx + s * W * 0.2, ty(0.1)], [cx + s * W * 0.1, ty(-0.02)], [cx + s * W * 0.015, ty(0.0)]];
+    p.shade(pl.map((q): Pt => [q[0] + s * 3, q[1] + 5]), 0.82, 0.9);
+    seam(p, [...pl, pl[0]], lw);
+  }
+  // Bauchringe / belly rings
+  for (const y of [-0.08, -0.15, -0.22, -0.29]) { p.fill([[0, ty(y)], [W, ty(y)], [W, ty(y) + 10], [0, ty(y) + 10]], JOINT, 0.9); seam(p, [[0, ty(y) - 1], [W, ty(y) - 1]], lw); }
+  // Becken: zwei Hueftplatten / pelvis: two hip plates
+  for (const s of [-1, 1]) { const q: Pt[] = [[cx + s * 8, ty(-0.36)], [cx + s * W * 0.2, ty(-0.36)], [cx + s * W * 0.18, ty(-0.56)], [cx + s * 10, ty(-0.5)]]; seam(p, [...q, q[0]], lw); }
+  // Ruecken: Plattenraster, Sechseckfelder an den Flanken (Kennzeichen des Androiden) / back: plate grid, hexagon panels on the flanks
+  for (const x of [0.06, 0.18, 0.82, 0.94]) seam(p, [[W * x, ty(0.3)], [W * x, ty(-0.02)]], lw);
+  for (const x of [0.3, 0.7]) {
+    const c: Pt = [W * x, ty(0.12)], r = W * 0.03;
+    const hex: Pt[] = [0, 1, 2, 3, 4, 5].map((i): Pt => [c[0] + Math.cos(i * Math.PI / 3) * r, c[1] + Math.sin(i * Math.PI / 3) * r]);
+    p.fill(hex, STEEL);
+    p.line([...hex, hex[0]], lw(1.3), { closed: true });
+  }
+  // Seriennummer als kurze Balken (keine Schrift) / serial number as short bars (no lettering)
+  for (let i = 0; i < 6; i++) p.fill([[cx + W * 0.06 + i * 5, ty(-0.42)], [cx + W * 0.06 + i * 5 + 3, ty(-0.42)], [cx + W * 0.06 + i * 5 + 3, ty(-0.42) + (i % 2 ? 8 : 13)], [cx + W * 0.06 + i * 5, ty(-0.42) + (i % 2 ? 8 : 13)]], STEEL);
+}
+/** Armplatten: laengs zwei Platten mit Fuge, Stahlband / arm plates */
+function paintArm(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 1.1);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.06, 0.84);
+  for (const y of [0.22, 0.78]) seam(p, [[2, H * y], [W - 2, H * y]], lw);
+  for (const x of [0.42, 0.5]) p.fill([[W * x, 0], [W * x + 6, 0], [W * x + 6, H], [W * x, H]], JOINT, 0.9);
+  p.fill([[W * 0.8, H * 0.3], [W * 0.92, H * 0.3], [W * 0.92, H * 0.7], [W * 0.8, H * 0.7]], STEEL);
+}
+function paintHead(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 1.0);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.08, 0.86);
+  // Helmfugen rundum, Scheitelkamm / helmet seams all round, crown ridge
+  for (const y of [0.3, 0.62]) seam(p, [[0, H * y], [W, H * y]], lw);
+  for (const x of [0.25, 0.75]) seam(p, [[W * x, 0], [W * x, H * 0.3]], lw);
+  p.fill(rrect(W * 0.47, 0, W * 0.06, H * 0.3, 4), STEEL);
+}
+/** Visier: dunkles Glas mit zwei schmalen Glanzstreifen / visor: dark glass with two narrow gloss streaks */
+function paintVisor(p: Pen): void {
+  const W = p.w, H = p.h;
+  p.fill([[0, 0], [W, 0], [W, H], [0, H]], VISOR);
+  for (const [x, w] of [[0.18, 0.06], [0.28, 0.02]] as [number, number][]) p.fill([[W * (x + 0.06), 0], [W * (x + 0.06 + w), 0], [W * (x + w), H], [W * x, H]], mat.white, 0.22);
+}
+function paintFinger(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 0.1);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.0, 0.8);
+  for (const x of [0.36, 0.68]) p.fill([[W * x, 0], [W * x + 3, 0], [W * x + 3, H], [W * x, H]], JOINT);
+  p.line([[W * 0.95, 0], [W * 0.95, H]], lw(1));
+}
+function paintPalm(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 0.2);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.05, 0.85);
+  seam(p, [[W * 0.2, H * 0.3], [W * 0.8, H * 0.3]], lw);
+  for (const x of [0.3, 0.5, 0.7]) p.fill([[W * x - 3, H * 0.75], [W * x + 3, H * 0.75], [W * x + 3, H * 0.95], [W * x - 3, H * 0.95]], JOINT);
+}
+function paintLeg(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 1.4);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.05, 0.85);
+  for (const y of [0.25, 0.75]) seam(p, [[2, H * y], [W - 2, H * y]], lw);
+  seam(p, [[W * 0.5, 0], [W * 0.5, H]], lw);
+  p.fill([[W * 0.68, H * 0.4], [W * 0.82, H * 0.4], [W * 0.82, H * 0.6], [W * 0.68, H * 0.6]], STEEL);
+}
+function paintPack(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 0.3);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.05, 0.8);
+  for (let i = 0; i < 7; i++) { const y = H * (0.15 + i * 0.1); p.fill([[W * 0.1, y], [W * 0.9, y], [W * 0.9, y + 4], [W * 0.1, y + 4]], JOINT); }
+  seam(p, [[3, 3], [W - 3, 3], [W - 3, H - 3], [3, H - 3], [3, 3]], lw);
+}
+function cells(): Cell[] {
+  return [
+    { name: 'torso', w: 416, h: 288, paint: paintTorso },
+    { name: 'arm', w: 224, h: 112, paint: paintArm },
+    { name: 'leg', w: 224, h: 128, paint: paintLeg },
+    { name: 'head', w: 256, h: 192, paint: paintHead },
+    { name: 'visor', w: 192, h: 64, paint: paintVisor },
+    { name: 'palm', w: 80, h: 96, paint: paintPalm },
+    { name: 'finger', w: 64, h: 32, paint: paintFinger },
+    { name: 'shaft', w: 128, h: 80, paint: (p) => paintBootShaftBase(p, { shine: 0.5 }) },
+    { name: 'foot', w: 128, h: 80, paint: (p) => paintBootFootBase(p, { shine: 0.6 }) },
+    { name: 'pack', w: 128, h: 160, paint: paintPack },
+  ];
+}
+function layout(): AtlasLayout {
+  if (!hasAtlas(NEXUS_ATLAS)) defineAtlas(NEXUS_ATLAS, cells(), { hero: true });
+  return atlasDef(NEXUS_ATLAS).layout;
+}
+
+// ---------- Aufbau / build ----------
+
+const SIDES: [string, 1 | -1][] = [['L', 1], ['R', -1]];
+function ball(b: UvBuilder, A: AtlasLayout, c: THREE.Vector3, r: number, color = JOINT): void {
+  b.add(sheet((u, v) => { const th = u * 2 * Math.PI, ph = v * Math.PI; return V(c.x + r * Math.sin(ph) * Math.cos(th), c.y + r * Math.cos(ph), c.z + r * Math.sin(ph) * Math.sin(th)); },
+    { nu: 18, nv: 10, region: A.get('blank'), closedU: true, color, flip: true }), null, { crease: 0.2, gloss: 0.6 });
+}
+const headAt = (x: number, y: number, z: number) => V(HEAD_C.x + x * HEAD_R.x, HEAD_C.y + y * HEAD_R.y, HEAD_C.z + z * HEAD_R.z);
+
+function body(H: Human, A: AtlasLayout): void {
+  const { b, sk, rig } = H;
+  const spine = sk.chain(['root', 'spine', 'chest'], 0.05);
+  trunk(H, { region: A.get('torso'), color: ICE, rows: ROWS, beltY: -0.33, follow: 0.6 });
+  // Sechseckkern auf der Brust (Leuchtfarbe) mit Stahlrahmen / hexagon core on the chest (glow colour) with a steel frame
+  sk.part(spine, () => {
+    const q = trunkPoint(ROWS, Math.PI / 2, 0.16);
+    for (const [r, z, c] of [[0.07, 0.016, STEEL], [0.045, 0.026, GLOW]] as [number, number, THREE.Color][]) {
+      b.add(sheet((u, v) => { const a = Math.round(u * 6) / 6 * 2 * Math.PI + Math.PI / 6, rr = r * v; return V(q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr, q.z + z * (1 - 0.3 * v * v)); },
+        { nu: 6, nv: 2, region: A.get('blank'), closedU: true, color: c }), null, { crease: 1, gloss: 0.6 });
+    }
+    // Rucksack mit Kuehlrippen und Leuchtleisten / backpack with cooling fins and light bars
+    b.add(pouch(V(0, 0.3, -0.21), V(0, -0.08, -0.22), 0.36, 0.1, V(0, 0, -1), A.get('pack'), STEEL), null, { crease: 1, gloss: 0.4 });
+    for (const y of [0.2, 0.1, 0.0]) b.add(rod(V(-0.13, y, -0.33), V(0.13, y, -0.33), 0.008, A.get('blank'), GLOW, { seg: 6, step: 0.05 }), null, { crease: 0.6 });
+  });
+  // Hals: drei Ringe und zwei Kabel / neck: three rings and two cables
+  sk.part(sk.chain(['chest', 'neck', 'head'], [0.04, 0.04, 0.04]), () => {
+    for (let i = 0; i < 3; i++) b.add(limb([V(0, 0.38 + i * 0.045, -0.005), V(0, 0.41 + i * 0.045, -0.002)], (_d, a) => ell(0.074 - i * 0.004, 0.08 - i * 0.004, a), { seg: 18, step: 0.015, region: A.get('blank'), out: V(0, 0, 1), color: i % 2 ? STEEL : JOINT, cap0: 0.004, cap1: 0.004 }), null, { crease: 0.9, gloss: 0.5 });
+    for (const s of [-1, 1]) b.add(limb([V(s * 0.06, 0.36, -0.04), V(s * 0.07, 0.45, -0.03), V(s * 0.05, 0.55, -0.02)], () => 0.012, { seg: 8, step: 0.02, region: A.get('blank'), out: V(s, 0, 0), color: JOINT }), null, { crease: 0.5 });
+  });
+  // Schulterkugeln, Ellbogenkugeln, Schulterplatten / shoulder balls, elbow balls, shoulder plates
+  for (const [S, s] of SIDES) {
+    sk.part(`clav${S}`, () => ball(b, A, rig.head(`arm${S}`), 0.085));
+    sk.part(`arm${S}`, () => {
+      const c = rig.point(`arm${S}`, [s * 0.06, 0.03, 0]), n = rig.dir(`arm${S}`, [s, 0.6, 0]), up = rig.dir(`arm${S}`, [0, 0, 1]);
+      b.add(plate(c, n, up, 0.26, 0.22, 0.12, { region: A.get('arm'), back: A.get('blank'), color: ICE, thick: 0.02, bulge: 0.04 }), null, { crease: 1, gloss: 0.5 });
+    });
+    sk.part(`elbow${S}`, () => ball(b, A, rig.head(`elbow${S}`), 0.068));
+    sk.part(`knee${S}`, () => ball(b, A, rig.head(`knee${S}`), 0.09));
+    sk.part(`knee${S}`, () => {
+      const c = rig.point(`knee${S}`, [0, -0.02, 0.1]), n = rig.dir(`knee${S}`, [0, 0.1, 1]), up = rig.dir(`knee${S}`, [0, 1, 0]);
+      b.add(plate(c, n, up, 0.18, 0.2, 0.1, { region: A.get('leg'), back: A.get('blank'), color: ICE, thick: 0.02, bulge: 0.02, point: 0.2 }), null, { crease: 1, gloss: 0.5 });
+    });
+  }
+  arms(H, { sleeve: A.get('arm'), cuff: A.get('blank'), color: ICE, cuffColor: STEEL, bulk: 0.9, cuffLen: 0.1, cuffGrow: 0.016 });
+  hands(H, { back: A.get('palm'), finger: A.get('finger'), color: ICE_SH });
+  legs(H, { trouser: A.get('leg'), color: ICE, flare: 0.0, bulk: 0.84 });
+  boots(H, { shaft: A.get('shaft'), foot: A.get('foot'), color: STEEL, soleColor: JOINT, gloss: 0.5, height: 0.3, size: 1.0, sole: 1.4 });
+}
+
+/** Helm mit Visier und Ohrscheiben (das Auge ist ein eigenes Teil) / helmet with visor and ear discs (the eye is a piece of its own) */
+function head(H: Human, A: AtlasLayout): void {
+  const { b, sk } = H;
+  sk.part('head', () => {
+    b.add(sheet((u, v) => {
+      const th = u * 2 * Math.PI, ph = v * Math.PI, sx = Math.sin(ph) * Math.cos(th), sz = Math.sin(ph) * Math.sin(th);
+      // vorn abgeflacht, Kinn eckig / flattened at the front, a square chin
+      const front = Math.max(0, sz);
+      return headAt(sx * (1 - 0.06 * front), Math.cos(ph) * (1 + 0.05 * Math.max(0, -Math.cos(ph))), sz * (1 - 0.18 * front ** 3));
+    }, { nu: 36, nv: 20, region: A.get('head'), closedU: true, color: ICE, flip: true }), null, { crease: 0.3, gloss: 0.6 });
+    // Visier: dunkles Band ueber die Augenhoehe / visor: a dark band across the eye level
+    b.add(sheet((u, v) => {
+      const a = (u - 0.5) * 2.4, y = 0.1 + (v - 0.5) * 0.36;
+      return headAt(Math.sin(a) * 1.02, y, Math.cos(a) * 0.86 + 0.06);
+    }, { nu: 24, nv: 3, region: A.get('visor'), color: VISOR }), null, { crease: 0.9, gloss: 1 });
+    // Ohrscheiben mit Stahlring / ear discs with a steel ring
+    for (const s of [-1, 1]) {
+      const c = headAt(s * 1.0, 0.0, -0.05);
+      b.add(limb([c.clone().add(V(-s * 0.02, 0, 0)), c.clone().add(V(s * 0.03, 0, 0))], (_d, a) => ell(0.07, 0.07, a), { seg: 20, step: 0.025, region: A.get('blank'), out: V(0, 0, 1), color: STEEL, cap0: 0.01, cap1: 0.07 }), null, { crease: 1, gloss: 0.5 });
+      b.add(limb([c.clone().add(V(s * 0.03, 0, 0)), c.clone().add(V(s * 0.04, 0, 0))], (_d, a) => ell(0.04, 0.04, a), { seg: 16, step: 0.01, region: A.get('blank'), out: V(0, 0, 1), color: JOINT, cap1: 0.04 }), null, { crease: 1 });
+    }
+    // Kinnplatte und Scheitelkamm / chin plate and crown ridge
+    b.add(pouch(headAt(0, -0.72, 0.78), headAt(0, -0.95, 0.62), 0.12, 0.04, V(0, -0.2, 1), A.get('blank'), STEEL), null, { crease: 1, gloss: 0.5 });
+    b.add(rod(headAt(0, 0.98, 0.3), headAt(0, 0.75, -0.75), 0.02, A.get('blank'), STEEL, { seg: 8, step: 0.03 }), null, { crease: 0.9 });
+  });
+}
+/** Das Auge: Linse in der Mitte des Visiers und ein schmaler Leuchtstrich / the eye: a lens in the middle of the visor and a narrow light stroke */
+function eye(H: Human, A: AtlasLayout): void {
+  const { b, sk } = H;
+  sk.part('head', () => {
+    b.add(sheet((u, v) => { const a = (u - 0.5) * 1.1, y = 0.1 + (v - 0.5) * 0.06; return headAt(Math.sin(a) * 1.04, y, Math.cos(a) * 0.88 + 0.075); },
+      { nu: 16, nv: 2, region: A.get('blank'), color: GLOW }), null, { crease: 0, gloss: 1 });
+    const c = headAt(0, 0.1, 0.97);
+    b.add(sheet((u, v) => { const a = u * 2 * Math.PI, r = 0.034 * v; return V(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, c.z + 0.012 * (1 - v * v)); },
+      { nu: 20, nv: 3, region: A.get('blank'), closedU: true, color: CYAN }), null, { crease: 0, gloss: 1 });
+  });
+}
+
+export type NexusPart = 'body' | 'head' | 'eye';
+let RIG: Rig | null = null;
+export function nexusRig(): Rig { return (RIG ??= humanRig(P)); }
+export function buildNexus(part: NexusPart): THREE.BufferGeometry {
+  const A = layout(), rig = nexusRig();
+  const b = new UvBuilder(A.get('blank')), sk = new Skinner(b, rig);
+  const H: Human = { b, sk, rig, P };
+  if (part === 'body') body(H, A);
+  else if (part === 'head') head(H, A);
+  else eye(H, A);
+  return finish(b, sk, NEXUS_ATLAS, part === 'body' ? 'root' : 'head', { faction: 'nexus', part, floor: FLOOR, glow: [[GLOW.r, GLOW.g, GLOW.b], [CYAN.r, CYAN.g, CYAN.b]] });
+}

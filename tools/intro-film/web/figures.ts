@@ -13,6 +13,9 @@ import { buildVelkar, FACES as VELKAR_FACES, velkarFaceAtlas } from './figureVel
 import { alveniaFaceAtlas, buildAlvenia, FACES as ALVENIA_FACES } from './figureAlvenia';
 import { buildCoin, buildMeridon, FACES as MERIDON_FACES, meridonFaceAtlas } from './figureMeridon';
 import { CIVIL_FIGURES } from './figureCivil';
+import { buildNexus } from './figureNexus';
+import { buildZyrr, FACES as ZYRR_FACES, zyrrFaceAtlas } from './figureZyrr';
+import { buildCultist, buildVesper, FACES as VESPER_FACES, vesperFaceAtlas } from './figureVesper';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -55,3 +58,17 @@ for (const face of Object.keys(MERIDON_FACES)) if (face !== 'neutral') FIGURES[`
 
 // Stufe A3: Zivilisten und Soldaten der alten Welt (figureCivil.ts) / stage A3: civilians and soldiers of the old world
 for (const [name, make] of Object.entries(CIVIL_FIGURES)) FIGURES[name] = make;
+
+// Stufe D1: Akt IV (Sternfall): Prophet Malachar, kniende Glaeubige / stage D1: act IV (Starfall): Prophet Malachar, kneeling faithful
+FIGURES.fig_vesper_body = () => buildVesper('body');
+FIGURES.fig_vesper_head = () => buildVesper('head');
+FIGURES.fig_vesper_robe = () => buildVesper('robe');
+for (const face of Object.keys(VESPER_FACES)) if (face !== 'neutral') FIGURES[`figatlas_vesper_head_${face}`] = () => vesperFaceAtlas(face);
+FIGURES.fig_cult_kneel = () => buildCultist();
+FIGURES.fig_cult_kneel_c = () => withLod(CROWD, () => buildCultist());
+FIGURES.fig_zyrr_body = () => buildZyrr('body');
+FIGURES.fig_zyrr_head = () => buildZyrr('head');
+for (const face of Object.keys(ZYRR_FACES)) if (face !== 'neutral') FIGURES[`figatlas_zyrr_head_${face}`] = () => zyrrFaceAtlas(face);
+FIGURES.fig_nexus_body = () => buildNexus('body');
+FIGURES.fig_nexus_head = () => buildNexus('head');
+FIGURES.fig_nexus_eye = () => buildNexus('eye');

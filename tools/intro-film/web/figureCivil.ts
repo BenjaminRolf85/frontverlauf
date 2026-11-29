@@ -85,7 +85,9 @@ export function civilRig(build: Build): Rig {
 
 // ---------- Tabellen / tables ----------
 
-type Mood = 'neutral' | 'wide' | 'widehalf' | 'blink' | 'up';
+// star / flare (Stufe D1, Hirte): Blick nach oben mit dem Spiegelbild eines fallenden Lichts in der Iris, klein / gross
+// star / flare (stage D1, shepherd): looking up with the reflection of a falling light in the iris, small / large
+type Mood = 'neutral' | 'wide' | 'widehalf' | 'blink' | 'up' | 'star' | 'flare';
 interface FaceSpec {
   shape: Partial<FaceShape>;
   skin: THREE.Color;
@@ -128,6 +130,8 @@ interface Person {
   /** Farben: Oberteil, Hose / Rock, Hut, Zweitfarbe (Weste, Schuerze, Tuch) / colours: top, trousers / skirt, hat, second colour (waistcoat, apron, shawl) */
   top: THREE.Color; bottom: THREE.Color; hatCol: THREE.Color; second: THREE.Color;
   bulk?: number; belly?: number; specs?: boolean;
+  /** nur als Kopf fuer Nahaufnahmen (nicht im gemeinsamen Atlas, keine ganze Figur) / only as a head for close-ups (not in the shared atlas, no full figure) */
+  closeup?: boolean;
   props?: ('crate' | 'glassR' | 'glassL' | 'stick' | 'rifle' | 'quill')[];
 }
 
@@ -176,6 +180,14 @@ const FACE_CHILD: FaceSpec = {
 };
 const FACE_SOLDIER: FaceSpec = { ...FACE_YOUNG, shape: { ...FACE_YOUNG.shape, hollow: 0.05, cheek: 0.04 }, gaunt: 0.6, stubble: 0.9, rim: 1, age: 0.3 };
 
+/** Stufe D1: der Hirte in der Wueste (nur Kopf fuer die Nahaufnahme D01) / stage D1: the shepherd in the desert (head only for the close-up D01) */
+const FACE_SHEPHERD: FaceSpec = {
+  ...FACE_OLD, shape: { ...FACE_OLD.shape, cheek: 0.06, hollow: 0.06, brow: 0.1, socket: 0.08 },
+  skin: shade(mix(SKIN, mat.wood, 0.42), 0.96), iris: shade(mat.wood, 0.62),
+  eye: { ...FACE_OLD.eye, w: 0.17, h: 0.084, upper: 0.26, crease: 0.05, bag: 0.9, irisR: 0.074 },
+  brow: { thick: 0.12, colour: HAIR_GREY, arch: 0.02, wild: 0.8, strands: 4, slope: -0.01 },
+  age: 0.85, gaunt: 0.7, stubble: 1, glint: C.flash100,
+};
 const HAIR_SHORT: HairSpec = { colour: HAIR_DARK, front: 99, side: 74, nape: 78, lift: 0.14, jag: [9, 4], soft: true };
 const PEOPLE: Record<string, Person> = {
   worker: { build: 'man', dress: 'shirt', face: FACE_YOUNG, hair: HAIR_SHORT, hat: 'cap', top: LINEN, bottom: mix(C.timber600, C.ink700, 0.35), hatCol: mix(C.smoke700, C.timber600, 0.3), second: mix(C.smoke700, C.sky800, 0.25), bulk: 1.06 },
@@ -193,6 +205,7 @@ const PEOPLE: Record<string, Person> = {
   citizen: { build: 'man', dress: 'coat', face: FACE_GENT, hair: { ...HAIR_SHORT, colour: HAIR_GREY }, hat: 'bowler', top: WOOL, bottom: shade(WOOL, 0.9), hatCol: shade(WOOL, 0.7), second: mix(C.sky800, C.smoke400, 0.4), bulk: 1.0, belly: 0.4 },
   matron: { build: 'woman', dress: 'frock', face: FACE_WOMAN, hair: { colour: HAIR_GREY, front: 102, side: 84, nape: 74, lift: 0.28, bun: true, updo: true, soft: true, part: 12 }, hat: 'none', top: mix(C.smoke700, C.flowerViolet, 0.2), bottom: mix(C.ink700, C.smoke700, 0.4), hatCol: WOOL, second: mix(C.smoke400, C.paper200, 0.4), bulk: 0.92 },
   // Requisiten als ganze Figuren fuer die Menge / props as whole figures for the crowd
+  shepherd: { build: 'man', dress: 'coat', face: FACE_SHEPHERD, hair: { colour: HAIR_GREY, front: 70, side: 76, nape: 80, lift: 0.06, from: 0.6, jag: [11, 5], beard: true }, hat: 'scarf', top: mix(C.sand300, C.timber600, 0.4), bottom: mix(C.timber600, C.ink700, 0.4), hatCol: mix(mat.paper, C.sand300, 0.5), second: mix(C.rust600, C.sand300, 0.4), closeup: true },
   docker: { build: 'man', dress: 'shirt', face: { ...FACE_YOUNG, stubble: 1, age: 0.4 }, hair: HAIR_SHORT, hat: 'cap', top: mix(C.sky800, C.smoke400, 0.6), bottom: mix(C.olive700, C.ink700, 0.3), hatCol: mix(C.timber600, C.ink700, 0.4), second: mix(C.timber600, C.smoke700, 0.2), bulk: 1.1, props: ['crate'] },
 };
 export const CIVIL_PEOPLE = Object.keys(PEOPLE);
@@ -204,7 +217,7 @@ const HEAD_C: [number, number, number] = [0, 0.665, 0.03], HEAD_R: [number, numb
 function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
   const M = faceMap(p.w, p.h), P = M.P, lw = lineScale(M.u(1) / HEAD_R[0]);
   const sh = F.shape, ey = sh.eyeY ?? 0.1, ex = sh.eyeX ?? 0.36, ny = sh.noseY ?? -0.25, my = sh.mouthY ?? -0.55;
-  const wide = mood === 'wide' ? 1 : mood === 'widehalf' ? 0.5 : 0, blink = mood === 'blink', up = mood === 'up';
+  const wide = mood === 'wide' ? 1 : mood === 'widehalf' || mood === 'flare' ? 0.5 : 0, blink = mood === 'blink', up = mood === 'up' || mood === 'star' || mood === 'flare';
   // Hutrand, Wange der Schattenseite, Kinn / hat rim, the cheek of the shadow side, chin
   if (F.rim) p.shade(spline([P(-0.95, 0.34), P(-0.5, 0.41), P(0, 0.43), P(0.5, 0.41), P(0.95, 0.34)], 6).concat([P(0.95, 0.95), P(-0.95, 0.95)]), 0.7, 0.95);
   shadow(p, M, [[0.52, 0.0], [0.6, -0.3], [0.46, -0.66], [0.3, -0.9], [0.62, -0.84], [0.88, -0.4], [0.88, 0.1]], 0.82, 0.9, false);
@@ -222,6 +235,7 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
       x: ex, y: ey, w: F.eye.w, h: F.eye.h * (1 + 0.12 * wide), tilt: F.eye.tilt, upper: blink ? 0.9 : (F.eye.upper ?? 0.2) - 0.42 * wide - (up ? 0.1 : 0), lower: blink ? 0.75 : (F.eye.lower ?? 0.1) - 0.2 * wide,
       iris: F.iris, irisR: (F.eye.irisR ?? F.eye.h * 0.9) * (1 - 0.2 * wide), look: up ? [0, 0.62] : [0, 0.03], crease: F.eye.crease, lid: F.eye.lid, lashes: F.eye.lashes, wing: F.eye.wing, bag: F.eye.bag, shadow: F.eye.shadow,
     }, lw);
+    if ((mood === 'star' || mood === 'flare') && F.glint) reflection(p, M, s, ex, ey, F, mood === 'flare', 1 + 0.12 * wide);
     if (wide >= 1 && F.glint) {
       // Glanzpunkt in der Farbe des einzigen Lichts, das bleibt / the highlight in the colour of the only light that stays
       const ew = F.eye.w, eh = F.eye.h * 1.12, tl = F.eye.tilt ?? 0, r = M.u((F.eye.irisR ?? F.eye.h * 0.9) * 0.8);
@@ -258,6 +272,27 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
       p.line(wing, lw(1.5), { closed: true, wobble: 0.3 });
       for (let i = 0; i < 4; i++) p.line([P(s * m.w * (0.15 + i * 0.2), y0 + 0.005), P(s * m.w * (0.26 + i * 0.2), y0 - 0.055 - dr * (i / 3))], lw(1), { taper: 0.4 });
     }
+  }
+}
+
+/**
+ * Spiegelbild eines fallenden Lichts in der Iris (Stufe D1): ein schraeger Schweif mit hellem Kopf, gross mit Hof und
+ * zweitem Glanz. Ort wie in leaderPaint.drawEye (Blick nach oben).
+ * Reflection of a falling light in the iris (stage D1): a slanted trail with a bright head, large with a halo and a
+ * second gleam. Placed as in leaderPaint.drawEye (looking up).
+ */
+function reflection(p: Pen, M: ReturnType<typeof faceMap>, s: 1 | -1, ex: number, ey: number, F: FaceSpec, big: boolean, hk: number): void {
+  const w = F.eye.w, h = F.eye.h * hk, tl = F.eye.tilt ?? 0, ct = Math.cos(tl), sn = Math.sin(tl);
+  const Lp = (a: number, b: number) => M.P(s * (ex + a * w * ct - b * h * sn), ey + a * w * sn + b * h * ct);
+  const r = M.u((F.eye.irisR ?? F.eye.h * 0.9) * (big ? 0.9 : 1)), [ix, iy] = Lp(0, 0.33);
+  const g = F.glint!, k = big ? 1.0 : 0.55;
+  // Schweif von oben links nach unten rechts (das Licht faellt) / trail from the upper left to the lower right (the light falls)
+  const a: [number, number] = [ix - r * 0.62 * k, iy - r * 0.55 * k], b: [number, number] = [ix + r * 0.18, iy + r * 0.12];
+  p.mark([a, b], r * (big ? 0.2 : 0.12), g, 0.9, { taper: 0.85 });
+  p.spot(b[0], b[1], r * (big ? 0.26 : 0.15), mix(g, mat.white, 0.5));
+  if (big) {
+    p.spot(b[0], b[1], r * 0.52, g, 0.35);
+    p.spot(ix - r * 0.42, iy + r * 0.4, r * 0.12, mat.white, 0.9);
   }
 }
 
@@ -505,7 +540,7 @@ function paintLens(p: Pen, lit: number): void {
 /** Zellen des Atlas: Gesichter je Person, gemeinsame Kleidung / the atlas' cells: faces per person, shared clothes */
 function cells(): Cell[] {
   const faces = new Map<string, FaceSpec>();
-  for (const [name, P] of Object.entries(PEOPLE)) if (!faces.has(faceCell(name))) faces.set(faceCell(name), P.face);
+  for (const [name, P] of Object.entries(PEOPLE)) if (!P.closeup && !faces.has(faceCell(name))) faces.set(faceCell(name), P.face);
   return [
     ...[...faces].map(([name, F]): Cell => ({ name, w: 136, h: 136, design: [512, 512], paint: (p) => paintFace(p, F, 'neutral') })),
     { name: 'ear', w: 24, h: 36, paint: paintEar },
@@ -967,7 +1002,7 @@ const CROWD = 0.5;
 
 /** Modelle fuer export-models.ts (ueber figures.ts) / models for export-models.ts (through figures.ts) */
 export const CIVIL_FIGURES: Record<string, () => THREE.BufferGeometry> = {};
-for (const name of Object.keys(PEOPLE)) {
+for (const name of Object.keys(PEOPLE).filter((n) => !PEOPLE[n].closeup)) {
   CIVIL_FIGURES[`fig_civil_${name}`] = () => buildCivil(name);
   CIVIL_FIGURES[`fig_civil_${name}_c`] = () => withLod(CROWD, () => buildCivil(name));
 }
@@ -983,8 +1018,8 @@ CIVIL_FIGURES.fig_civil_scribe = () => buildCivil('clerk', 'arm', 'neutral', ['q
 for (const l of ['lensA', 'lensB', 'lensC'] as CivilPart[]) CIVIL_FIGURES[`fig_civil_banker_${l}`] = () => buildCivil('banker', l);
 CIVIL_FIGURES.fig_civil_flag = () => buildFlag();
 // Nahaufnahmen: Koerper und Kopf getrennt, weitere Mienen / close-ups: body and head separate, further expressions
-for (const [name, moods] of [['banker', ['wide', 'widehalf', 'blink']], ['boy', ['blink', 'up']]] as [string, Mood[]][]) {
-  CIVIL_FIGURES[`fig_civil_${name}_body`] = () => buildCivil(name, 'body');
+for (const [name, moods] of [['banker', ['wide', 'widehalf', 'blink']], ['boy', ['blink', 'up']], ['shepherd', ['up', 'star', 'flare', 'blink']]] as [string, Mood[]][]) {
+  if (!PEOPLE[name].closeup) CIVIL_FIGURES[`fig_civil_${name}_body`] = () => buildCivil(name, 'body');
   CIVIL_FIGURES[`fig_civil_${name}_head`] = () => buildCivil(name, 'head');
   for (const m of moods) CIVIL_FIGURES[`figatlas_civil_${name}_${m}`] = () => civilFaceAtlas(name, m);
 }
