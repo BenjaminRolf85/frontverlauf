@@ -203,7 +203,7 @@ POINT = {
 # writing: the right forearm rests on the table, the quill in three fingers
 WRITE = {
     'spine': [30, 0, 0], 'chest': [18, 0, 0],
-    'clavR': [0, 10], 'armR': [22, 14, -38], 'elbowR': [104], 'handR': [-18, 0, -52], 'propR': [34, 0, 62],
+    'clavR': [0, 10], 'armR': [22, 14, -38], 'elbowR': [104], 'handR': [-18, 0, -52], 'propR': [50, 0, 90],
     'fingersR': {'thumb1': [-30, 62, 16], 'thumb2': [22], 'thumb3': [26], 'index1': [44, 4], 'index2': [50], 'index3': [26], 'middle1': [56, 0], 'middle2': [62], 'middle3': [34],
                  'ring1': [70, -2], 'ring2': [84], 'ring3': [50], 'pinky1': [76, -6], 'pinky2': [88], 'pinky3': [52]},
     # die linke Hand bleibt unter dem Tisch (ausserhalb des Bilds) / the left hand stays below the table (out of frame)
