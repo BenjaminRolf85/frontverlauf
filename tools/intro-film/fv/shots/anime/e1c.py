@@ -49,6 +49,17 @@ def build():
     K.sky(s, cam0)
     K.land(s, (K.M[0], K.M[1]))
     K.finish_light(s, sdir)
+    # zweites Randlicht aus der tiefen Abendsonne rechts (Stufe H3): ein heller Saum an Wange, Ohr und Bartkante gibt dem
+    # Gesicht Form, ohne das Schattenband (und die rosa Flecken) zurueckzuholen
+    # a second rim light from the low evening sun on the right (stage H3): a light fringe on cheek, ear and moustache
+    # edge models the face without bringing back the shadow band (and the pink patches)
+    if os.environ.get('FV_E1C_RIM2', '1') == '1':
+        import bpy
+        _rot, sun_dir = A.sun_rot(K.SUN_AZ, K.SUN_EL)
+        for m in bpy.data.materials:
+            if m.name.startswith('inked_') and m.get('fv_rim'):
+                del m['fv_rim']
+        A.rim_units(s, sun_dir, A.cmix('flash100', 'sunDusk', 0.3), width=float(os.environ.get('FV_E1C_RIMW', '0.42')))
 
     @s.on
     def update(t):

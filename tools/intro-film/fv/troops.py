@@ -112,7 +112,7 @@ class Ranks:
     switches their phases. cam = camera position (picks the distance class per soldier), ground(x, y) = ground height.
     """
 
-    def __init__(self, shot, cam, ground=None, seed=3, classes=CLASSES, atlas=None, atlas_size=2048, banner=None, banner_h=3.4, tint=None):
+    def __init__(self, shot, cam, ground=None, seed=3, classes=CLASSES, atlas=None, atlas_size=2048, banner=None, banner_h=3.4, tint=None, faces=0):
         self.shot, self.cam, self.classes = shot, Vector(cam), classes
         self.ground = ground or (lambda x, y: 0.0)
         self.R = random.Random(seed)
@@ -133,6 +133,16 @@ class Ranks:
         self.mat = L.inked_mat(shot, atlas, tint) if (tint and atlas) else None
         if atlas:
             AR.shrink_atlas(atlas, atlas_size)
+        # Gesichtsvarianten (Stufe H3): faces = Anzahl der Atlanten '<atlas>-f1' .. '-fN' (nur die Gesichtszelle ist
+        # anders); jeder nahe Soldat bekommt nach einem eigenen Zufallsstrom eines davon oder das Grundgesicht
+        # face variants (stage H3): faces = number of atlases '<atlas>-f1' .. '-fN' (only the face cell differs); every
+        # near soldier gets one of them or the base face from a random stream of its own
+        self.face_mats = []
+        self.RF = random.Random(seed * 7 + 1)
+        if faces and atlas:
+            for v in range(1, faces + 1):
+                AR.shrink_atlas('%s-f%d' % (atlas, v), atlas_size)
+                self.face_mats.append(L.inked_mat(shot, '%s-f%d' % (atlas, v), tint))
 
     # --- Backen / baking ---
     def _bake(self, kit, key, poses, need):
@@ -249,10 +259,15 @@ class Ranks:
             if c >= self.no_shadow:
                 for fill, _line in bk.parts:
                     fill.visible_shadow = False
-            if self.mat is not None:
+            mat = self.mat
+            if self.face_mats and c <= 1:
+                v = self.RF.randrange(len(self.face_mats) + 1)
+                if v:
+                    mat = self.face_mats[v - 1]
+            if mat is not None:
                 for fill, _line in bk.parts:
                     fill.material_slots[0].link = 'OBJECT'
-                    fill.material_slots[0].material = self.mat
+                    fill.material_slots[0].material = mat
             self.per_class[c] += 1
             self.count += 1
             if special == 'banner':

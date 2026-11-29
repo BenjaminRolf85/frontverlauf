@@ -15,7 +15,8 @@ import { Sculpt } from '../../../src/render/models/sculpt';
 import { atlasDef, defineAtlas, hasAtlas, spline, type Cell, type Pen, type Pt } from '../../../src/render/models/inked/atlas';
 import { paintEmblem } from '../../../src/render/models/inked/emblem';
 import { earGeometry, faceMap, headGeometry, revolve, scalpMap, sheet } from '../../../src/render/models/inked/leaderKit';
-import { drawBrow, drawEye, drawMouth, drawNose, fold, GOLD, GOLD_DARK, lineScale, shadow } from '../../../src/render/models/inked/leaderPaint';
+import { fold, GOLD, GOLD_DARK, lineScale, shadow } from '../../../src/render/models/inked/leaderPaint';
+import { paintFeatures } from './figureFaces';
 import { UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uvkit';
 import { bump, curve, ell, limb, lod, Rig, Skinner, smooth, type SkinFn } from './figureKit';
 import { arms, belt, boots, floorY, hands, HERO, humanRig, legs, trunk, type Human, type HumanProp, type TrunkRow } from './figureHuman';
@@ -31,18 +32,19 @@ const gauss = (x: number, w: number) => Math.exp(-((x / w) ** 2));
 // ---------- Zeichnung / drawing ----------
 
 const HEAD_C: [number, number, number] = [0, 0.665, 0.03], HEAD_R: [number, number, number] = [0.162, 0.186, 0.165];
-function paintFace(p: Pen): void {
+function paintFace(p: Pen, v = 0): void {
   const M = faceMap(p.w, p.h), P = M.P, lw = lineScale(M.u(1) / HEAD_R[0]);
   // Schatten des Helmrands, Wangen, Kiefer / shade of the helmet rim, cheeks, jaw
   p.shade(spline([P(-0.95, 0.36), P(-0.5, 0.43), P(0, 0.45), P(0.5, 0.43), P(0.95, 0.36)], 6).concat([P(0.95, 0.95), P(-0.95, 0.95)]), 0.72, 0.95);
   shadow(p, M, [[0.52, 0.0], [0.6, -0.3], [0.46, -0.66], [0.3, -0.9], [0.62, -0.84], [0.88, -0.4], [0.88, 0.1]], 0.82, 0.9, false);
   p.gradient(0, P(0, -0.84)[1], p.w, p.h - P(0, -0.84)[1], P(0, -0.84), P(0, -1), 1, 0.68);
-  for (const s of [-1, 1] as const) {
-    drawEye(p, M, s, { x: 0.36, y: 0.1, w: 0.15, h: 0.085, tilt: 0.02, upper: 0.22, lower: 0.1, iris: shade(mat.wood, 0.8), irisR: 0.072, look: [0, 0.03], crease: 0.04, lid: 4 }, lw);
-    drawBrow(p, M, s, { x0: 0.1, y0: 0.235, x1: 0.66, y1: 0.285, arch: 0.025, thick: 0.075, colour: shade(mat.wood, 0.55), strands: 3, wild: 0.2, seed: 5 + s }, lw);
-  }
-  drawNose(p, M, { y: -0.2, w: 1.0, top: 0.15, shade: 0.84 }, lw);
-  drawMouth(p, M, { y: -0.57, w: 0.17, smile: -0.01, lipU: 0.016, lipL: 0.04, tint: [1, 0.82, 0.78], open: 0, line: 2.2 }, lw);
+  // v > 0: Gesichtsvariante (Stufe H3, figureFaces.ts) / v > 0: face variant (stage H3)
+  paintFeatures(p, M, lw, v, {
+    eye: { x: 0.36, y: 0.1, w: 0.15, h: 0.085, tilt: 0.02, upper: 0.22, lower: 0.1, iris: shade(mat.wood, 0.8), irisR: 0.072, look: [0, 0.03], crease: 0.04, lid: 4 },
+    brow: { x0: 0.1, y0: 0.235, x1: 0.66, y1: 0.285, arch: 0.025, thick: 0.075, colour: shade(mat.wood, 0.55), strands: 3, wild: 0.2 },
+    nose: { y: -0.2, w: 1.0, top: 0.15, shade: 0.84 },
+    mouth: { y: -0.57, w: 0.17, smile: -0.01, lipU: 0.016, lipL: 0.04, tint: [1, 0.82, 0.78], open: 0, line: 2.2 },
+  });
 }
 function paintScalp(p: Pen): void {
   const B = scalpMap(p.w, p.h);
@@ -245,9 +247,9 @@ function paintBanner(p: Pen): void {
 }
 
 const S_TOP = 0.365, S_HEM = -0.6;
-function cells(): Cell[] {
+function cells(v = 0): Cell[] {
   return [
-    { name: 'sFace', w: 168, h: 168, design: [512, 512], paint: paintFace },
+    { name: 'sFace', w: 168, h: 168, design: [512, 512], paint: (p) => paintFace(p, v) },
     { name: 'sScalp', w: 64, h: 64, paint: paintScalp },
     { name: 'sEar', w: 24, h: 36, paint: () => {} },
     { name: 'sHelmet', w: 160, h: 64, paint: paintHelmet },
@@ -271,6 +273,13 @@ function cells(): Cell[] {
 function layout(): AtlasLayout {
   if (!hasAtlas(ARMY_ATLAS)) defineAtlas(ARMY_ATLAS, cells(), { hero: true });
   return atlasDef(ARMY_ATLAS).layout;
+}
+/** Atlas einer Gesichtsvariante des Heers: dieselbe Anordnung, nur die Gesichtszelle anders (Stufe H3) / atlas of a face variant of the army: the same layout, only the face cell differs (stage H3) */
+export const armyFaceAtlas = (v: number): string => `${ARMY_ATLAS}-f${v}`;
+export function armyFaceLayout(v: number): AtlasLayout {
+  const id = armyFaceAtlas(v);
+  if (!hasAtlas(id)) defineAtlas(id, cells(v), { hero: true });
+  return atlasDef(id).layout;
 }
 
 // ---------- Soldat / soldier ----------

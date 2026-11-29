@@ -30,13 +30,19 @@ from ... import troops as T
 DUR = 4.0
 LENS = 58.0
 # Kurs des Flaggschiffs (Azimut, 0 = +y): es laeuft aus, das Heck zur Stadt / the flagship's course: it sails out, its stern towards the city
-COURSE = float(os.environ.get('FV_E5_COURSE', '180'))
+COURSE = float(os.environ.get('FV_E5_COURSE', '189'))
 WING = 1                                   # Backbordnock / port wing
 # Kamera im Schiffsrahmen (Bug +x, Backbord +y): vor der Nock, aussenbords, knapp ueber Augenhoehe der Fuesse
 # camera in the ship's frame (bow +x, port +y): forward of the wing, outboard, just above the soles
-CAM_S = (28.2, 17.2, MN.WING_Z + 0.4)
+# Stufe H3: einen Meter ueber der Plattform und sieben Grad nach innen gedreht, damit Schornstein, Luefter, Grossmast und
+# die Mannschaft an der Reling ins Bild kommen; der Kurs dreht mit, damit die Bank hinter ihr bleibt
+# stage H3: one metre above the platform and turned seven degrees inboard so that funnel, ventilators, mainmast and the
+# crew at the rail come into the picture; the course turns with it so the bank stays behind her
+_CAM = [float(v) for v in os.environ.get('FV_E5_CAM', '29.0,18.2,1.0').split(',')]
+CAM_S = (_CAM[0], _CAM[1], MN.WING_Z + _CAM[2])
 # Blickrichtung: so viele Grad von achteraus nach innen (die Bordwand fluchtet zur Bildmitte) / view: this many degrees inboard of dead astern
-VIEW_IN = float(os.environ.get('FV_E5_VIEW', '0.0'))
+VIEW_IN = float(os.environ.get('FV_E5_VIEW', '7.0'))
+AIM_Z = float(os.environ.get('FV_E5_AIMZ', '1.2'))
 CAM_W = (2.0, -556.0)                      # wo die Kamera in der Welt steht / where the camera stands in the world
 STAND_S = (20.7, MN.WING_END - 1.25, MN.WING_Z)
 SUN = (-128.0, 24.0)
@@ -77,7 +83,7 @@ def fleet():
     # die Flotte rechts der Bordwand ueber dem offenen Becken (Azimut 5 bis 18 Grad von der Kamera) / the fleet right of the ship's side over the open basin
     out = 200.0
     return [
-        ('flagship', 'flagship', tuple(ship), COURSE, 0.0, {'bob': 0.0, 'wake': True, 'flag': 0, 'wind': tuple((R @ Vector((-24.0, 4.0, 0.0)))[:2])}),
+        ('flagship', 'flagship', tuple(ship), COURSE, 0.0, {'bob': 0.0, 'wake': False, 'flag': 0, 'wind': tuple((R @ Vector((-90.0, 6.0, 0.0)))[:2]), 'rise': 12.0, 'smoke_k': 0.55}),
         ('destroyer', 'dd1', (55.0, -180.0, 0.0), 252.0, 6.0),
         ('destroyer', 'dd2', (84.0, -404.0, 0.0), out, 6.0),
         ('privateer', 'pv1', (54.0, -311.0, 0.0), out + 6.0, 3.2),
@@ -131,12 +137,12 @@ def build():
     side = R @ Vector((-0.55, 0.62, 0.0))
     cam1 = cam0 + side * 0.45
     v = math.radians(VIEW_IN)
-    aim0 = to_world((CAM_S[0] - 9.0 * math.cos(v), CAM_S[1] - 9.0 * math.sin(v), st.z + 1.12))
+    aim0 = to_world((CAM_S[0] - 9.0 * math.cos(v), CAM_S[1] - 9.0 * math.sin(v), st.z + AIM_Z))
     s.look(cam0, aim0)
     sdir = MN.lights(s, *SUN)
     place = MN.MeridonNow(s, cam0, fleet=fleet(), wing=WING)
-    # die Matrosen an der Reling liegen aus dieser tiefen Kamera hinter der Plattform: nur auf Wunsch / the sailors at the rail lie behind the platform from this low camera: only on request
-    army = crew(s, cam0, place) if os.environ.get('FV_E5_CREW', '0') == '1' else None
+    # die Matrosen an der Reling: aus der hoeheren Kamera (Stufe H3) neben ihr in der Tiefe sichtbar / the sailors at the rail: from the higher camera (stage H3) visible in depth beside her
+    army = crew(s, cam0, place) if os.environ.get('FV_E5_CREW', '1') == '1' else None
     fig = admiral(s)
     fig.track([(0.0, PL.NEREZZA_SPY), (0.8, PL.NEREZZA_SPY), (2.0, PL.NEREZZA_DECK, L.ease_io), (DUR, PL.NEREZZA_DECK)])
     fig.layer(P.breathe(1.0, phase=0.1))

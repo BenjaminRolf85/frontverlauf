@@ -60,6 +60,7 @@ WING_X = (HALF + 2.0, HALF + 26.0)  # Lazarettfluegel (x innen, x aussen) / hosp
 BELL = ((-HALF - 8.0, 236.0), (HALF + 8.0, 236.0))   # Glockentuerme / bell towers
 STAIR_W = 17.0                      # halbe Breite der Pilgertreppe / half width of the pilgrims' stair
 RISE, RUN = 0.16, 1.0               # Stufen der Pilgertreppe / steps of the pilgrims' stair
+RUNNER_W = 2.6                      # halbe Breite des Laeufers auf der Treppe (wie auf dem Platz) / half width of the runner on the stair (as on the square)
 # Laeufe der Pilgertreppe: (y oben, y unten, z oben, z unten), dazwischen Absaetze / flights of the pilgrims' stair with landings between
 FLIGHTS = []
 TOP_Y = -6.0                        # Kopf der Pilgertreppe (Suedrand des Platzes) / head of the pilgrims' stair (the square's south edge)
@@ -452,6 +453,16 @@ def pinnacle(mb, cx, cy, z, w, h):
     """Fiale: schlanker Pfeiler mit Helm / pinnacle: a slender pier with a spirelet"""
     mb.cbox(cx, cy, z, w, w, h * 0.5, STONE[1], cap=False)
     mb.revolve(cx, cy, [(w * 0.75, z + h * 0.5), (w * 0.75, z + h * 0.54), (w * 0.55, z + h * 0.54), (0.0, z + h)], GOLD, n=4, smooth=False, a0=45.0, a1=405.0)
+
+
+def star_faces_flat(mb, x, y, z, r, col, thin=0.3):
+    """Liegender vierzackiger Stern (Laeufer der Treppe) / a lying four-pointed star (the stair's runner)"""
+    pts = []
+    for k in range(8):
+        a = math.pi / 2 + k * math.pi / 4
+        rr = r if k % 2 == 0 else r * thin
+        pts.append((x + math.cos(a) * rr * 0.8, y + math.sin(a) * rr * 0.5, z))
+    mb.face(pts, col)
 
 
 def tower(mb, cx, cy, w, h, belfry=10.0, helm=24.0, lit=1.0, seed=1):
@@ -916,7 +927,7 @@ class Alvenia:
             self._vehicles()
         self.ranks = None
         if army:
-            self.ranks = T.Ranks(shot, self.cam, ground=troop_z, seed=11, atlas='fig-alvenia-army', banner='fig_alvenia_banner', banner_h=3.6, classes=classes or CLASSES)
+            self.ranks = T.Ranks(shot, self.cam, ground=troop_z, seed=11, atlas='fig-alvenia-army', banner='fig_alvenia_banner', banner_h=3.6, classes=classes or CLASSES, faces=3)
             for blk in (plan if plan is not None else PLAN):
                 self._block(blk)
             n = self.ranks.merge() if os.environ.get('FV_MERGE', '1') == '1' else 0
@@ -1034,6 +1045,66 @@ class Alvenia:
         self.live += self.bells
 
     # --- Pilgertreppe und Suedhang / pilgrims' stair and south slope ---
+    def _step_detail(self, mb, R, y1, zn, i):
+        """
+        Gezeichnete Stufe (Stufe H3): dunkle Kante unter der Nase, Schattenband auf der Setzstufe, abgetretene Laufbahn
+        in der Mitte der Trittflaeche, Flecken; der blaue Laeufer mit Goldborte und Sternen ueber Tritt und Setzstufe.
+        A drawn step (stage H3): a dark line below the nose, a shadow band on the riser, a worn track in the middle of the
+        tread, blotches; the blue runner with a gold border and stars over tread and riser.
+        """
+        W_, yn = STAIR_W, y1 - RUN
+        dark = _lt(STONE_D, 0.8)
+        band = _lt(STONE_D, 1.02)
+        worn = _lt(c('alveniaPlate', 'paper300', 0.45), 0.9)
+        # Kante und Schattenband auf der Setzstufe / line and shadow band on the riser
+        mb.face([(-W_, yn - 0.006, zn - 0.035), (W_, yn - 0.006, zn - 0.035), (W_, yn - 0.006, zn), (-W_, yn - 0.006, zn)], dark)
+        mb.face([(-W_, yn - 0.004, zn - RISE * 0.62), (W_, yn - 0.004, zn - RISE * 0.62), (W_, yn - 0.004, zn - 0.035), (-W_, yn - 0.004, zn - 0.035)], band)
+        # abgetretene Laufbahn: zwei Spuren neben dem Laeufer, unregelmaessige Raender / worn track: two tracks beside the runner, irregular edges
+        for sx in (-1, 1):
+            xa = sx * (RUNNER_W + 0.3)
+            xb = sx * (RUNNER_W + 4.5 + 0.6 * math.sin(i * 1.7 + sx))
+            ya_ = yn + 0.12 + 0.05 * math.sin(i * 2.3)
+            yb_ = y1 - 0.2 - 0.06 * math.cos(i * 1.1 + sx)
+            pts = [(xa, ya_, zn + 0.004), (xb, ya_ + 0.05, zn + 0.004), (xb, yb_ - 0.04, zn + 0.004), (xa, yb_, zn + 0.004)]
+            mb.face(pts if sx > 0 else pts[::-1], worn)
+        # Flecken und Risse in den Platten / blotches and cracks in the slabs
+        if R.random() < 0.5:
+            cx = float(R.uniform(RUNNER_W + 1.0, W_ - 1.0)) * (1 if R.random() < 0.5 else -1)
+            cw = float(R.uniform(0.4, 1.4))
+            mb.face([(cx - cw, yn + 0.3, zn + 0.005), (cx + cw, yn + 0.25, zn + 0.005), (cx + cw * 0.7, y1 - 0.25, zn + 0.005), (cx - cw * 0.8, y1 - 0.3, zn + 0.005)], _lt(STONE[1], 0.95))
+        if i % 3 == 0:
+            for k in range(3):
+                x = (k - 1) * 5.2 + float(R.uniform(-0.8, 0.8))
+                if abs(x) < RUNNER_W + 0.3:
+                    continue
+                mb.face([(x - 0.012, yn - 0.008, zn - RISE + 0.02), (x + 0.012, yn - 0.008, zn - RISE + 0.02), (x + 0.012, yn - 0.008, zn - 0.04), (x - 0.012, yn - 0.008, zn - 0.04)], dark)
+        # Kerzen der Pilger an den Raendern jeder dritten Stufe / the pilgrims' candles at the edges of every third step
+        if i % 3 == 1:
+            for sx in (-1, 1):
+                for k in range(int(R.uniform(2, 5))):
+                    x = sx * float(R.uniform(W_ - 3.2, W_ - 0.5))
+                    yy = float(R.uniform(yn + 0.2, y1 - 0.2))
+                    h = float(R.uniform(0.3, 0.62))
+                    mb.cyl(x, yy, zn, 0.075, h, _lt(STONE[1], 1.02), n=6)
+                    mb.revolve(x, yy, [(0.035, zn + h + 0.01), (0.05, zn + h + 0.08), (0.0, zn + h + 0.2)], BEAM, n=6, emit=1.0)
+        # Laeufer / runner
+        royal = c('alveniaRoyal', 'alveniaBlue', 0.18)
+        royal_d = _lt(royal, 0.78)
+        rw = RUNNER_W
+        mb.face([(-rw, yn + 0.0, zn + 0.012), (rw, yn + 0.0, zn + 0.012), (rw, y1, zn + 0.012), (-rw, y1, zn + 0.012)], royal)
+        mb.face([(-rw, yn - 0.012, zn - RISE), (rw, yn - 0.012, zn - RISE), (rw, yn - 0.012, zn + 0.012), (-rw, yn - 0.012, zn + 0.012)], royal_d)
+        for sx in (-1, 1):
+            for x0_, x1_ in ((rw * 0.97, rw), (rw * 0.84, rw * 0.88)):
+                xa, xb = sorted((sx * x0_, sx * x1_))
+                mb.face([(xa, yn, zn + 0.016), (xb, yn, zn + 0.016), (xb, y1, zn + 0.016), (xa, y1, zn + 0.016)], GOLD)
+                mb.face([(xa, yn - 0.016, zn - RISE), (xb, yn - 0.016, zn - RISE), (xb, yn - 0.016, zn + 0.012), (xa, yn - 0.016, zn + 0.012)], _lt(GOLD, 0.8))
+        # goldene Stange am Fuss der Setzstufe, Stern auf jeder vierten Stufe / a golden rod at the riser's foot, a star on every fourth step
+        mb.ink = 0.3
+        mb.tube((-rw - 0.1, yn - 0.03, zn - RISE + 0.03), (rw + 0.1, yn - 0.03, zn - RISE + 0.03), 0.022, GOLD_L, n=5)
+        mb.ink = 1.0
+        if i % 4 == 2:
+            star_faces_flat(mb, 0.0, (yn + y1) / 2, zn + 0.018, 0.42, GOLD)
+
     def _stair(self, R, ink, slope):
         mb = W.MeshB()
         col = STONE[0]
@@ -1047,6 +1118,7 @@ class Alvenia:
                 mb.box(-STAIR_W, y1 - RUN, zt - RISE - 0.6, STAIR_W, y1, zt - RISE, tone, top=_lt(col, 1.05), sides='s')
                 if i % 6 == 5:
                     mb.box(-STAIR_W, y1 - RUN - 0.03, zt - RISE - 0.05, STAIR_W, y1 - RUN, zt - RISE, GOLD, sides='s', cap=False)
+                self._step_detail(mb, R, y1, zt - RISE, i)
             # Wangen: gestufte Mauern mit Pfosten und Leuchtkugeln / cheeks: stepped walls with posts and glowing orbs
             for sx in (-1, 1):
                 for k in range(6):
@@ -1058,6 +1130,35 @@ class Alvenia:
                     mb.cbox(px_, yy_, zz_ - 3.0, 1.9, 1.9, 5.2, STONE[1])
                     mb.revolve(px_, yy_, [(0.0, zz_ + 2.2), (0.55, zz_ + 2.7), (0.0, zz_ + 3.3)], BEAM, n=8, emit=0.9)
                     self.lights.card((px_, yy_ - 0.3, zz_ + 2.7), 5.0, 5.0, self.cam, BEAM, mat=1, alpha=0.45)
+        # der Laeufer laeuft ueber die Absaetze weiter (Stufe H3) / the runner continues across the landings (stage H3)
+        royal = c('alveniaRoyal', 'alveniaBlue', 0.18)
+        for fi in range(len(flights) - 1):
+            ya_, yb_ = flights[fi][1], flights[fi + 1][0]
+            zb_ = flights[fi][3]
+            # der Absatz als Steinplatte auf Hoehe der letzten Stufe (der gemalte Boden liegt im Treppenlauf 1,2 m tiefer),
+            # mit Plattenfugen / the landing as a stone slab at the height of the last step (the painted ground lies 1.2 m
+            # lower inside the stair), with slab joints
+            mb.box(-STAIR_W, yb_, zb_ - 0.6, STAIR_W, ya_, zb_, _lt(col, 0.97), top=_lt(STONE_D, 1.1), sides='s')
+            joint = _lt(STONE_D, 0.8)
+            # Goldkante an beiden Enden des Absatzes, helle Platten im Wechsel / a gold edge at both ends of the landing, light slabs alternating
+            for y0_, y1_ in ((yb_, yb_ + 0.12), (ya_ - 0.12, ya_)):
+                mb.face([(-STAIR_W, y0_, zb_ + 0.005), (STAIR_W, y0_, zb_ + 0.005), (STAIR_W, y1_, zb_ + 0.005), (-STAIR_W, y1_, zb_ + 0.005)], GOLD)
+            for ky, yy in enumerate(np.arange(yb_, ya_ - 0.1, 2.4)):
+                for kx, xx in enumerate(np.arange(-STAIR_W, STAIR_W - 0.1, 3.4)):
+                    if (kx + ky) % 2 == 0 and abs(xx + 1.7) > RUNNER_W + 1.7:
+                        mb.face([(xx, yy, zb_ + 0.003), (xx + 3.4, yy, zb_ + 0.003), (xx + 3.4, min(yy + 2.4, ya_), zb_ + 0.003), (xx, min(yy + 2.4, ya_), zb_ + 0.003)], _lt(STONE_D, 1.2))
+            for yy in np.arange(yb_ + 2.4, ya_ - 0.1, 2.4):
+                mb.face([(-STAIR_W, yy - 0.02, zb_ + 0.004), (STAIR_W, yy - 0.02, zb_ + 0.004), (STAIR_W, yy + 0.02, zb_ + 0.004), (-STAIR_W, yy + 0.02, zb_ + 0.004)], joint)
+            for xx in np.arange(-STAIR_W + 3.4, STAIR_W, 3.4):
+                mb.face([(xx - 0.02, yb_, zb_ + 0.004), (xx + 0.02, yb_, zb_ + 0.004), (xx + 0.02, ya_, zb_ + 0.004), (xx - 0.02, ya_, zb_ + 0.004)], joint)
+            zl = zb_ + 0.012
+            mb.face([(-RUNNER_W, yb_, zl), (RUNNER_W, yb_, zl), (RUNNER_W, ya_, zl), (-RUNNER_W, ya_, zl)], royal)
+            for sx in (-1, 1):
+                for x0_, x1_ in ((RUNNER_W * 0.97, RUNNER_W), (RUNNER_W * 0.84, RUNNER_W * 0.88)):
+                    xa, xb = sorted((sx * x0_, sx * x1_))
+                    mb.face([(xa, yb_, zl + 0.004), (xb, yb_, zl + 0.004), (xb, ya_, zl + 0.004), (xa, ya_, zl + 0.004)], GOLD)
+            for yy in np.arange(yb_ + 2.0, ya_ - 1.0, 4.0):
+                star_faces_flat(mb, 0.0, float(yy), zl + 0.006, 0.9, GOLD)
         if slope:
             # Absaetze: Brunnenschalen und Pilgerkapellen am Rand / landings: fountain bowls and pilgrim chapels at the edge
             for fi, (ya, yb, za, zb) in enumerate(FLIGHTS):
@@ -1115,6 +1216,11 @@ class Alvenia:
         if kind == 'kneel':
             _k, x, y, ranks, files = blk[:5]
             self.ranks.block('fig_alvenia_paladin_crowd', (x, y), 180.0, ranks, files, gap=(1.5, 1.3), banner=len(blk) > 5 and blk[5], stance=PL.TROOP_KNEEL, face=(M[0], M[1] - 30.0), jitter=0.04)
+        elif kind == 'kneelat':
+            # kniender Block mit eigener Richtung und eigenem Blickpunkt (Stufe H3: Ehrenwache im Profil, Pilger auf der Treppe)
+            # a kneeling block with its own heading and point of view (stage H3: guard of honour in profile, pilgrims on the stair)
+            _k, x, y, ranks, files, heading, fx, fy = blk[:8]
+            self.ranks.block('fig_alvenia_paladin_crowd', (x, y), heading, ranks, files, gap=(1.5, 1.3), banner=len(blk) > 8 and blk[8], stance=PL.TROOP_KNEEL, face=(fx, fy) if fx is not None else None, jitter=0.04)
         elif kind == 'stand':
             _k, x, y, ranks, files, kit = blk[:6]
             self.ranks.block('fig_alvenia_%s_crowd' % kit, (x, y), 180.0, ranks, files, gap=(1.4, 1.15), banner=True, officer='fig_alvenia_paladin_crowd' if kit == 'warden' else None)
@@ -1150,9 +1256,12 @@ def plan(view=None, rows=ROWS, cols=COLS, terraces=(174.0, 196.0, 254.0, 276.0),
                 if view is None or view(sx * bx, by + BLOCK_D / 2):
                     out.append(('kneel', sx * bx, by, ranks, files, (int(by) + int(bx)) % 2 == 0))
     if guard:
+        # Ehrenwache beiderseits des Laeufers, zum Laeufer gewandt: im Profil liest sich das Knien (Stufe H3; von vorn
+        # wirkten die naechsten Bloecke stehend) / guard of honour on both sides of the runner, facing it: kneeling reads
+        # in profile (stage H3; seen from the front the nearest blocks looked as if standing)
         for sx in (-1, 1):
             if view is None or view(sx * 6.6, 44.0):
-                out.append(('kneel', sx * 6.6, 42.0, 3, 6, False))
+                out.append(('kneelat', sx * 4.4, 45.5, 3, 6, (-90.0 * sx) % 360.0, None, None, False))
     if terraces:
         for ty in terraces:
             for i in range(4):

@@ -28,11 +28,12 @@ import { Sculpt } from '../../../src/render/models/sculpt';
 import { arc, rrect, spline, type Cell, type Pen, type Pt } from '../../../src/render/models/inked/atlas';
 import { paintEmblem } from '../../../src/render/models/inked/emblem';
 import { earGeometry, faceMap, headGeometry, revolve, scalpMap, sheet } from '../../../src/render/models/inked/leaderKit';
-import { drawBrow, drawEye, drawMouth, drawNose, fold, GOLD, GOLD_DARK, goldDisc, lineScale, shadow, starPts } from '../../../src/render/models/inked/leaderPaint';
+import { fold, GOLD, GOLD_DARK, goldDisc, lineScale, shadow, starPts } from '../../../src/render/models/inked/leaderPaint';
 import { UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uvkit';
 import { ell, limb, lod, Rig, Skinner, smooth } from './figureKit';
 import { arms, belt, boots, floorY, hands, HERO, humanRig, legs, trunk, type Human, type HumanProp, type TrunkRow } from './figureHuman';
 import { finish } from './figureKorvat';
+import { paintFeatures } from './figureFaces';
 import { heroAtlas, plate, pouch, rod } from './figureLead';
 
 export type TroopFaction = 'dravon' | 'velkar' | 'alvenia' | 'meridon';
@@ -72,7 +73,7 @@ const HEAD_C: [number, number, number] = [0, 0.665, 0.03], HEAD_R: [number, numb
 const S_TOP = 0.365, S_HEM = -0.6;
 
 /** Gesicht: einfacher junger Kopf; mask = Sturmhaube mit Augenstreifen, shades = Sonnenbrille, visor = Schatten des Visiers / face: a simple young head; mask = balaclava with an eye strip, shades = sunglasses, visor = shade of the visor */
-function paintFace(p: Pen, kind: 'plain' | 'mask' | 'shades' | 'visor'): void {
+function paintFace(p: Pen, kind: 'plain' | 'mask' | 'shades' | 'visor', v = 0): void {
   const M = faceMap(p.w, p.h), P = M.P, lw = lineScale(M.u(1) / HEAD_R[0]);
   p.shade(spline([P(-0.95, 0.36), P(-0.5, 0.43), P(0, 0.45), P(0.5, 0.43), P(0.95, 0.36)], 6).concat([P(0.95, 0.95), P(-0.95, 0.95)]), 0.72, 0.95);
   if (kind === 'mask') {
@@ -93,16 +94,14 @@ function paintFace(p: Pen, kind: 'plain' | 'mask' | 'shades' | 'visor'): void {
       p.fill([P(s * 0.2, 0.17), P(s * 0.36, 0.19), P(s * 0.34, 0.13), P(s * 0.2, 0.12)], mat.white, 0.35);
     }
     p.line([P(-0.13, 0.15), P(0.13, 0.15)], lw(1.6), { taper: 0 });
-  } else {
-    for (const s of [-1, 1] as const) {
-      drawEye(p, M, s, { x: 0.36, y: 0.1, w: 0.15, h: 0.085, tilt: 0.02, upper: 0.22, lower: 0.1, iris: shade(mat.wood, 0.8), irisR: 0.072, look: [0, 0.03], crease: 0.04, lid: 4 }, lw);
-      drawBrow(p, M, s, { x0: 0.1, y0: 0.235, x1: 0.66, y1: 0.285, arch: 0.025, thick: 0.075, colour: shade(mat.wood, 0.5), strands: 3, wild: 0.2, seed: 5 + s }, lw);
-    }
   }
-  if (kind !== 'mask') {
-    drawNose(p, M, { y: -0.2, w: 1.0, top: 0.15, shade: 0.84 }, lw);
-    drawMouth(p, M, { y: -0.57, w: 0.17, smile: -0.01, lipU: 0.016, lipL: 0.04, tint: [1, 0.82, 0.78], open: 0, line: 2.2 }, lw);
-  }
+  // Augen, Brauen, Nase, Mund; v > 0: Gesichtsvariante (Stufe H3, figureFaces.ts) / eyes, brows, nose, mouth; v > 0: face variant (stage H3)
+  paintFeatures(p, M, lw, v, {
+    eye: { x: 0.36, y: 0.1, w: 0.15, h: 0.085, tilt: 0.02, upper: 0.22, lower: 0.1, iris: shade(mat.wood, 0.8), irisR: 0.072, look: [0, 0.03], crease: 0.04, lid: 4 },
+    brow: { x0: 0.1, y0: 0.235, x1: 0.66, y1: 0.285, arch: 0.025, thick: 0.075, colour: shade(mat.wood, 0.5), strands: 3, wild: 0.2 },
+    nose: { y: -0.2, w: 1.0, top: 0.15, shade: 0.84 },
+    mouth: { y: -0.57, w: 0.17, smile: -0.01, lipU: 0.016, lipL: 0.04, tint: [1, 0.82, 0.78], open: 0, line: 2.2 },
+  }, { mask: kind === 'mask', eyes: kind !== 'shades' });
   if (kind === 'visor') p.shade([P(-0.95, 0.02), P(0.95, 0.02), P(0.95, 0.5), P(-0.95, 0.5)], 0.62, 0.9);
 }
 function paintScalp(p: Pen): void {
@@ -322,10 +321,10 @@ function paintBanner(p: Pen, f: TroopFaction): void {
   for (const x of [0.2, 0.47, 0.76]) p.shade(spline([[W * x, 0], [W * (x + 0.03), H * 0.5], [W * x, H]], 4).concat(spline([[W * (x + 0.07), H], [W * (x + 0.09), H * 0.5], [W * (x + 0.06), 0]], 4)), 0.84, 0.85);
 }
 
-function cells(f: TroopFaction): Cell[] {
+function cells(f: TroopFaction, v = 0): Cell[] {
   const face: 'plain' | 'mask' | 'shades' | 'visor' = f === 'dravon' ? 'mask' : f === 'velkar' ? 'visor' : f === 'meridon' ? 'shades' : 'plain';
   const out: Cell[] = [
-    { name: 'tFace', w: 168, h: 168, design: [512, 512], paint: (p) => paintFace(p, face) },
+    { name: 'tFace', w: 168, h: 168, design: [512, 512], paint: (p) => paintFace(p, face, v) },
     { name: 'tScalp', w: 64, h: 64, paint: paintScalp },
     { name: 'tEar', w: 24, h: 36, paint: () => {} },
     { name: 'tHat', w: 176, h: 72, paint: (p) => paintHat(p, f) },
@@ -340,11 +339,14 @@ function cells(f: TroopFaction): Cell[] {
   ];
   if (f === 'alvenia') out.push({ name: 'tCloak', w: 256, h: 240, paint: paintCloak });
   if (f === 'dravon') out.push({ name: 'tHat2', w: 176, h: 72, paint: (p) => paintHat(p, f, true) });
-  if (f === 'meridon') out.push({ name: 'tFace2', w: 168, h: 168, design: [512, 512], paint: (p) => paintFace(p, 'plain') }, { name: 'tHat2', w: 176, h: 72, paint: (p) => paintHat(p, f, true) }, { name: 'tCoat2', w: 336, h: 216, paint: (p) => paintCoat(p, f, true) }, { name: 'tSleeve2', w: 176, h: 96, paint: (p) => paintSleeve(p, f, true) });
+  if (f === 'meridon') out.push({ name: 'tFace2', w: 168, h: 168, design: [512, 512], paint: (p) => paintFace(p, 'plain', v) }, { name: 'tHat2', w: 176, h: 72, paint: (p) => paintHat(p, f, true) }, { name: 'tCoat2', w: 336, h: 216, paint: (p) => paintCoat(p, f, true) }, { name: 'tSleeve2', w: 176, h: 96, paint: (p) => paintSleeve(p, f, true) });
   return out;
 }
 export const troopAtlas = (f: TroopFaction): string => `fig-${f}-army`;
 const layout = (f: TroopFaction): AtlasLayout => heroAtlas(troopAtlas(f), () => cells(f));
+/** Atlas einer Gesichtsvariante: dieselbe Anordnung, nur die Gesichtszelle anders (Stufe H3) / atlas of a face variant: the same layout, only the face cell differs (stage H3) */
+export const troopFaceAtlas = (f: TroopFaction, v: number): string => `${troopAtlas(f)}-f${v}`;
+export const troopFaceLayout = (f: TroopFaction, v: number): AtlasLayout => heroAtlas(troopFaceAtlas(f, v), () => cells(f, v));
 
 // ---------- Aufbau / build ----------
 

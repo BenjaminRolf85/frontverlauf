@@ -11,6 +11,7 @@ bank with its dome and the League's banners, the shipyard with the gantry crane,
 balloons, gulls.
 """
 import math
+import os
 
 import bpy
 from mathutils import Vector
@@ -65,6 +66,12 @@ def build():
     bpy.context.view_layer.update()
     W.add_ink(s, buoy, 1.4, tuple(cam0))
     place.pairs += S.mirror(s, [buoy], stretch=1.35)
+    # gezeichnetes Wasser im Vordergrund: Wellenkaemme mit Tal, Ringe um die Tonne (Stufe H3; das untere Drittel war leer)
+    # drawn water in the foreground: wave crests with troughs, rings around the buoy (stage H3; the lower third was bare)
+    # Kielwellen der Landungsboote, des Flaggschiffs und der Zerstoerer gezeichnet (nach dem Wasser gezeichnet, also sichtbar)
+    # drawn wakes of the landing boats, the flagship and the destroyers (drawn after the water, so visible)
+    wk = [(sh.ob, sh.info['length'], sh.info['beam']) for sh in place.ships if sh.speed > 0.5 and not sh.ob.name.startswith('pv')]
+    drawn = MN.DrawnWater(s, cam0.lerp(cam1, 0.5), (AZ[0] + AZ[1]) / 2, near=4.0, far=90.0, n=int(os.environ.get('FV_E5A_WAVES', '520')), half=36.0, buoy=BUOY, wakes=wk)
     MN.sky(s, cam0, turn=14.0)
     MN.finish(s, sdir)
 
@@ -76,6 +83,7 @@ def build():
         p = L.ease_io(L.seg(t, -0.35, DUR + 0.45))
         cam = cam0.lerp(cam1, p)
         s.look(cam, aim(cam, L.lerp(AZ[0], AZ[1], p), L.lerp(PITCH[0], PITCH[1], p)))
+        drawn.update(t, cam)
 
     update(0.0)
     return s

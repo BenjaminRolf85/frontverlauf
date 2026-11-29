@@ -537,10 +537,30 @@ class CoinWalk:
     from finger to finger. The coin is a model of its own (fig_meridon_coin).
     """
 
-    def __init__(self, shot, fig, side='R', rate=1.6):
+    def __init__(self, shot, fig, side='R', rate=1.6, surface=False):
         self.fig, self.side, self.rate = fig, side, rate
         self.coin = F.Figure(shot, ['fig_meridon_coin'], height=0.096 * fig.scale * L.TILE, ground=(), name='coin')
         self.r = 0.048 * fig.scale * L.TILE
+        # surface (Stufe H3): die Muenze liegt auf der Haut der Finger (Strahl von oben auf die Hand), nicht auf einem
+        # festen Abstand ueber den Knochen: sonst schwebte sie flach und tauchte gekippt in die Finger
+        # surface (stage H3): the coin rests on the skin of the fingers (a ray from above onto the hand), not at a fixed
+        # offset above the bones: otherwise it floated when flat and dipped into the fingers when tipped
+        self.surface = surface
+
+    def _skin(self, p, up):
+        """Hautpunkt der Hand unter p entlang -up (Welt) oder None / skin point of the hand below p along -up (world) or None"""
+        best = None
+        o = p + up * (self.r * 3.0)
+        for fill, _line in self.fig.obs.values():
+            Mi = fill.matrix_world.inverted()
+            lo = Mi @ o
+            ld = (Mi.to_3x3() @ (-up)).normalized()
+            hit, loc, _n, _i = fill.ray_cast(lo, ld, distance=self.r * 6.0 / max(1e-9, fill.matrix_world.to_scale()[0]))
+            if hit:
+                w = fill.matrix_world @ loc
+                if best is None or (w - o).length < (best - o).length:
+                    best = w
+        return best
 
     def update(self, t):
         f, S = self.fig, self.side
@@ -553,9 +573,17 @@ class CoinWalk:
         k = L.ease_io(u - seg)
         i, j = (seg, seg + 1) if seg < 3 else (6 - seg, 5 - seg)
         a, b = pts[i], pts[j]
-        pos = a.lerp(b, k) + up * (self.r * (0.16 + 0.84 * math.sin(math.pi * k)) + 0.006)
         # die Muenze kippt um die Fingerrichtung: bei k = 0 und 1 liegt sie flach / the coin tips about the finger direction: flat at k = 0 and 1
         ang = math.pi * k * (1 if seg < 3 else -1)
+        if self.surface:
+            bpy.context.view_layer.update()
+            sa, sb = self._skin(a, up), self._skin(b, up)
+            sa = sa if sa is not None else a + up * self.r * 0.3
+            sb = sb if sb is not None else b + up * self.r * 0.3
+            # tiefster Punkt der Scheibe liegt r |sin| + halbe Dicke |cos| unter der Mitte / the disc's lowest point lies r |sin| + half the thickness |cos| below the centre
+            pos = sa.lerp(sb, k) + up * (self.r * abs(math.sin(ang)) + self.r * 0.07 * abs(math.cos(ang)) + self.r * 0.02)
+        else:
+            pos = a.lerp(b, k) + up * (self.r * (0.16 + 0.84 * math.sin(math.pi * k)) + 0.006)
         side = along.cross(up).normalized()
         n = (up * math.cos(ang) + side * math.sin(ang)).normalized()
         x = along

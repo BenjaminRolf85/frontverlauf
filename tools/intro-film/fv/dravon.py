@@ -741,7 +741,7 @@ class Dravon:
         self.ob_lights = self.lights.build(shot, 'dv_lights', [self.mats[0], self.halo, self.pool], weld=False, shadow=False)
         self.ranks = None
         if army:
-            self.ranks = T.Ranks(shot, self.cam, seed=11, atlas='fig-dravon-army', banner='fig_dravon_banner', banner_h=4.6, tint=('dravonBlack', 0.42))
+            self.ranks = T.Ranks(shot, self.cam, seed=11, atlas='fig-dravon-army', banner='fig_dravon_banner', banner_h=4.6, tint=('dravonBlack', 0.42), faces=3)
             for blk in (plan if plan is not None else PLAN):
                 self._block(blk)
             self.live.append(self.ranks)

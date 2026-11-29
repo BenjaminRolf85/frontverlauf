@@ -32,7 +32,7 @@ def build():
     fig = e5b.admiral(s, pose=PL.NEREZZA_COIN)
     fig.layer(P.breathe(0.5, phase=0.2))
     fig.update(0.0)
-    coin = LD.CoinWalk(s, fig, 'R', rate=3.0)
+    coin = LD.CoinWalk(s, fig, 'R', rate=3.0, surface=True)
     hand = fig.bone_world('middle1R')
     a = math.radians(e5b.facing() + CAM[1])
     cam0 = hand + Vector((math.sin(a) * CAM[0], -math.cos(a) * CAM[0], CAM[2]))

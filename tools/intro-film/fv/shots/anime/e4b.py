@@ -70,12 +70,30 @@ def build():
     AV.sky(s, cam0)
     AV.finish(s, sdir)
 
+    # Heranfahren (Stufe H3): 0,9 m statt 0,4 m, die Neigung so nachgefuehrt, dass die Fuesse (und die Schwertspitze) auf
+    # derselben Bildzeile bleiben: die Figur und ihr Gesicht wachsen um gut zehn Prozent nach oben
+    # push-in (stage H3): 0.9 m instead of 0.4 m, the tilt followed so that the feet (and the sword tip) stay on the same
+    # picture row: the figure and her face grow by a good ten percent upwards
+    feet = Vector((AV.M[0], AV.M[1], AV.STAND_Z))
+    flat = (aim0 - cam0)
+    flat.z = 0.0
+    fdir = flat.normalized()
+    th0 = math.atan2(aim0.z - cam0.z, flat.length)
+
+    def feet_angle(c):
+        d = feet - c
+        return math.atan2(d.z, math.hypot(d.x, d.y))
+    off = feet_angle(cam0) - th0
+    PUSH = float(os.environ.get('FV_E4B_PUSH', '0.9'))
+
     @s.on
     def update(t):
         fig.update(t)
         place.update(t)
         p = L.ease_io(L.seg(t, 0, DUR))
-        s.look(cam0 + (aim0 - cam0).normalized() * (0.4 * p), aim0 + Vector((0, 0, 0.03 * p)))
+        c = cam0 + fdir * (PUSH * p)
+        th = feet_angle(c) - off
+        s.look(c, c + fdir * (7.5 * math.cos(th)) + Vector((0, 0, 7.5 * math.sin(th))))
 
     update(0.0)
     return s

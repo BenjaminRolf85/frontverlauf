@@ -709,7 +709,7 @@ class Army:
     SPEED = {'gallop': 7.2, 'trot': 3.6, 'walk': 1.7, 'march': 1.55, 'tank': 4.2}
     RATE = {'gallop': 2.1, 'trot': 1.5, 'walk': 0.9, 'march': 0.95}
 
-    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0, near_ref=NEAR, dust_from=0.0, mid_near=None):
+    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0, near_ref=NEAR, dust_from=0.0, mid_near=None, faces=3):
         # mid_near: bis zu dieser Entfernung eine Zwischenklasse (halbe Dreiecke, Linien fuer 15 m): fuer Reiter, die
         # auf die Kamera zukommen oder an ihr vorbeiziehen / up to this distance an in-between class (half the
         # triangles, lines for 15 m): for riders approaching or passing the camera
@@ -723,6 +723,21 @@ class Army:
         wind = F.Wind((0, 0, -1), strength=0.34, wave=0.1, speed=1.4)
         cav = {}
         AR.shrink_atlas(size=atlas)
+        # Gesichtsvarianten der Soldaten (Stufe H3): eigene Atlanten, eigener Zufallsstrom (die Aufstellung bleibt gleich)
+        # face variants of the soldiers (stage H3): own atlases, an own random stream (the formation stays the same)
+        RF = random.Random(seed * 7 + 1)
+        face_mats = []
+        for v in range(1, faces + 1):
+            AR.shrink_atlas('fig-korvat-army-f%d' % v, size=atlas)
+            face_mats.append(L.inked_mat(shot, 'fig-korvat-army-f%d' % v))
+
+        def face(bk, first):
+            # first = erstes Teil mit Soldat (Reiter: 1, das Pferd ist Teil 0) / first piece with a soldier (rider: 1, the horse is piece 0)
+            v = RF.randrange(len(face_mats) + 1) if face_mats else 0
+            if v:
+                for fill, _line in bk.parts[first:]:
+                    fill.material_slots[0].link = 'OBJECT'
+                    fill.material_slots[0].material = face_mats[v - 1]
 
         def bucket(s, d):
             # Linienbreite nach Entfernungsklasse (nah, mittel, fern) backen / bake the line width by distance class (near, mid, far)
@@ -780,6 +795,8 @@ class Army:
                         c = R.choice(AR.COATS)
                         if c is not None:
                             AR.coat(shot, bk, c[0], c[1])
+                        if bd < FAR:
+                            face(bk, 1)
                         self.items.append((bk.root, s, d, self.SPEED[gait] * R.uniform(0.97, 1.03), bk))
                         if is_bearer:
                             self._banner(bk, R)
@@ -797,6 +814,7 @@ class Army:
                         d = d0 + (j - (files - 1) / 2) * 1.15 + R.uniform(-0.06, 0.06)
                         x, y = road_xy(s, d)
                         bk = F.Baked(shot, inf[0], loc=(x, y, hz(x, y)), rot=UNIT_ROT + R.uniform(-2, 2), scale=inf[1] * R.uniform(0.97, 1.03), name='inf', offset=(i * 0.5) % 1.0 + R.uniform(-0.04, 0.04), rate=self.RATE['march'])
+                        face(bk, 0)
                         self.items.append((bk.root, s, d, self.SPEED['march'], bk))
             elif kind == 'tanks':
                 count, gap = blk[3], blk[4]
@@ -813,8 +831,10 @@ class Army:
                     ob = KT.build(shot, 'tank%d' % i, (x, y, hz(x, y)), math.atan2(RD[1], RD[0]) + math.radians(R.uniform(-2, 2)), self._tank_mats, cam, number=1 + i, seed=i)
                     self.items.append((ob, s, d, self.SPEED['tank'], None))
                     if dust:
-                        back = Vector((-RD[0], -RD[1], 0)) * 3.5
-                        self.dust.append((Dust(shot, 7, (x, y, hz(x, y)), spread=(1.2, 1.2), size=(0.5, 1.1), life=1.8, rise=0.6, back=back, seed=R.randrange(99)), s - 3.2, d, self.SPEED['tank']))
+                        # gezeichnete Staubfahnen hinter beiden Ketten statt heller Kugelscheiben (Stufe H3)
+                        # drawn dust trails behind both tracks instead of light ball discs (stage H3)
+                        for side_ in (-1.35, 1.35):
+                            self.dust.append((DrawnDust(shot, 'tank%d_dust%d' % (i, int(side_ > 0)), self.SPEED['tank'], seed=R.randrange(99)), s - 3.4, d + side_, self.SPEED['tank']))
                         self.dust.append((Dust(shot, 3, (x, y, hz(x, y)), spread=(0.15, 0.15), size=(0.3, 0.6), life=1.0, rise=1.3, back=back * 0.5, seed=R.randrange(99), color=A.lin(A.cmix('smoke700', 'char800', 0.4))), s - 2.1, d + 0.7, self.SPEED['tank'], 1.9))
 
     def _banner(self, bk, R):
@@ -857,6 +877,34 @@ class Army:
             pf.update(t)
         for b in self.banners:
             b.update(t)
+
+
+_DUST_ATLAS = {}
+
+
+class DrawnDust:
+    """
+    Gezeichnete Staubfahne hinter einer Panzerkette (Stufe H3): gemalte Wolkenkarten in Staubtoenen mit hellem Saum zur
+    Sonne (atmo.Trail), die am Boden liegen bleiben, waehrend das Fahrzeug weiterfaehrt (der Wind gleicht die Fahrt
+    aus), wachsen, steigen und vergehen. origin / update(t) wie Dust.
+    A drawn dust trail behind a tank track (stage H3): painted cloud cards in dust tones with a light edge towards the
+    sun (atmo.Trail) that stay on the ground while the vehicle drives on (the wind cancels the travel), grow, rise and
+    fade. origin / update(t) as Dust.
+    """
+
+    def __init__(self, shot, name, speed, seed=1, life=1.5, n=8, size=(0.35, 1.5), rise=0.8, alpha=0.62):
+        from . import atmo as AT
+        key = id(shot)
+        if key not in _DUST_ATLAS:
+            _DUST_ATLAS[key] = AT.puff_atlas('korvat_dust_k2', (5, 11, 17, 23), A.cmix(A.cmix('track500', 'dust300', 0.3), 'sunDusk', 0.1),
+                                             A.cmix('dust300', 'steppe300', 0.3), rim=A.cmix('dust300', 'sunDusk', 0.45), flat_base=True, size=(256, 160), n=7)
+        back = np.array([-RD[0], -RD[1]]) * speed * life * 0.92
+        self.trail = AT.Trail(shot, name, _DUST_ATLAS[key], n=n, size=size, wind=(float(back[0]), float(back[1])), rise=rise, life=life, alpha=alpha, seed=seed, jitter=0.35, fade=1.1, grow=0.6)
+        self.origin = Vector((0, 0, 0))
+
+    def update(self, t):
+        self.trail.origin = np.array(self.origin) + np.array([0.0, 0.0, 0.25])
+        self.trail.update(t + 5.0)
 
 
 class Dust:

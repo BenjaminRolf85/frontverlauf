@@ -33,6 +33,8 @@ SUN = (118.0, 32.0)
 CLASSES = ((11.0, 6.0, None, True), (40.0, 24.0, 0.5, True), (105.0, 76.0, 0.1, True), (1e9, 200.0, 0.035, False))
 # Zug auf der Treppe: (x, y der Spitze, Glieder, Rotten) / the procession on the stair: (x, y of the head, ranks, files)
 MARCH = [(-2.0, -13.0, 8, 5), (-2.0, -36.5, 9, 5), (-2.0, -63.0, 8, 5)]
+# kniende Gruppen auf der Treppe: (x, y des ersten Glieds, Glieder, Rotten, Fahne) / kneeling groups on the stair: (x, y of the first rank, ranks, files, banner)
+KNEEL = [(9.4, -30.5, 3, 3, True), (10.2, -16.5, 3, 4, False), (8.6, -44.0, 2, 3, False), (5.4, -37.0, 2, 3, False)]
 
 
 def aim(pos, az, el, dist=100.0):
@@ -50,6 +52,10 @@ def build():
     army = os.environ.get('FV_E4_ARMY', '1') == '1'
     plan = AV.plan(e4b.in_view(cam1, AZ, half=38.0), terraces=(176.0, 256.0))
     plan += [('march', x, y, ranks, files, 0.0, 0.0, 'walk') for x, y, ranks, files in MARCH]
+    # kniende Paladine auf der rechten Haelfte der Treppe, zur Kanzel gewandt, mit Fahnentraeger (Stufe H3: die Stufen
+    # fuellten die erste Sekunde leer und weiss) / kneeling paladins on the right half of the stair, facing the pulpit,
+    # with a standard bearer (stage H3: the steps filled the first second bare and white)
+    plan += [('kneelat', x, y, ranks, files, 0.0, AV.M[0], AV.M[1], bn) for x, y, ranks, files, bn in KNEEL]
     # Spalier der Paladine an beiden Wangen der Treppe / paladins lining both cheeks of the stair
     for ya, yb, _za, _zb in AV.FLIGHTS[:3]:
         for sx in (-1, 1):
