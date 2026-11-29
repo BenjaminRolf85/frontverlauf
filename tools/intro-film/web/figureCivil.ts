@@ -236,7 +236,10 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
   drawMouth(p, M, { y: my, w: F.mouth.w, smile: F.mouth.smile ?? 0, lipU: F.mouth.lipU, lipL: F.mouth.lipL, colour: F.mouth.colour, tint: [1, 0.82, 0.78], open: 0.5 * wide, line: F.mouth.line ?? 2.2 }, lw);
   if (age > 0.28) {
     // Nasolabialfalte, Kraehenfuesse, Stirn / nasolabial fold, crow's feet, forehead
-    wrinkle(p, M, [[0.16, ny + 0.02], [0.27, ny - 0.14], [0.3, my + 0.02]], lw(1.2 + 0.8 * age));
+    // mit Schnurrbart endet die Falte an dessen Fluegel (sonst haengt sie wie ein Faden darunter heraus)
+    // with a moustache the fold ends at its wing (otherwise it hangs out below like a thread)
+    if (F.moustache) wrinkle(p, M, [[0.16, ny + 0.02], [0.24, ny - 0.07], [0.27, ny - 0.13]], lw(1.2 + 0.8 * age));
+    else wrinkle(p, M, [[0.16, ny + 0.02], [0.27, ny - 0.14], [0.3, my + 0.02]], lw(1.2 + 0.8 * age));
     if (age > 0.4) {
       wrinkle(p, M, [[ex + F.eye.w + 0.03, ey + 0.02], [ex + F.eye.w + 0.1, ey + 0.05]], lw(1.1));
       wrinkle(p, M, [[ex + F.eye.w + 0.03, ey - 0.03], [ex + F.eye.w + 0.1, ey - 0.07]], lw(1.1));

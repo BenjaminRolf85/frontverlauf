@@ -67,7 +67,7 @@ def build():
 
     # ----- die Lichter der Stadt als weiche Scheiben hinter ihm; jede hat ihre Abschaltzeit / the city's lights as soft discs behind him; each has its switch-off time -----
     halo = W.sprite_mat('a04a_bokeh', attr_col=True, add=True, shape='disc', switch=True, keep=1.0)
-    cam0 = eyes0 + Vector((0.1, -0.66, -0.02))
+    cam0 = eyes0 + Vector((0.12, -0.86, -0.05))
     mb = W.MeshB()
     warm = [c('window300', 'yellow400', 0.3), c('sunDusk', 'window300', 0.4), c('yellow400', 'paper50', 0.3), c('meridonOrange', 'window300', 0.5)]
     for i in range(120):
@@ -108,7 +108,7 @@ def build():
         W.clock(t)
         p = L.ease_out(L.seg(t, 0, DUR))
         e = fig.bone_world('head', (0, 0.135, 0.17))
-        s.look(cam0 + (eyes0 - cam0) * (0.1 * p), (e.x * 0.5 + eyes0.x * 0.5, e.y, e.z - 0.006))
+        s.look(cam0 + (eyes0 - cam0) * (0.12 * p), (e.x * 0.5 + eyes0.x * 0.5, e.y, e.z - 0.022))
     s.on(update)
     update(0.0)
     return s
