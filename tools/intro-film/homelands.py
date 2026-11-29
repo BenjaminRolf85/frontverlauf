@@ -34,7 +34,7 @@ HERO = {'korvat': 'e1b', 'dravon': 'e2b', 'velkar': 'e3b', 'alvenia': 'e4b', 'me
 # Ausschnitte der Glieder: (Einstellung, Sekunde, linke obere Ecke) / crops of the ranks: (shot, second, top left corner)
 CROPS = {
     'alvenia': [('e4a', 2.0, (560, 560)), ('e4b', 3.0, (1240, 700)), ('e4b', 3.0, (0, 620))],
-    'meridon': [('e5a', 2.0, (640, 480)), ('e5b', 3.2, (0, 560)), ('e5b', 3.2, (1240, 560))],
+    'meridon': [('e5a', 2.0, (520, 520)), ('e5a', 2.0, (1100, 420)), ('e5b', 3.2, (1240, 560))],
     'korvat': [('e1a', 2.0, (380, 560)), ('e1b', 3.0, (1000, 600)), ('e1b', 3.0, (1240, 640))],
     'dravon': [('e2a', 2.2, (1180, 600)), ('e2b', 3.0, (60, 760)), ('e2b', 3.0, (880, 760))],
     'velkar': [('e3a', 2.0, (40, 560)), ('e3b', 3.0, (300, 760)), ('e3b', 3.0, (1180, 760))],

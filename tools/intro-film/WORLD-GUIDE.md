@@ -202,6 +202,40 @@ Sonnenuntergang tuerkis-orange.
 **Zeiten** (4 Kerne ohne GPU, 1080p, 5 Proben, Schatten 0,5 / 0,05, waehrend ein zweiter Lauf rechnete): siehe Tabelle
 im englischen Teil.
 
+## Heimaten der Anfuehrer (Stufe H2: Alvenia, Meridon, Korvat-Feinschliff)
+
+| Datei | Inhalt |
+|---|---|
+| `fv/alvenia.py` | Kathedralstadt am Morgen: Pilgertreppe, Kanzel, Platz der Wache mit Laeufer und Sonnenkranz, Terrassen, Kathedrale (`cathedral`, `rose`, `spire`, `flying`), Lazarettfluegel, Glockentuerme mit `Bell`, Lichtsaeule `Pillar`, Lichtfinger `Shafts`, gemalte Gipfel (`_peaks`), Klasse `Alvenia`, Heerplan `plan()` |
+| `fv/meridon_now.py` | Meridon heute: die Stadt aus `fv/meridon.py` im Tageslicht (ohne Handelsschiffe, Laternen und NEXUS), Filmschiffe in wahrem Massstab (`flagship` mit `bridge_wing`, `destroyer`, `privateer`, `landing_boat`), `turret`, `funnel`, `halyard` (Signalflaggen), `rail`, `buoy`, Sperrballone, Werft mit Helling, Kraene mit Geschuetzrohren, Klasse `Ship` (Fahrt, Kielwasser, Rauch mit eigenem Wind, Flagge), Klasse `MeridonNow` |
+| `fv/korvat_tank.py` | Filmpanzer der Korvat (Laufwerk, Kette mit Gliedern, gegossener Turm, rotes Band, Stern) statt des Spielmodells |
+| `homelands.py` | jetzt alle fuenf Voelker, dazu `--act5` fuer `act5.mp4` und `act5-sheet.jpg` |
+
+**Spielmodelle aus der Naehe.** Die Schiffe und der Korvat-Panzer des Spiels sind dick und kurz und wirken in einer
+Totale wie Spielzeug (Kontrollbogen `h2sheet`). Wo ein Fahrzeug mehr als etwa 80 Bildpunkte hat, eine Filmfassung in
+wahrem Massstab aus `W.MeshB` bauen (Schlachtschiff 172 m, Zerstoerer 112 m, Panzer 6,8 m): wenige grosse Formen,
+gezeichnete Einzelheiten (Bullaugen, Streifen, Signalflaggen, Turmband), Tusche nach Entfernung mit `W.add_ink`.
+Flaechen mit `_f` (Normale nach aussen) statt doppelseitig, sonst franst die Tuschehuelle aus.
+
+**Meridon: die Nock und die Kamera.** Eine Kamera ueber der Plattform sieht nichts vom Schiff. Gut ist die Kamera vor
+der Nock ueber dem Wasser, knapp ueber Deckshoehe, Blick achteraus: die Admiralin gross gegen den Himmel, die Stadt mit
+der Bank am Ende der Fluchtlinie, die Flotte rechts. Ein Kurs von 180 Grad (Heck zur Stadt) legt die Bank neben sie.
+Die vordere Reling der Plattform entfaellt (sie schnitt ihr durch die Beine). Aus dieser Kamera verdeckt die Plattform
+das Deck: Matrosen an der Reling (`e5b.crew`, `FV_E5_CREW=1`) sind nur aus hoeherer Kamera sichtbar. Das Flaggschiff
+liegt still (`bob` 0), sonst gleiten ihre Fuesse auf dem schwankenden Deck.
+
+**Wasser und bewegte Kamera.** Die Wellenstriche von `S.Water` liegen in Polarkoordinaten um den Bezugspunkt: bei einer
+Fahrt von 30 m zeigen sie Kreise. Bezugspunkt = Mitte der Fahrt und Fahrten unter etwa 10 m (E5a: 9 m mit Kran).
+
+**Tageslicht in Meridon.** Leuchtende Fenster ferner Bauten schweben im Dunst als Quadrate (NEXUS): im Tageslicht
+ausblenden. Rauch der Schiffe zieht mit dem Fahrtwind achteraus (`Ship(wind=...)`).
+
+**Korvat-Feinschliff.** Die Rauchfahne der Absturzstelle ist eine einzige Bahn, die sich weich in die Fahne legt (kein
+Knick an der Sperrschicht; `paint_sky_korvat`, Fassung `SKYV`). Felsen: `facet_rock(..., detail=…)` gibt den
+Bruchflaechen drei Toene, gezackte Risse und Flechten. E1c: Hauptlicht fast von vorn und hoeher (Azimut 168, Hoehe 30)
+und ein weniger rosa Schattenton; graues Haar im Schattenband wurde sonst rosa. E1a: zwei Fussblocks diesseits der
+Reiter fuellen den leeren Vordergrund.
+
 # English
 
 Film only (Blender side, `tools/intro-film/fv/`); the game is untouched. The places of acts I and II are built with
@@ -389,3 +423,37 @@ classes in use are baked. Memory 4 to 5.5 GB per shot. Half-size test stills (4 
 of a soldier kit takes about 10 s, of a leader piece 40 to 50 s. Never run two render queues at once: a second queue
 started by mistake cost a shot through lack of memory (exit 137): render the shots one after another from a single
 script that holds a lock (`flock`) and sets `FV_RESUME=1`.
+
+## The leaders' homelands (stage H2: Alvenia, Meridon, Korvat polish)
+
+| File | Content |
+|---|---|
+| `fv/alvenia.py` | the cathedral city in the morning: pilgrims' stair, pulpit, square of the vigil with runner and sunburst, terraces, cathedral (`cathedral`, `rose`, `spire`, `flying`), hospital wings, bell towers with `Bell`, the pillar of light `Pillar`, light shafts `Shafts`, painted peaks (`_peaks`), class `Alvenia`, army plan `plan()` |
+| `fv/meridon_now.py` | Meridon today: the city of `fv/meridon.py` in daylight (no trade ships, lamps or NEXUS), film ships at true scale (`flagship` with `bridge_wing`, `destroyer`, `privateer`, `landing_boat`), `turret`, `funnel`, `halyard` (signal flags), `rail`, `buoy`, barrage balloons, shipyard with slipway, cranes with gun barrels, class `Ship` (headway, wake, smoke with its own wind, ensign), class `MeridonNow` |
+| `fv/korvat_tank.py` | the Korvat film tank (running gear, track with links, cast turret, red band, star) instead of the game model |
+| `homelands.py` | now all five peoples, plus `--act5` for `act5.mp4` and `act5-sheet.jpg` |
+
+**Game models close up.** The game's ships and the Korvat tank are thick and short and read as toys in a wide shot
+(check sheet `h2sheet`). Where a vehicle is larger than about 80 pixels, build a film version at true scale from
+`W.MeshB` (battleship 172 m, destroyer 112 m, tank 6.8 m): few large shapes, drawn detail (portholes, stripes, signal
+flags, turret band), ink by distance with `W.add_ink`. Faces through `_f` (normal pointing out) instead of double
+sided, otherwise the ink hull frays.
+
+**Meridon: the bridge wing and the camera.** A camera above the platform sees nothing of the ship. What works is a
+camera forward of the wing above the water, just above deck height, looking aft: the admiral large against the sky,
+the city with the bank at the end of the vanishing line, the fleet on the right. A course of 180 degrees (stern to the
+city) puts the bank beside her. The platform's forward rail is left out (it cut across her legs). From this camera the
+platform hides the deck: sailors at the rail (`e5b.crew`, `FV_E5_CREW=1`) only show from a higher camera. The flagship
+lies still (`bob` 0), otherwise her feet slide on the rolling deck.
+
+**Water and a moving camera.** The ripple dashes of `S.Water` live in polar coordinates around the reference point: a
+30 m move shows circles. Reference = the middle of the move, and moves under about 10 m (E5a: 9 m with a crane).
+
+**Daylight in Meridon.** Lit windows of far buildings float as squares in the haze (NEXUS): hide them by day. Ship
+smoke streams astern with the headwind (`Ship(wind=...)`).
+
+**Korvat polish.** The crash site's plume is a single path that bends softly into the banner (no kink at the
+inversion; `paint_sky_korvat`, version `SKYV`). Rocks: `facet_rock(..., detail=…)` gives the fracture planes three
+tones, jagged cracks and lichen. E1c: key almost from the front and higher (azimuth 168, elevation 30) and a less pink
+shadow tone; grey hair turned pink in the shadow band otherwise. E1a: two foot blocks this side of the riders fill the
+bare foreground.

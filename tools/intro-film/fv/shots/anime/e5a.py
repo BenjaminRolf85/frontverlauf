@@ -24,11 +24,11 @@ DUR = 3.0
 LENS = 34.0
 # Kamera: Ort Anfang / Ende, Azimut Anfang / Ende, Neigung / camera: place start / end, azimuth start / end, pitch
 CAM0, CAM1 = (-150.0, -520.0, 2.2), (-146.0, -512.0, 3.8)
-AZ, PITCH = (34.0, 31.0), (3.6, 3.2)
+AZ, PITCH = (34.0, 31.0), (4.6, 4.0)
 SUN = (-128.0, 26.0)
 BUOY = (-146.7, -498.2, 0.0)
 FLEET = [
-    ('flagship', 'flagship', (80.0, -330.0, 0.0), -98.0, 6.5, {'bob': 0.08}),
+    ('flagship', 'flagship', (40.0, -370.0, 0.0), -98.0, 6.5, {'bob': 0.08}),
     ('destroyer', 'dd1', (268.0, -292.0, 0.0), -98.0, 6.5),
     ('destroyer', 'dd2', (430.0, -270.0, 0.0), -98.0, 6.5),
     ('destroyer', 'dd3', (30.0, -150.0, 0.0), -94.0, 6.0),

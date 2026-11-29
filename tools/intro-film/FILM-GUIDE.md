@@ -235,6 +235,17 @@ und Laeufer bleiben die Modelle des Spiels).
 
 ---
 
+### 9. Licht fuer Nahaufnahmen und Hutkrempen (Stufe H2)
+
+- Das Schattenband ist ein Ton fuer alles: auf Haut wirkt eine Mischung aus Violett und Abendrot warm, auf grauem Haar
+  wird sie rosa. Fuer eine Nahaufnahme den Schattenton der Einstellung entsaettigen (E1c: Kuehl 0,4, `sunDusk` mit
+  `rock400` 0,6) und das Hauptlicht so legen, dass der Schatten von Muetzen- oder Hutkrempe als ruhiges Band auf der Stirn
+  liegt, nicht als Fleck auf Schlaefe und Haar (E1c: Azimut 168, Hoehe 30 statt 146 / 20).
+- Eine Figur auf einem bewegten Untergrund (Schiffsdeck) steht auf einem ruhenden Deck: die Figur folgt dem Rollen des
+  Schiffs nicht, die Fuesse gleiten sonst.
+- Nerezza: Stichblatt und Buegel des Entersaebels und die Hemdruesche sind seit 2ac2116 schlank und ruhig gezeichnet;
+  aus der tiefen Kamera vor der Nock wirft die Hutkrempe keinen harten Schatten ins Gesicht.
+
 ## English
 
 ### 1. How a figure is made
@@ -412,3 +423,14 @@ stay the game's models).
 - Voss: the knee cop is dark steel, narrower and pointed below (otherwise a grey box stood in the coat opening).
 - Breath vapour, halos on goggles and vial: `dravon.Breath`, `velkar.Glow` (soft additive discs facing the camera)
   instead of the faceted spheres of the proofs (`leaders.Vapour`, `leaders.Halos`).
+
+### 9. Light for close-ups and hat brims (stage H2)
+
+- The shadow band is one tone for everything: a mix of violet and dusk red reads warm on skin and pink on grey hair.
+  For a close-up desaturate the shot's shadow tone (E1c: cool 0.4, `sunDusk` with `rock400` 0.6) and place the key so
+  that the cap or hat brim's shadow lies as a calm band on the forehead, not as a patch on temple and hair (E1c: azimuth
+  168, elevation 30 instead of 146 / 20).
+- A figure on a moving surface (a ship's deck) stands on a still deck: the figure does not follow the ship's roll, so
+  the feet would slide.
+- Nerezza: the cutlass guard and knuckle bow and the shirt frill are slender and calm since 2ac2116; from the low camera
+  forward of the bridge wing the hat brim casts no hard shadow across her face.
