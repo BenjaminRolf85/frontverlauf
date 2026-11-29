@@ -25,8 +25,8 @@ import { zyrr } from '../../../src/render/models/inked/leaderZyrr';
 import { sheet, type TorsoSpec } from '../../../src/render/models/inked/leaderKit';
 import { fold, lineScale, moodArt, type MoodArt } from '../../../src/render/models/inked/leaderPaint';
 import { UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uvkit';
-import { ell, limb, Skinner, smooth, type Rig } from './figureKit';
-import { arms, floorY, hands, HERO, humanRig, legs, trunk, trunkPoint, type Human, type HumanProp, type TrunkRow } from './figureHuman';
+import { limb, Skinner, smooth, type Rig } from './figureKit';
+import { arms, boots, floorY, hands, HERO, humanRig, legs, trunk, trunkPoint, type Human, type HumanProp, type TrunkRow } from './figureHuman';
 import { finish } from './figureKorvat';
 import { addKeepingFx, atlasOnlyModel, Bust, defineHeadAtlas, heroAtlas, noFade, paintSkinFinger, plate, rowsBetween, scaled, tiny, type BustPiece } from './figureLead';
 
@@ -237,13 +237,14 @@ function body(H: Human, A: AtlasLayout): void {
     }
   }
   legs(H, { trouser: A.get('greave'), color: ARMOUR, flare: 0.0, bulk: 0.7 });
+  // Schienbein und Fuss: hohe Chitinschiene, schmaler Fuss; darauf Zehen, Krallen und Sporn / shin and foot: a tall chitin greave, a narrow foot; toes, claws and spur on top
+  boots(H, { shaft: A.get('greave'), foot: A.get('talon'), color: ARMOUR_LIGHT, soleColor: CLAW, gloss: 0.5, height: 0.72, size: 0.9, sole: 1.0 });
   // Fuesse: drei Zehen nach vorn, Sporn nach hinten (Vogelfuss), am Fussknochen / feet: three toes forward, a spur back (bird foot), on the foot bone
   for (const [S, s] of SIDES) {
     sk.part(`foot${S}`, () => {
       const ank = rig.head(`foot${S}`), down = -P.ankle;
-      b.add(limb([ank.clone().add(V(0, 0.03, 0)), ank.clone().add(V(0, down + 0.04, 0.03))], (_d, a) => ell(0.05, 0.06, a), { seg: 14, step: 0.02, region: A.get('blank'), out: V(s, 0, 0), color: ARMOUR, cap0: 0.03, cap1: 0.03 }), null, { crease: 0.7 });
-      for (const [ang, len] of [[-0.42, 0.24], [0, 0.3], [0.42, 0.24]] as [number, number][]) {
-        const base = ank.clone().add(V(0, down + 0.04, 0.04));
+      for (const [ang, len] of [[-0.42, 0.16], [0, 0.2], [0.42, 0.16]] as [number, number][]) {
+        const base = ank.clone().add(V(0, down + 0.05, 0.16));
         const dir = V(Math.sin(ang) * s, -0.12, Math.cos(ang)).normalize();
         const tip = base.clone().addScaledVector(dir, len).setY(ank.y + down + 0.012);
         b.add(limb([base, base.clone().lerp(tip, 0.55).add(V(0, 0.02, 0)), tip], (d) => 0.03 * (1 - 0.7 * d / len) + 0.004, { seg: 10, step: 0.02, region: A.get('talon'), out: V(0, 1, 0), color: ARMOUR_LIGHT, cap0: 0.02, cap1: 0.006 }), null, { crease: 0.8, gloss: 0.5 });

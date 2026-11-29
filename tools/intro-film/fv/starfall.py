@@ -35,8 +35,8 @@ DECKS = 5
 # Kraterzentrum und Lage der stehenden Haelfte (Achse am fernen Rand) / crater centre and the standing half's pose
 CRATER = (0.0, 0.0)
 CRATER_R = 420.0
-STAND_TILT = 70.0
-STAND_SINK = 32.0
+STAND_TILT = 78.0
+STAND_SINK = 22.0
 
 
 # ---------- Gemalte Plattenzellen / painted plate cells ----------
@@ -185,8 +185,12 @@ class Hull:
     spines, command tower with dome and mast, engines, break face with decks, frames and hanging plates.
     """
 
-    def __init__(self, mb, seed=1, half=True, jag=1.0, tower=True, engines=False, dens=0.35, scorch=0.0, nu=96, nv=26):
+    def __init__(self, mb, seed=1, half=True, jag=1.0, tower=True, engines=False, dens=0.35, scorch=0.0, nu=96, nv=26, spines=None, spine_k=1.0, cell=(12.0, 7.0), ring=False):
         self.mb, self.R = mb, np.random.default_rng(seed)
+        self.cell = cell
+        if spines:
+            self.spine_n = spines
+        self.spine_k = spine_k
         R = RADIUS
         self.half, self.jag = half, jag
         rng = self.R
@@ -210,6 +214,8 @@ class Hull:
             self._tower()
         if engines:
             self._engines()
+        if ring:
+            self._window_ring()
         if half:
             self._break()
         mb.dens = 0.5
@@ -246,7 +252,7 @@ class Hull:
                 if not upper:
                     pts = pts[::-1]
                 # UV in Zellen: u nach Weglaenge in x (12 m), v nach Weglaenge in y (7 m) / UV in cells
-                uvs = [(p[0] / 12.0, p[1] / 7.0) for p in (a, b, cc, d)]
+                uvs = [(p[0] / self.cell[0], p[1] / self.cell[1]) for p in (a, b, cc, d)]
                 if not upper:
                     uvs = uvs[::-1]
                 ring = int(math.hypot((a[0] + cc[0]) / 2, (a[1] + cc[1]) / 2) / 22.0)
@@ -273,27 +279,73 @@ class Hull:
                 else:
                     mb.face(p, c('zyrrViolet', 'ink700', 0.35) if j < 2 else self.metal[0], SH_PLAIN)
 
-    def _seams(self):
-        """Leuchtende Fugen auf der Oberschale (radial) / glowing seams on the upper shell (radial)"""
+    def _window_ring(self):
+        """
+        Fensterring an der Stufe der Oberschale (r = 0,6): ein senkrechtes Band mit Deckfenstern, das leuchtet wie die
+        Fensterrose einer Kathedrale. / window ring at the upper shell's tier (r = 0.6): a vertical band of deck windows
+        glowing like a cathedral's rose window.
+        """
         mb, R = self.mb, RADIUS
-        for k in range(14):
-            a = (k + 0.5) / 14 * (math.pi if self.half else 2 * math.pi)
-            for r0, r1 in ((0.63, 0.9),):
+        r = 0.585
+        z0, z1 = _up(r + 0.03) + 0.5, _up(r - 0.02) - 0.5
+        n = 72
+        a0, a1 = (0.04, math.pi - 0.04) if self.half else (0.0, 2 * math.pi)
+        mb.dens = 0.72
+        for k in range(n):
+            t0, t1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
+            p = [(math.cos(t1) * R * r, math.sin(t1) * R * r, z0), (math.cos(t0) * R * r, math.sin(t0) * R * r, z0),
+                 (math.cos(t0) * R * r, math.sin(t0) * R * r, z1), (math.cos(t1) * R * r, math.sin(t1) * R * r, z1)]
+            if self.half and min(p[0][1], p[1][1]) < self.cutf(p[0][0]) + 8:
+                continue
+            u0, u1 = t0 * R * r / 8.0, t1 * R * r / 8.0
+            mb.face(p, c('ink800', 'xeno600', 0.35), SH_DECK, [(u1, 0), (u0, 0), (u0, 1.4), (u1, 1.4)])
+        mb.dens = 0.35
+
+    def _seams(self):
+        """
+        Leuchtfugen wie das Masswerk einer Fensterrose: radiale Fugen von innen zum Rand und drei Ringe; auf der stehenden
+        Haelfte (rose=True) breit und alle leuchtend, sonst schmal und nur jede dritte.
+        Glowing seams like the tracery of a rose window: radial seams from the inside to the rim and three rings; on the
+        standing half (rose=True) wide and all glowing, otherwise narrow and only every third.
+        """
+        mb, R = self.mb, RADIUS
+        rose = getattr(self, 'rose', False)
+        w = 2.4 if rose else 0.9
+        n = 18 if rose else 14
+        span = math.pi if self.half else 2 * math.pi
+
+        def strip(pts, glow, col):
+            for p, q in zip(pts[:-1], pts[1:]):
+                d = Vector((-(q[1] - p[1]), q[0] - p[0], 0))
+                if d.length < 1e-6:
+                    continue
+                d = d.normalized() * w / 2
+                mb.face([Vector(p) - d, Vector(q) - d, Vector(q) + d, Vector(p) + d], col, SH_PLAIN, emit=1.0 if glow else 0.0)
+        for k in range(n):
+            a = (k + 0.5) / n * span
+            glow = rose or k % 3 == 1
+            pts = []
+            for t in np.linspace(0.12 if rose else 0.63, 0.94 if rose else 0.9, 16):
+                x, y = math.cos(a) * R * t, math.sin(a) * R * t
+                if self.half and y < self.cutf(x) + 6:
+                    continue
+                pts.append(self.pt(x, y, True, 0.3))
+            strip(pts, glow, c('xenoGlow', 'zyrrViolet', 0.25 if k % 2 else 0.0) if glow else c('zyrrViolet', 'ink800', 0.5))
+        if rose:
+            for rr in (0.3, 0.75, 0.9):
                 pts = []
-                for t in np.linspace(r0, r1, 8):
-                    x, y = math.cos(a) * R * t, math.sin(a) * R * t
+                for a in np.linspace(0.02, span - 0.02, 90):
+                    x, y = math.cos(a) * R * rr, math.sin(a) * R * rr
                     if self.half and y < self.cutf(x) + 6:
                         continue
-                    pts.append(self.pt(x, y, True, 0.25))
-                for p, q in zip(pts[:-1], pts[1:]):
-                    w = Vector((-(q[1] - p[1]), q[0] - p[0], 0)).normalized() * 0.9
-                    mb.face([Vector(p) - w, Vector(q) - w, Vector(q) + w, Vector(p) + w], 'xenoGlow' if k % 3 == 1 else c('zyrrViolet', 'ink800', 0.5), SH_PLAIN,
-                            emit=1.0 if k % 3 == 1 else 0.0)
+                    pts.append(self.pt(x, y, True, 0.35))
+                strip(pts, True, c('xenoGlow', 'alienMoon100', 0.2))
 
     def _spines(self):
         """Chitin-Dornen am Rand, nach aussen geneigt (Spitzen wie Fialen) / chitin spines on the rim, tilted outwards (tips like pinnacles)"""
         mb, R = self.mb, RADIUS
-        n = 11 if self.half else 22
+        n = self.spine_n if hasattr(self, 'spine_n') else (11 if self.half else 22)
+        hk = getattr(self, 'spine_k', 1.0)
         mb.ink = 0.8
         for k in range(n):
             a = (k + 0.5 + self.R.uniform(-0.2, 0.2)) / n * (math.pi if self.half else 2 * math.pi)
@@ -303,9 +355,9 @@ class Hull:
                 continue
             base = Vector(self.pt(x, y, True, -1.0))
             out = Vector((math.cos(a), math.sin(a), 0.0))
-            h = (26.0 + 16.0 * (k % 2) + self.R.uniform(0, 10)) * (1.0 if k % 4 else 1.35)
+            h = (26.0 + 16.0 * (k % 2) + self.R.uniform(0, 10)) * (1.0 if k % 4 else 1.35) * hk
             axis = (out * 0.6 + Vector((0, 0, 1.0))).normalized()
-            self.cone(base, axis, 5.5, h, c('alienSkinDark' if False else 'rock600', 'xeno600', 0.45), SH_CHITIN, seg=7, curl=out * 0.18)
+            self.cone(base, axis, 5.5 * min(1.6, hk ** 0.5), h, c('rock600', 'xeno600', 0.45), SH_CHITIN, seg=7, curl=out * 0.18)
         mb.ink = 1.0
 
     def cone(self, base, axis, r0, h, col, mat, seg=7, curl=None, rings=6):
@@ -340,7 +392,7 @@ class Hull:
         mb.revolve(cx, cy, [(r, z0 + 20), (r, z0 + 26)], 'xenoGlow', n=28, mat=SH_PLAIN, emit=1.0, smooth=False)
         mb.revolve(cx, cy, [(r * 1.04, z0 + 26), (r * 1.04, z0 + 28)], c('ink500', 'xeno400', 0.5), n=28, mat=SH_PLAIN, smooth=False)
         dome = [(r * 0.98 * math.cos(math.radians(a)), z0 + 28 + r * 0.8 * math.sin(math.radians(a))) for a in range(0, 91, 10)]
-        mb.revolve(cx, cy, dome, c('glassDark' if False else 'sky700', 'xenoGlow', 0.3), n=28, mat=SH_PLAIN, smooth=True)
+        mb.revolve(cx, cy, dome, c('sky800', 'xeno600', 0.5), n=28, mat=SH_PLAIN, smooth=True)
         # Mast mit Saeurespitze / mast with an acid tip
         top = Vector((cx, cy, z0 + 28 + r * 0.8))
         k1 = top + Vector((10, -8, 26))
@@ -359,7 +411,8 @@ class Hull:
             p = Vector((x * RADIUS, -0.92 * RADIUS, 0.0))
             out = Vector((math.cos(a), math.sin(a), 0))
             mb.tube(p - out * 4, p + out * 26, 22.0, self.metal[0], n=16, r2=19.0)
-            mb.tube(p + out * 24, p + out * 28, 21.0, 'zyrrAcid', n=16, emit=1.0)
+            mb.tube(p + out * 25, p + out * 27, 19.5, c('xeno600', 'ink900', 0.4), n=16)
+            mb.tube(p + out * 26.5, p + out * 27.5, 12.0, c('xenoGlow', 'zyrrViolet', 0.3), n=16, emit=1.0)
 
     def _break(self):
         """
@@ -428,12 +481,11 @@ def pose_matrix(kind, at=(0.0, 0.0, 0.0), yaw=0.0):
     """
     T = Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z')
     if kind == 'stand':
-        # erst umdrehen (Rand zur Kamera bei -y), dann um diesen Rand kippen: die Bruchkante steigt nach hinten, die
-        # Oberschale schaut zur Kamera / first turn round (rim towards the camera at -y), then tilt about that rim: the
-        # break rises at the back, the upper shell faces the camera
-        piv = Matrix.Translation((0, -RADIUS, 0))
-        return (T @ Matrix.Translation((0, 0, -STAND_SINK)) @ piv @ Matrix.Rotation(math.radians(STAND_TILT), 4, 'X') @ piv.inverted()
-                @ Matrix.Rotation(math.radians(180), 4, 'Z'))
+        # auf der Bruchkante stehend, um sie gekippt: der runde Rand steigt in den Himmel wie ein Spitzbogen, die
+        # Oberschale schaut zur Kamera (-y), der gluehende Bruch liegt unten im Sand
+        # standing on its break, tilted about it: the round rim rises into the sky like a pointed arch, the upper shell
+        # faces the camera (-y), the glowing break lies below in the sand
+        return T @ Matrix.Translation((0, 0, -STAND_SINK)) @ Matrix.Rotation(math.radians(STAND_TILT), 4, 'X')
     if kind == 'flat':
         # um 180 Grad gedreht (Bruch zur stehenden Haelfte), leicht gekippt und gesunken / turned 180 degrees, tilted and sunk
         return T @ Matrix.Translation((0, 0, -H_UP * 0.32)) @ Matrix.Rotation(math.radians(180), 4, 'Z') @ Matrix.Rotation(math.radians(5.5), 4, 'X') @ Matrix.Rotation(math.radians(-2.5), 4, 'Y')
@@ -447,7 +499,9 @@ def build_wreck(shot, cam, mats=None, name='wreck', ink=1.1, flat=True, stand=Tr
     if stand:
         mb = W.MeshB()
         mb.stack.append(pose_matrix('stand', at, yaw))
-        hull = Hull(mb, seed=4, half=True, jag=1.0, scorch=0.25)
+        hull = Hull.__new__(Hull)
+        hull.rose = True
+        Hull.__init__(hull, mb, seed=4, half=True, jag=1.0, scorch=0.25, spines=17, spine_k=1.7, cell=(22.0, 13.0), ring=True, dens=0.3)
         obs['stand'] = mb.build(shot, name + '_stand', mats, ink=ink, cam=cam)
         obs['stand_hull'] = hull
     if flat:
@@ -501,7 +555,7 @@ def crater_height(x, y):
     return d * k + bowl + wall + fur
 
 
-def paint_desert(area, res, h, sun_az, cols, seed=1, ripples=True, crater=True, name='desert', marks=()):
+def paint_desert(area, res, h, sun_az, cols, seed=1, ripples=True, crater=True, name='desert', marks=(), lam=2.4):
     """
     Wuestenboden in Draufsicht: drei Sandtoene als flache Flecken, Windrippeln (dunkle Linie mit hellem Saum), Brandboden
     und Glas im Krater, leuchtende Pfuetzen, Ascheschleier in Windrichtung, Truemmerspuren. cols = dict(sand, light, dark,
@@ -511,44 +565,51 @@ def paint_desert(area, res, h, sun_az, cols, seed=1, ripples=True, crater=True, 
     """
     cv = S.Canvas(area, res, cols['sand'])
     x0, y0, x1, y1 = area
-    cv.wash(cols['light'], 0.85, max(14.0, (x1 - x0) / 60), seed + 1, thr=0.55)
-    cv.wash(cols['dark'], 0.75, max(10.0, (x1 - x0) / 80), seed + 5, thr=0.62)
+    span = x1 - x0
+    # grosse ruhige Tonflaechen (die Duenen bekommen ihr Licht aus den Lichtbaendern) / large calm tone areas
+    cv.wash(cols['light'], 0.45, span / 5.0, seed + 1, thr=0.5)
+    cv.wash(cols['dark'], 0.18, span / 7.0, seed + 5, thr=0.66)
+    ii, jj = cv.w, cv.h
+    yy, xx = np.mgrid[0:jj, 0:ii].astype(np.float32)
+    wx = x0 + (xx + 0.5) / cv.sx
+    wy = y1 - (yy + 0.5) / cv.sy
+    # Windstreifen: lange schmale hellere Bahnen in Windrichtung, harte Kante / wind streaks: long narrow lighter lanes downwind
+    n0 = A.fbm(jj, ii, max(6.0, ii / 30.0), seed + 17, 3) - 0.5
+    ph = (wx * 0.34 - wy * 0.94) / max(6.0, span / 60.0) + n0 * 3.0
+    st = (np.abs(np.sin(ph * math.pi)) > 0.985) * (A.fbm(jj, ii, max(6.0, ii / 10.0), seed + 19, 2) > 0.5)
+    cv.img += (np.asarray(cols['light'], np.float32) - cv.img) * (st * 0.55)[..., None]
     if ripples:
-        # Rippeln: Wellenmuster quer zum Wind, verbogen; jede Rippel eine dunkle und eine helle Linie
-        # ripples: a wave pattern across the wind, bent; each ripple one dark and one light line
-        ii, jj = cv.w, cv.h
-        yy, xx = np.mgrid[0:jj, 0:ii].astype(np.float32)
-        wx = x0 + (xx + 0.5) / cv.sx
-        wy = y1 - (yy + 0.5) / cv.sy
-        lam = max(1.6, 3.2 / max(cv.sx, 0.05) ** 0.0)
-        n = A.fbm(jj, ii, max(8.0, cv.w / 24), seed + 9, 3) - 0.5
-        ph = (wx * 0.94 + wy * 0.34) / lam + n * 6.0 + 0.6 * np.sin(wy / 23.0)
-        f = ph - np.floor(ph)
-        dens = np.clip((A.fbm(jj, ii, max(6.0, cv.w / 14), seed + 13, 2) - 0.35) * 3.0, 0, 1)
-        px_per = lam * cv.sx
-        if px_per > 2.5:
-            dark = (f < 0.12) * dens
-            lit = ((f > 0.12) & (f < 0.2)) * dens
-            cv.img += (np.asarray(cols['dark'], np.float32) - cv.img) * (dark * 0.75)[..., None]
-            cv.img += (np.asarray(cols['light'], np.float32) - cv.img) * (lit * 0.7)[..., None]
+        # Rippeln quer zum Wind, gebogen: dunkle Linie mit hellem Saum, in Feldern / ripples across the wind, bent, in fields
+        if lam * cv.sx > 3.0:
+            n = A.fbm(jj, ii, max(8.0, cv.w / 24), seed + 9, 3) - 0.5
+            ph = (wx * 0.94 + wy * 0.34) / lam + n * 2.6 + 0.5 * np.sin(wy / 17.0)
+            f = ph - np.floor(ph)
+            dens = np.clip((A.fbm(jj, ii, max(6.0, cv.w / 10), seed + 13, 2) - 0.3) * 4.0, 0, 1)
+            dark = (f < 0.16) * dens
+            lit = ((f > 0.16) & (f < 0.27)) * dens
+            cv.img += (np.asarray(cols['dark'], np.float32) - cv.img) * (dark * 0.6)[..., None]
+            cv.img += (np.asarray(cols['light'], np.float32) - cv.img) * (lit * 0.55)[..., None]
     if crater:
         R = np.random.default_rng(seed + 21)
         cx, cy = CRATER
-        cv.disc((cx, cy), CRATER_R * 0.98, cols['ash'], 0.55, soft=60.0)
-        cv.disc((cx, cy), CRATER_R * 0.8, cols['scorch'], 0.9, soft=30.0)
-        cv.wash(cols['ash'], 0.8, 18.0, seed + 31, thr=0.55, area=(cx - CRATER_R, cy - CRATER_R, cx + CRATER_R, cy + CRATER_R))
-        # Glasflecken und leuchtende Pfuetzen (Kernfluessigkeit) / glass patches and glowing puddles (core fluid)
+        rr = np.sqrt((wx - cx) ** 2 + (wy - cy) ** 2)
+        cv.disc((cx, cy), CRATER_R * 1.05, cols['ash'], 0.45, soft=50.0)
+        cv.disc((cx, cy), CRATER_R * 0.82, cols['scorch'], 0.85, soft=24.0)
+        # Asche als flache Flecken nur im Krater (runde Maske) / ash as flat patches inside the crater only (round mask)
+        fa = A.fbm(jj, ii, max(6.0, 30.0 * cv.sx), seed + 31, 3)
+        m = (fa > 0.55) * (rr < CRATER_R * 0.95)
+        cv.img += (np.asarray(cols['ash'], np.float32) - cv.img) * (m * 0.7)[..., None]
         for i in range(26):
             a, r = R.uniform(0, 6.28), CRATER_R * R.uniform(0.15, 0.75)
             p = (cx + math.cos(a) * r, cy + math.sin(a) * r * 0.9)
             cv.disc(p, R.uniform(8, 26), cols['glass'], 0.9, squash=R.uniform(0.5, 1.0))
-        # Ascheschleier in Windrichtung (nach links) / ash veils downwind (to the left)
-        for i in range(9):
-            yv = cy + R.uniform(-CRATER_R, CRATER_R)
-            cv.line((cx - CRATER_R * 0.4, yv), (cx - CRATER_R * 2.6, yv + R.uniform(-160, 160)), R.uniform(40, 120), cols['ash'], 0.35, soft=40.0)
+        # Ascheschleier in Windrichtung: schmale harte Bahnen / ash veils downwind: narrow hard lanes
+        for i in range(14):
+            yv = cy + R.uniform(-CRATER_R * 0.8, CRATER_R * 0.8)
+            cv.line((cx - CRATER_R * 0.6, yv), (cx - CRATER_R * R.uniform(1.6, 2.8), yv + R.uniform(-120, 120)), R.uniform(6, 22), cols['ash'], 0.45)
         # Furche: Brandspur von rechts / furrow: a burn track from the right
-        cv.line((CRATER_R * 0.7, 140.0), (3000.0, 470.0), 120.0, cols['scorch'], 0.75, soft=40.0)
-        cv.line((CRATER_R * 0.7, 140.0), (3000.0, 470.0), 50.0, cols['glass'], 0.5, soft=20.0)
+        cv.line((CRATER_R * 0.7, 140.0), (3000.0, 470.0), 120.0, cols['scorch'], 0.7, soft=30.0)
+        cv.line((CRATER_R * 0.7, 140.0), (3000.0, 470.0), 46.0, cols['glass'], 0.5, soft=8.0)
     for m in marks:
         m(cv)
     return cv.image(name)
@@ -705,3 +766,22 @@ def camp(shot, at, h, cam, rot=0.0, fire=True):
     mb.pop()
     ob = mb.build(shot, 'camp', [W.arch_mat(shot, name='camp_mat')], ink=1.2, cam=cam)
     return ob, Vector((x0 + 2.2 * math.cos(math.radians(rot)) + 3.2 * math.sin(math.radians(rot)), y0 + 2.2 * math.sin(math.radians(rot)) - 3.2 * math.cos(math.radians(rot)), z0 + 0.25))
+
+
+def shard(mb, w, d, th, col, rng, mat=SH_PLATE, edge=None):
+    """
+    Abgerissene Rumpfplatte: gezackter Umriss (sieben bis neun Ecken), Plattenzellen oben, dunkle Bruchkanten.
+    A torn hull plate: a jagged outline (seven to nine corners), plate cells on top, dark broken edges.
+    """
+    n = int(rng.integers(7, 10))
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n + rng.uniform(-0.25, 0.25)
+        k = rng.uniform(0.55, 1.0) if i % 2 else rng.uniform(0.85, 1.1)
+        pts.append((math.cos(a) * w / 2 * k, math.sin(a) * d / 2 * k))
+    top = [(x, y, th) for x, y in pts]
+    mb.face(top, col, mat, [(x / 6.0, y / 3.5) for x, y in pts])
+    ec = edge if edge is not None else c('ink800', 'xeno600', 0.3)
+    for i in range(n):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+        mb.face([(x0, y0, 0.0), (x1, y1, 0.0), (x1, y1, th), (x0, y0, th)], ec, SH_PLAIN)

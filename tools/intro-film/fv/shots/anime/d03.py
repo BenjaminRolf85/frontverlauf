@@ -57,9 +57,9 @@ def build():
     back = -VEL.normalized()
     # Flammenmantel: kurze breite Flammenstriche, die an der Vorderkante entstehen und nach hinten reissen
     # flame sheath: short wide flame strokes born at the leading edge and torn backwards
-    flames = FX.Streaks(s, 'd03_flames', 90, ((0, 0, 0), (1, 1, 1)), tuple(back), (260.0, 420.0), (60.0, 170.0), (12.0, 30.0), c('fire400', 'red700', 0.35), c('flash100', 'yellow400', 0.4),
+    flames = FX.Streaks(s, 'd03_flames', 70, ((0, 0, 0), (1, 1, 1)), tuple(back), (260.0, 420.0), (40.0, 120.0), (4.0, 10.0), c('fire400', 'red700', 0.45), c('fire400', 'yellow400', 0.5),
                         seed=3, life=(0.35, 0.7), loop=True, origins=[tuple(p) for p in rim + under])
-    flames2 = FX.Streaks(s, 'd03_flames2', 50, ((0, 0, 0), (1, 1, 1)), tuple(back), (200.0, 300.0), (120.0, 300.0), (26.0, 60.0), c('red700', 'xeno600', 0.3), c('fire400', 'yellow400', 0.4),
+    flames2 = FX.Streaks(s, 'd03_flames2', 30, ((0, 0, 0), (1, 1, 1)), tuple(back), (200.0, 300.0), (90.0, 220.0), (8.0, 18.0), c('red700', 'xeno600', 0.4), c('fire400', 'red700', 0.4),
                          seed=5, life=(0.5, 0.9), loop=True, origins=[tuple(p) for p in rim])
     trail = FX.Ribbon(s, 'd03_trail', (c('fire400', 'red700', 0.4), c('fire400', 'yellow400', 0.5), A.hexc('flash100')), kind='fire', add=True, alpha=0.85, seed=4, repeat=3.0, speed=2.6)
     smoke = FX.Ribbon(s, 'd03_smoke', (c('ink900', 'xeno600', 0.3), c('xeno600', 'zyrrViolet', 0.4), c('zyrrViolet', 'alienSky300', 0.35)), kind='smoke', alpha=0.9, seed=6, repeat=4.0, speed=0.9, keep=0.5, fade=0.8)

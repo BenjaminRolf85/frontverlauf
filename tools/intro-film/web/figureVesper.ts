@@ -46,6 +46,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const T: TorsoSpec = { w: 0.43, d: 0.21, h: 0.33, slope: 0.1, neckR: 0.1, rise: 0.055, square: 0.24, z: -0.01, chest: 0.018 };
 const E = 2 + T.square! * 4;
 const SKIN = mix(mat.bone, mat.paper, 0.35);
+/** Haende: bleich wie das Gesicht, etwas waermer, damit sie nicht wie Handschuhe wirken / hands: pale as the face, a little warmer so they do not read as gloves */
+const HAND = mix(SKIN, mat.skin, 0.4);
 const RED = L.primary;
 const RED_DEEP = mix(L.primary, mat.ink, 0.62);
 const ROBE = shade(L.primary, 0.92);
@@ -153,7 +155,7 @@ function bodyCells(m: MoodArt): Cell[] {
       { name: 'sleeve', w: 176, h: 96, paint: paintSleeve },
       { name: 'cuff', w: 176, h: 64, paint: paintCuff },
       { name: 'hand', w: 64, h: 72, design: [48, 56], paint: paintSkinHand },
-      { name: 'finger', w: 56, h: 32, design: [40, 24], paint: (p: Pen) => paintSkinFinger(p, SKIN) },
+      { name: 'finger', w: 56, h: 32, design: [40, 24], paint: (p: Pen) => paintSkinFinger(p, HAND) },
       { name: 'trousers', w: 144, h: 80, paint: paintTrousers },
       { name: 'bootShaft', w: 96, h: 64, paint: paintStrap },
       { name: 'bootFoot', w: 112, h: 80, paint: paintSandal },
@@ -218,8 +220,8 @@ function body(H: Human, A: AtlasLayout): void {
   });
   legs(H, { trouser: A.get('trousers'), color: UNDER, flare: 0.1, bulk: 0.86 });
   boots(H, { shaft: A.get('bootShaft'), foot: A.get('bootFoot'), color: SANDAL, soleColor: shade(SANDAL, 0.6), gloss: 0.15, height: 0.18, size: 0.98, sole: 1.2 });
-  arms(H, { sleeve: A.get('sleeve'), cuff: A.get('cuff'), color: ROBE, cuffColor: GOLD, bulk: 1.0, cuffLen: 0.2, cuffGrow: 0.02, cuffFlare: 0.07 });
-  hands(H, { back: A.get('hand'), finger: A.get('finger'), color: SKIN });
+  arms(H, { sleeve: A.get('sleeve'), cuff: A.get('cuff'), color: ROBE, cuffColor: GOLD, bulk: 1.0, cuffLen: 0.15, cuffGrow: 0.014, cuffFlare: 0.035 });
+  hands(H, { back: A.get('hand'), finger: A.get('finger'), color: HAND });
 }
 
 /** Talar: an der Schale der Bueste, vorn geschlitzt; darunter das Untergewand / robe: at the bust's shell, slit at the front; below it the undergown */
@@ -228,7 +230,7 @@ function robe(H: Human, A: AtlasLayout): void {
   drape(H, {
     top: (a) => shellPoint(T, a, 0.02, 0.012),
     a0: Math.PI / 2 + ROBE_G, a1: 2.5 * Math.PI - ROBE_G, open: 0.22, yHem: ROBE_HEM,
-    spread: (v) => 0.02 + 0.3 * Math.pow(v, 1.15), folds: ROBE_FOLDS, ripple: 0.034, kx: 1.08, kz: 1.05, back: 0.07, lift: 0.0,
+    spread: (v) => 0.012 + 0.27 * Math.pow(v, 1.3), folds: ROBE_FOLDS, ripple: 0.034, kx: 0.96, kz: 1.02, back: 0.07, lift: 0.0,
     nu: 120, nv: 56, region: A.get('robe'), inner: A.get('robeIn'), thick: 0.014, color: ROBE, innerColor: ROBE_IN, crease: 0.5,
     bone: 'root', clothTop: -0.25, power: 1.2, skin: spine,
   });

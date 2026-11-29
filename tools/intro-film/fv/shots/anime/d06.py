@@ -28,9 +28,9 @@ from ... import world as W
 
 DUR = 3.0
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
-SUN = (2.0, 3.5)
-STAGE = Vector((0.0, 16.0, 1.35))      # Treppenkopf: Malachar / top of the steps: Malachar
-TOWER = Vector((1.5, 24.0, 0.0))
+SUN = (5.0, 10.5)
+STAGE = Vector((0.0, 16.0, 2.24))      # Treppenkopf: Malachar / top of the steps: Malachar
+TOWER = Vector((9.0, 25.0, 0.0))
 
 
 def red_sky(s, centre):
@@ -81,9 +81,9 @@ def village(s, cam, pal):
     mb = W.MeshB()
     adobe, adobe2, dark, wood = pal
     # Treppe und Plattform / steps and platform
-    for i in range(6):
-        w_ = 8.0 - i * 0.5
-        mb.box(STAGE.x - w_ / 2, STAGE.y - 4.0 + i * 0.55, 0.0, STAGE.x + w_ / 2, STAGE.y + 4.0, 0.225 * (i + 1), c(adobe, dark, 0.08 * (i % 2)), S.MAT['plain'], bay=2.0, floor=1.0)
+    for i in range(8):
+        w_ = 8.0 - i * 0.4
+        mb.box(STAGE.x - w_ / 2, STAGE.y - 4.6 + i * 0.5, 0.0, STAGE.x + w_ / 2, STAGE.y + 4.0, 0.28 * (i + 1), c(adobe, dark, 0.08 * (i % 2)), S.MAT['plain'], bay=2.0, floor=1.0)
     # Glockenturm: Schaft, Gesims, Glockenstube mit Bogen (Saeulen an den Ecken), Kuppel, Spitze / bell tower
     tx, ty = TOWER.x, TOWER.y
     mb.box(tx - 2.8, ty - 2.8, 0.0, tx + 2.8, ty + 2.8, 14.0, adobe, S.MAT['slit'], bay=2.8, floor=4.6)
@@ -107,6 +107,8 @@ def village(s, cam, pal):
                 x = side * (8.5 + i * (7.5 + 2 * row) + R.uniform(-1, 1))
                 y = y0 + R.uniform(-3, 4) + abs(x) * 0.12
                 w_, d_, h_ = R.uniform(5, 8), R.uniform(5, 7), R.uniform(3.4, 6.0)
+                if abs(x - TOWER.x) < 7.5 and abs(y - TOWER.y) < 7.5:
+                    continue
                 col = adobe if (i + row) % 2 else adobe2
                 mb.box(x - w_ / 2, y - d_ / 2, 0.0, x + w_ / 2, y + d_ / 2, h_, col, S.MAT['res'] if i % 3 else S.MAT['plain'], bay=2.6, floor=3.0, top=c(col, dark, 0.2))
                 mb.dens = 0.3
@@ -143,10 +145,10 @@ def build():
     s = L.Shot(DUR)
     c = A.cmix
     R = np.random.default_rng(23)
-    s.cam.data.lens = 32
+    s.cam.data.lens = 46
     s.cam.data.clip_start, s.cam.data.clip_end = 0.3, 14000.0
-    cam = Vector((-1.6, -6.0, 0.95))
-    aim = Vector((0.3, 16.0, 4.4))
+    cam = Vector((-1.3, 2.4, 0.75))
+    aim = Vector((0.1, 16.0, 4.3))
     s.look(cam, aim)
     # Sonne hinter dem Turm: Gegenlicht, die Figuren werden Umrisse mit Lichtsaum / sun behind the tower: back light
     sdir = LD.light(s, LD.lin('vesperBlood', 'ink900', 0.55), LD.lin('red700', 'vesperBlood', 0.35), LD.lin('fire400', 'sunDusk', 0.35), 182.0, 7.0)
@@ -172,11 +174,11 @@ def build():
     LD.face_keys(mal, SFF.FIGS['vesper'], [(0.0, 'rapture', 0.0), (0.95, 'rapture', 1.0)], step=True)
     # Kniende Glaeubige in Reihen, mit dem Gesicht zum Propheten; nah: grosse Ruecken / kneeling faithful in rows facing the prophet
     cult = []
-    rows = ((2.0, 3, 2.2), (4.8, 5, 2.0), (7.6, 6, 1.9), (10.2, 7, 1.8), (12.6, 8, 1.7))
+    rows = ((4.6, 3, 2.3), (6.9, 5, 2.0), (9.1, 6, 1.9), (11.0, 7, 1.8), (12.8, 8, 1.7))
     for r, (y, n, gap) in enumerate(rows):
         for i in range(n):
             x = (i - (n - 1) / 2) * gap + R.uniform(-0.3, 0.3) + (0.6 if r % 2 else 0.0)
-            if abs(x - cam.x) < 0.9 and y < 3.0:
+            if (abs(x - cam.x) < 1.0 and y < 5.0) or (r == 0 and x > 0.5):
                 continue
             ph = R.uniform(0, 1)
             f = SFF.cultist(s, loc=(x, y + R.uniform(-0.3, 0.3), 0.0), rot=math.degrees(math.atan2(-x, -(STAGE.y - y))) + R.uniform(-8, 8), pose=PS.CULT_BOW,

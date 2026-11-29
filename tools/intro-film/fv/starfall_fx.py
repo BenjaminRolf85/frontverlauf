@@ -39,7 +39,8 @@ def _quads(shot, name, n, mat):
 
 def streak_mat(name):
     """Strich: u quer (weicher Rand), v laengs: v = 1 Kopf hell, zum Schwanz ausdunkelnd; additiv / stroke: additive"""
-    m = W.sprite_mat(name, attr_col=True, add=True, shape='vfade', keep=1.0)
+    # spitz auslaufend zu beiden Seiten und zum Schwanz (keine Rechtecke) / tapering to both sides and towards the tail (no rectangles)
+    m = W.sprite_mat(name, attr_col=True, add=True, shape='hfade', keep=1.0)
     return m
 
 
@@ -207,6 +208,20 @@ def puff_cards(shot, name, seeds, dark, mid, light, rim=None, size=(384, 384)):
     return img, uvs
 
 
+def padded_puffs(name, seeds, dark, light, rim, size=256, pad=0.3):
+    """Ballenbilder mit freiem Rand (die Ballen werden nicht am Kartenrand abgeschnitten) / lump pictures with a free margin"""
+    tiles = []
+    for sd in seeds:
+        t = AT._puff(sd, dark, light, rim, n=9, size=(size, size), flat_base=False)
+        P = int(size * pad)
+        big = np.zeros((size + 2 * P, size + 2 * P, 4), np.float32)
+        big[P:P + size, P:P + size] = t
+        tiles.append(big)
+    img = np.concatenate(tiles, 1)
+    k = len(seeds)
+    return W.image(name, img), [(i / k + 0.002, 0.0, (i + 1) / k - 0.002, 1.0) for i in range(k)]
+
+
 class Fireball:
     """
     Feuerball als Haufen gemalter Ballenkarten: im Kern hell (gelb-weiss), aussen Glut, oben steigender dunkler Rauch;
@@ -222,9 +237,9 @@ class Fireball:
         self.layers = []
         for k, (dk, lt, rim, cnt, sc, up, lag) in enumerate((
                 (c('fire400', 'red700', 0.5), c('yellow400', 'flash100', 0.5), A.hexc('flash100'), n // 2, 1.0, 0.35, 0.0),
-                (c('smoke700', 'xeno600', 0.4), c('fire400', 'smoke400', 0.5), c('fire400', 'yellow400', 0.5), n // 2, 1.25, 0.9, 0.15),
-                (c('ink800', 'smoke700', 0.5), c('smoke400', 'zyrrViolet', 0.35), None, n // 3, 1.5, 1.4, 0.35))):
-            img, uvs = AT.puff_atlas('%s_%d' % (name, k), (3 + k * 5, 7 + k * 5, 11 + k * 5), dk, lt, rim=rim, size=(320, 320), n=9, flat_base=False)
+                (c('red700', 'xeno600', 0.35), c('fire400', 'red500', 0.35), c('yellow400', 'fire400', 0.4), n // 2, 1.25, 0.9, 0.15),
+                (c('ink800', 'xeno600', 0.45), c('xeno600', 'zyrrViolet', 0.45), c('zyrrViolet', 'fire400', 0.35), n // 3, 1.5, 1.4, 0.35))):
+            img, uvs = padded_puffs('%s_%d' % (name, k), (3 + k * 5, 7 + k * 5, 11 + k * 5), dk, lt, rim)
             mat = W.sprite_mat('%s_%d' % (name, k), tex=img, attr_col=True, keep=0.95 - 0.3 * k)
             me, ob = _quads(shot, '%s_%d' % (name, k), cnt, mat)
             uvl = []
@@ -235,7 +250,7 @@ class Fireball:
             a = R.uniform(0, 2 * math.pi, cnt)
             el = R.uniform(-0.1, 1.0, cnt)
             dirs = np.stack([np.cos(a) * (1 - 0.5 * el), np.sin(a) * (1 - 0.5 * el), el + up], 1)
-            self.layers.append(dict(me=me, ob=ob, dirs=dirs, var=R.uniform(0.6, 1.2, cnt), sc=sc, lag=lag, col=np.ones((4 * cnt, 4), np.float32), up=up))
+            self.layers.append(dict(me=me, ob=ob, dirs=dirs, var=R.uniform(0.6, 1.2, cnt), sc=sc, lag=lag * 2.0, col=np.ones((4 * cnt, 4), np.float32), up=up, zoff=(0.0, 0.45, 0.9)[k]))
 
     def update(self, t):
         M = self.shot.cam.matrix_world
@@ -244,7 +259,7 @@ class Fireball:
             age = max(0.0, t - self.t0 - ly['lag'])
             on = t >= self.t0 + ly['lag']
             g = 1 - math.exp(-age * 2.6) + 0.12 * age
-            pos = self.origin + ly['dirs'] * (self.r * g * ly['var'])[:, None] + np.array([0, 0, self.rise * (age ** 1.3) * 0.18 * ly['up']])
+            pos = self.origin + ly['dirs'] * (self.r * g * ly['var'])[:, None] + np.array([0, 0, self.rise * (age ** 1.3) * 0.18 * ly['up'] + self.r * ly['zoff'] * g])
             sz = self.r * ly['sc'] * (0.35 + 0.6 * g) * ly['var'] * on
             fade = math.exp(-max(0.0, age - 0.6) * 0.5) if ly['lag'] == 0.0 else 1.0
             n = len(ly['var'])
@@ -316,9 +331,11 @@ def impact_frames(shot, sky=None):
     Impact frames: a white plane in front of the camera and speed lines; set(kind) with kind in (None, 'white', 'bw').
     Black on white: all faces black, sky and haze white (as B02).
     """
-    white = L.cam_plane(shot, L.flat('white', name='imp_white'), dist=0.3, scale=1.3, name='imp_white')
+    # vor der Kamera, aber hinter der Nahgrenze / in front of the camera but beyond the near clip
+    d0 = max(0.3, shot.cam.data.clip_start * 1.6)
+    white = L.cam_plane(shot, L.flat('white', name='imp_white'), dist=d0, scale=1.3, name='imp_white')
     white.visible_shadow = False
-    lines = L.speed_lines(shot, n=72, dist=0.32, seed=11, inner=0.22, color='ink')
+    lines = L.speed_lines(shot, n=72, dist=d0 * 1.05, seed=11, inner=0.22, color='ink')
     lines.visible_shadow = False
     hz = W.haze_group().nodes['color'].outputs[0]
     state = {'hz': tuple(hz.default_value), 'lights': None}
@@ -434,7 +451,7 @@ def growth_map(size, seed, centre=(0.5, 0.5), tendrils=9, aniso=(1.0, 1.0)):
     t = np.clip(t / 0.52, 0, 1)
     g = (A.fbm(h, w, size / 18.0, seed + 3, 3) > 0.52).astype(np.float32)
     vn = A.fbm(h, w, size / 7.0, seed + 5, 3)
-    veins = (np.abs(vn - 0.5) < 0.012).astype(np.float32) * (r < 0.45)
+    veins = (np.abs(vn - 0.5) < 0.006).astype(np.float32) * (r < 0.45)
     return np.stack([t, g, veins, np.ones_like(t)], 2)
 
 
@@ -465,6 +482,63 @@ def kern_face(size=(640, 400), state='on'):
         img[d < 0.075] = core
     m = (np.abs(Y - 0.72) < 0.022) & (np.abs(X - 0.5) < 0.17)
     img[m] = glow
+    # drei Sechsecke ueber den Augen (wie im Portraet) / three hexagons above the eyes (as in the portrait)
+    for cx in (0.38, 0.5, 0.62):
+        dx, dy = np.abs(X - cx) * w / h, np.abs(Y - 0.13)
+        hexm = (dy < 0.05) & (dx * 0.866 + dy * 0.5 < 0.05)
+        img[hexm] = core
+        ring = (dy < 0.065) & (dx * 0.866 + dy * 0.5 < 0.065) & ~hexm
+        img[ring] = img[ring] * 0.4 + glow * 0.6
     # Rahmenlicht oben / frame light on top
     img[Y < 0.03] = img[Y < 0.03] * 0.5 + glow * 0.5
     return img
+
+
+class Plume:
+    """
+    Rauchsaeule aus gemalten Wolkenkarten (zwei Toene und ein heller Saum zur Lichtseite), entlang einer Bahn, die mit
+    dem Wind umbiegt; die Karten steigen langsam und quellen ein wenig (kein Kreislauf: in wenigen Sekunden wandert
+    Rauch kaum). Die Karten werden von oben nach unten angelegt: die unteren liegen vorn.
+    A smoke column of painted cloud cards (two tones and a light fringe towards the light), along a path bending over
+    with the wind; the cards rise slowly and billow a little (no cycle: in a few seconds smoke hardly travels). The cards
+    are laid out from top to bottom: the lower ones lie in front.
+    """
+
+    def __init__(self, shot, name, origin, dark, light, rim=None, n=16, rise=500.0, wind=(-300.0, 0.0), size=(30.0, 160.0), seed=3, drift=6.0, alpha=1.0):
+        R = np.random.default_rng(seed)
+        img, uvs = padded_puffs(name, (seed, seed + 4, seed + 8, seed + 12), dark, light, rim)
+        mat = W.sprite_mat(name, tex=img, attr_col=True, keep=0.5)
+        self.me, self.ob = _quads(shot, name, n, mat)
+        uvl = []
+        for i in range(n):
+            u0, v0, u1, v1 = uvs[int(R.integers(0, len(uvs)))]
+            if R.random() < 0.5:
+                u0, u1 = u1, u0
+            uvl += [u0, v0, u1, v0, u1, v1, u0, v1]
+        self.me.uv_layers[0].data.foreach_set('uv', np.asarray(uvl, np.float32))
+        self.shot, self.n, self.drift = shot, n, drift
+        s_ = np.linspace(1.0, 0.0, n) + R.uniform(-0.02, 0.02, n)
+        s_ = np.clip(s_, 0.0, 1.0)
+        o = np.array(origin, np.float64)
+        wv = np.array([wind[0], wind[1], 0.0])
+        self.pos = o + np.outer(s_ ** 1.6, wv) + np.outer(s_ ** 0.85, [0, 0, rise]) + np.stack([R.uniform(-0.3, 0.3, n), R.uniform(-0.3, 0.3, n), np.zeros(n)], 1) * (size[0] + (size[1] - size[0]) * s_[:, None] ** 0.75) * 0.5
+        self.sz = (size[0] + (size[1] - size[0]) * s_ ** 0.75) * R.uniform(0.85, 1.15, n)
+        self.ph = R.uniform(0, 6.28, n)
+        col = np.ones((4 * n, 4), np.float32)
+        col[:, 3] = alpha
+        self.me.color_attributes['Col'].data.foreach_set('color', col.ravel())
+
+    def update(self, t):
+        M = self.shot.cam.matrix_world
+        right, upv = np.array(M.col[0][:3]), np.array(M.col[1][:3])
+        k = 1.0 + 0.04 * np.sin(t * 0.8 + self.ph)
+        p = self.pos + np.outer(np.ones(self.n), [0, 0, self.drift * t]) * (0.5 + self.sz[:, None] / self.sz.max())
+        sz = self.sz * k * 0.5
+        v = np.empty((self.n, 4, 3))
+        rv, uv_ = np.outer(sz, right), np.outer(sz, upv)
+        v[:, 0] = p - rv - uv_
+        v[:, 1] = p + rv - uv_
+        v[:, 2] = p + rv + uv_
+        v[:, 3] = p - rv + uv_
+        self.me.vertices.foreach_set('co', v.ravel())
+        self.me.update()

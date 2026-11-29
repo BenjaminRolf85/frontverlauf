@@ -28,7 +28,7 @@ from ... import world as W
 DUR = 3.0
 T_EYE, T_HEAD0, T_HEAD1, T_SCREEN = 0.35, 0.7, 1.7, 1.55
 HERO = Vector((0.0, 0.0, 0.0))
-SCREEN = Vector((0.0, 9.0, 4.2))
+SCREEN = Vector((0.0, 12.0, 5.0))
 
 
 def hall(s, cam):
@@ -70,7 +70,7 @@ def hall(s, cam):
     # Decke und Rueckwand mit Schirmrahmen / ceiling and back wall with the screen frame
     mb.box(-10.0, -6.0, 10.0, 10.0, 36.0, 10.4, dark, 0)
     mb.box(-10.0, SCREEN.y + 0.6, 0.0, 10.0, SCREEN.y + 1.0, 10.0, dark, S.MAT['plain'], bay=2.0, floor=2.0)
-    mb.box(SCREEN.x - 3.6, SCREEN.y + 0.3, SCREEN.z - 2.3, SCREEN.x + 3.6, SCREEN.y + 0.6, SCREEN.z + 2.3, edge, 0)
+    mb.box(SCREEN.x - 2.8, SCREEN.y + 0.3, SCREEN.z - 1.8, SCREEN.x + 2.8, SCREEN.y + 0.6, SCREEN.z + 1.8, edge, 0)
     ob = mb.build(s, 'd07_hall', mats, ink=0.9, cam=cam)
     # Boden: Platten mit Fugen, Glanz der Lichter / floor: plates with joints, gleam of the lights
     area = (-12.0, -8.0, 12.0, 38.0)
@@ -100,7 +100,7 @@ def build():
     for st in ('boot', 'on'):
         img = W.image('kern_%s' % st, FX.kern_face(state=st))
         m = W.sprite_mat('kern_%s' % st, tex=img, keep=1.0)
-        me = bpy_plane(s, 'd07_screen_%s' % st, 7.0, 4.4, m)
+        me = bpy_plane(s, 'd07_screen_%s' % st, 5.2, 3.25, m)
         me.location = (SCREEN.x, SCREEN.y + 0.25, SCREEN.z)
         faces[st] = me
     # der Held vorn und die schlafenden Reihen (gebackene Kopien) / the hero in front and the sleeping rows (baked copies)

@@ -27,9 +27,10 @@ import { paintBootFootBase, paintBootShaftBase, plate, pouch, rod } from './figu
 
 const Lk = look('nexus');
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const ICE = mix(Lk.secondary, mat.paper, 0.25);
-const ICE_SH = mix(Lk.secondary, Lk.primary, 0.35);
-const STEEL = shade(Lk.primary, 0.85);
+/** Platten: dunkler Stahl der NEXUS, Kanten und Zierteile in Eis-Weiss / plates: dark NEXUS steel, edges and trims in ice white */
+const ICE = mix(mix(Lk.primary, mat.ink, 0.55), Lk.secondary, 0.18);
+const ICE_SH = mix(Lk.primary, mat.ink, 0.6);
+const STEEL = mix(Lk.secondary, mat.paper, 0.2);
 const JOINT = mix(mat.ink, mat.darkMid, 0.5);
 const GLOW = col(semantic.caveGlowTeal);
 const CYAN = mix(Lk.primary, mat.white, 0.1);
@@ -44,7 +45,7 @@ const ROWS: TrunkRow[] = [
   [0.365, 0.11, 0.1, -0.012, 2.4], [0.33, 0.21, 0.13, -0.012, 3], [0.29, 0.31, 0.155, -0.012, 3.4], [0.22, 0.345, 0.18, -0.01, 3.6], [0.08, 0.33, 0.19, -0.006, 3.4],
   [-0.06, 0.27, 0.17, -0.004, 3], [-0.2, 0.24, 0.15, -0.002, 2.8], [-0.32, 0.27, 0.16, -0.004, 2.8], [-0.45, 0.31, 0.18, -0.008, 3], [HEM, 0.32, 0.19, -0.01, 3],
 ];
-const HEAD_C = V(0, 0.68, 0.02), HEAD_R = V(0.155, 0.175, 0.17);
+const HEAD_C = V(0, 0.7, 0.02), HEAD_R = V(0.18, 0.2, 0.195);
 
 // ---------- Zeichnung / drawing ----------
 
@@ -170,7 +171,7 @@ function body(H: Human, A: AtlasLayout): void {
   });
   // Hals: drei Ringe und zwei Kabel / neck: three rings and two cables
   sk.part(sk.chain(['chest', 'neck', 'head'], [0.04, 0.04, 0.04]), () => {
-    for (let i = 0; i < 3; i++) b.add(limb([V(0, 0.38 + i * 0.045, -0.005), V(0, 0.41 + i * 0.045, -0.002)], (_d, a) => ell(0.074 - i * 0.004, 0.08 - i * 0.004, a), { seg: 18, step: 0.015, region: A.get('blank'), out: V(0, 0, 1), color: i % 2 ? STEEL : JOINT, cap0: 0.004, cap1: 0.004 }), null, { crease: 0.9, gloss: 0.5 });
+    b.add(limb([V(0, 0.36, -0.005), V(0, 0.56, 0.0)], (d, a) => ell(0.07, 0.076, a) * (1 - 0.12 * Math.sin(Math.PI * d / 0.2)), { seg: 18, step: 0.02, region: A.get('blank'), out: V(0, 0, 1), color: JOINT, cap0: 0.004, cap1: 0.004 }), null, { crease: 0.6, gloss: 0.5 });
     for (const s of [-1, 1]) b.add(limb([V(s * 0.06, 0.36, -0.04), V(s * 0.07, 0.45, -0.03), V(s * 0.05, 0.55, -0.02)], () => 0.012, { seg: 8, step: 0.02, region: A.get('blank'), out: V(s, 0, 0), color: JOINT }), null, { crease: 0.5 });
   });
   // Schulterkugeln, Ellbogenkugeln, Schulterplatten / shoulder balls, elbow balls, shoulder plates
@@ -190,7 +191,7 @@ function body(H: Human, A: AtlasLayout): void {
   arms(H, { sleeve: A.get('arm'), cuff: A.get('blank'), color: ICE, cuffColor: STEEL, bulk: 0.9, cuffLen: 0.1, cuffGrow: 0.016 });
   hands(H, { back: A.get('palm'), finger: A.get('finger'), color: ICE_SH });
   legs(H, { trouser: A.get('leg'), color: ICE, flare: 0.0, bulk: 0.84 });
-  boots(H, { shaft: A.get('shaft'), foot: A.get('foot'), color: STEEL, soleColor: JOINT, gloss: 0.5, height: 0.3, size: 1.0, sole: 1.4 });
+  boots(H, { shaft: A.get('shaft'), foot: A.get('foot'), color: STEEL, soleColor: JOINT, gloss: 0.5, height: 0.56, size: 1.0, sole: 1.4 });
 }
 
 /** Helm mit Visier und Ohrscheiben (das Auge ist ein eigenes Teil) / helmet with visor and ear discs (the eye is a piece of its own) */

@@ -186,7 +186,7 @@ const FACE_SHEPHERD: FaceSpec = {
   skin: shade(mix(SKIN, mat.wood, 0.42), 0.96), iris: shade(mat.wood, 0.62),
   eye: { ...FACE_OLD.eye, w: 0.17, h: 0.084, upper: 0.26, crease: 0.05, bag: 0.9, irisR: 0.074 },
   brow: { thick: 0.12, colour: HAIR_GREY, arch: 0.02, wild: 0.8, strands: 4, slope: -0.01 },
-  age: 0.85, gaunt: 0.7, stubble: 1, glint: C.flash100,
+  age: 0.85, gaunt: 0.7, stubble: 1, glint: C.alienMoon100,
 };
 const HAIR_SHORT: HairSpec = { colour: HAIR_DARK, front: 99, side: 74, nape: 78, lift: 0.14, jag: [9, 4], soft: true };
 const PEOPLE: Record<string, Person> = {
@@ -285,15 +285,18 @@ function reflection(p: Pen, M: ReturnType<typeof faceMap>, s: 1 | -1, ex: number
   const w = F.eye.w, h = F.eye.h * hk, tl = F.eye.tilt ?? 0, ct = Math.cos(tl), sn = Math.sin(tl);
   const Lp = (a: number, b: number) => M.P(s * (ex + a * w * ct - b * h * sn), ey + a * w * sn + b * h * ct);
   const r = M.u((F.eye.irisR ?? F.eye.h * 0.9) * (big ? 0.9 : 1)), [ix, iy] = Lp(0, 0.33);
-  const g = F.glint!, k = big ? 1.0 : 0.55;
-  // Schweif von oben links nach unten rechts (das Licht faellt) / trail from the upper left to the lower right (the light falls)
-  const a: [number, number] = [ix - r * 0.62 * k, iy - r * 0.55 * k], b: [number, number] = [ix + r * 0.18, iy + r * 0.12];
-  p.mark([a, b], r * (big ? 0.2 : 0.12), g, 0.9, { taper: 0.85 });
-  p.spot(b[0], b[1], r * (big ? 0.26 : 0.15), mix(g, mat.white, 0.5));
-  if (big) {
-    p.spot(b[0], b[1], r * 0.52, g, 0.35);
-    p.spot(ix - r * 0.42, iy + r * 0.4, r * 0.12, mat.white, 0.9);
-  }
+  const g = F.glint!, k = big ? 1.0 : 0.6, hot = mix(g, mat.white, 0.55);
+  // Schweif von oben links nach unten rechts (das Licht faellt), heller Kopf mit Strahlenkreuz
+  // trail from the upper left to the lower right (the light falls), a bright head with a cross of rays
+  const a: [number, number] = [ix - r * 1.9 * k, iy - r * 1.1 * k], b: [number, number] = [ix + r * 0.12, iy + r * 0.08];
+  if (big) p.spot(b[0], b[1], r * 0.8, g, 0.6);
+  p.mark([a, b], r * (big ? 0.34 : 0.22), g, 1, { taper: 0.85 });
+  p.mark([[a[0] + r * 0.1, a[1] + r * 0.08], b], r * (big ? 0.12 : 0.07), hot, 1, { taper: 0.8 });
+  p.spot(b[0], b[1], r * (big ? 0.42 : 0.24), hot);
+  const ray = r * (big ? 1.1 : 0.55), rw = r * (big ? 0.09 : 0.06);
+  p.mark([[b[0] - ray, b[1]], [b[0] + ray, b[1]]], rw, hot, 1, { taper: 0.9 });
+  p.mark([[b[0], b[1] - ray], [b[0], b[1] + ray]], rw, hot, 1, { taper: 0.9 });
+  if (big) p.spot(ix - r * 0.42, iy + r * 0.42, r * 0.12, mat.white, 0.9);
 }
 
 /** Haar: s rundum, t vom Scheitel zum Rand: Straehnen / hair: s around, t from the crown to the edge: strands */
@@ -1023,3 +1026,5 @@ for (const [name, moods] of [['banker', ['wide', 'widehalf', 'blink']], ['boy', 
   CIVIL_FIGURES[`fig_civil_${name}_head`] = () => buildCivil(name, 'head');
   for (const m of moods) CIVIL_FIGURES[`figatlas_civil_${name}_${m}`] = () => civilFaceAtlas(name, m);
 }
+// Stufe D1: Kopf des Hirten je Miene als eigenes Teil (hart umgeschaltet) / stage D1: the shepherd's head per expression as a piece of its own (switched hard)
+for (const m of ['up', 'star', 'flare', 'blink'] as Mood[]) CIVIL_FIGURES[`fig_civil_shepherd_head_${m}`] = () => buildCivil('shepherd', 'head', m);
