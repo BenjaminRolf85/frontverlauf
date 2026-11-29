@@ -407,14 +407,15 @@ class Meridon:
             mb.cbox(30, 0, 108 + k * 22, 9 - k * 1.5, 9 - k * 1.5, 1.6, 'nexusGlow', emit=1.0 if self.nexus_lit > 0.5 else lit)
         mb.pop()
         # Zufahrt: eine Lampenkette den Hang hinab zur Stadt bindet das Werk an den Boden / the approach: a chain of lamps down the slope to the city ties the plant to the ground
-        for k in range(30):
-            u = k / 29.0
-            lx, ly = x0 - 100 - 230 * u + 70 * math.sin(u * 5.0), y0 - 130 - 560 * u
-            mb.card((lx, ly, height(lx, ly) + 14.0), 13 + 12 * u, 13 + 12 * u, self.cam, 'nexusIce' if k % 5 == 0 else 'nexusGlow', mat=2, alpha=(0.9 - 0.4 * u) * min(1.0, self.nexus_beam + 0.25))
+        for k in range(16):
+            u = k / 15.0
+            lx, ly = x0 - 90 - 240 * u + 80 * math.sin(u * 4.4), y0 - 120 - 600 * u
+            mb.card((lx, ly, height(lx, ly) + 16.0), 22 + 10 * u, 22 + 10 * u, self.cam, 'nexusIce', mat=2, alpha=min(1.0, 2.2 * self.nexus_beam))
+            mb.card((lx, ly, height(lx, ly) + 16.0), 60 + 20 * u, 60 + 20 * u, self.cam, 'nexusGlow', mat=2, alpha=min(1.0, 0.55 * self.nexus_beam))
         top = (x0 + 30 * 1.35, y0, z + 190 * 1.35)
         mb.card((x0 + 20, y0 - 40, z + 50), 520, 170, self.cam, 'nexusGlow', mat=2, alpha=0.4 * self.nexus_beam)
         # Schein auf dem Hang zu Fuessen des Werks / glow on the slope at the plant's feet
-        mb.card((x0, y0 - 170, z - 48), 980, 190, self.cam, 'nexusGlow', mat=2, alpha=0.5 * self.nexus_beam)
+        mb.card((x0, y0 - 170, z - 48), 980, 190, self.cam, 'nexusGlow', mat=2, alpha=0.75 * self.nexus_beam)
         mb.card(top, 60, 60, self.cam, 'nexusIce', mat=2, alpha=min(1.0, 1.2 * self.nexus_beam))
         # Lichtsaeule in den Himmel / pillar of light into the sky
         mb.card((top[0], top[1], top[2] + 330), 16, 660, self.cam, 'nexusGlow', mat=3, alpha=self.nexus_beam, up=(0, 0, 1))

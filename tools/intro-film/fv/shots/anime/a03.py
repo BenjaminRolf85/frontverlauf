@@ -34,7 +34,7 @@ from . import a02 as A02
 
 DUR = 3.0
 CAM = (92.2, 70.4)
-PITCH = (2.0, 7.8)
+PITCH = (1.4, 6.7)
 AZ = -3.5
 # Terrasse: x0, x1, Vorderkante y, Wand y / terrace: x0, x1, front edge y, wall y
 TER = (82.0, 100.6, 90.3, 95.4)
@@ -54,7 +54,7 @@ def build():
     rot, d = A.sun_rot(-150.0, 20.0)
     s.sunlight(rot=tuple(rot))
     s.toon.set_light(A.lin(c(c('sky700', 'skyMid', 0.4), 'sunDusk', 0.26)), A.lin(c('sunDusk', 'paper50', 0.3) * 0.9), tuple(x * 1.15 for x in A.lin(c('paper50', 'yellow400', 0.3))[:3]) + (1,))
-    s.sun.data.shadow_maximum_resolution = 0.03
+    s.sun.data.shadow_maximum_resolution = 0.025
     cam = (CAM[0], CAM[1], YARD_Z + 1.3)
     s.look(cam, (CAM[0] - 1.0, 95, 12))
     city = M.Meridon(s, cam, lit=0.55, glass=c('sunDusk', 'sky700', 0.45), far=False, ships=False, people=False, rows=[0, 1, 2, 3, 4], mirror=False, ink=1.6, avenue=False)

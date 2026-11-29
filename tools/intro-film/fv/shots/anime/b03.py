@@ -39,7 +39,7 @@ CRATERS = [(-9.0, 15.5, 3.6, 1.1), (11.5, 13.0, 2.6, 0.8), (-21.0, 30.0, 5.0, 1.
 TRENCH = [([(17.0, 22.0), (33.0, 26.0), (56.0, 23.0), (90.0, 30.0)], 2.0, 1.6), ([(-90.0, 76.0), (-52.0, 82.0), (-30.0, 77.0)], 2.4, 1.8)]
 # Fahnen der Verteilungskriege: zwei ungleiche Bahnen, noch keine Fraktionszeichen (oben, unten)
 # flags of the distribution wars: two unequal bands, no faction devices yet (top, bottom)
-FLAGS = (('red700', 'ink700'), ('teal500', 'brass400'), ('yellow500', 'ink700'), ('blue600', 'sand300'), ('olive500', 'orange500'), ('paper200', 'smoke700'))
+FLAGS = (('red700', 'ink700'), ('teal500', 'paper200'), ('yellow500', 'ink700'), ('paper200', 'smoke700'), ('olive500', 'orange500'), ('rust600', 'paper200'))
 
 
 def war_sky(s, centre, name='sky_b03'):
