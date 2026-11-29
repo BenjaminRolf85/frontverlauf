@@ -34,7 +34,7 @@ from . import troops as T
 from . import world as W
 
 # Version der gemalten Bilder dieser Welt (erhoehen, wenn sich ein Maler aendert) / version of this world's painted pictures
-VV = 3
+VV = 4
 c = A.cmix
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 
@@ -317,11 +317,14 @@ class Aurora:
 # ---------- Lichtboegen / arcs ----------
 class Arc:
     """
-    Lichtbogen zwischen zwei Punkten: gezackte helle Linie mit Lichthof, die alle zwei Bilder neu springt und in Stoessen
-    zuendet. / an arc between two points: a jagged bright line with a halo, jumping anew every two frames and firing in bursts.
+    Lichtbogen zwischen zwei Punkten: gezackte helle Linie mit Lichthof, die in kurzen Stoessen zuendet. Waehrend eines
+    Stosses behaelt der Bogen seine Gestalt und zittert nur leicht (alle zwei Bilder): voellig neue Zacken je Bild
+    liessen das ganze Bild flackern.
+    An arc between two points: a jagged bright line with a halo firing in short bursts. During a burst the arc keeps its
+    shape and only trembles slightly (every two frames): entirely new jags per frame made the whole picture flicker.
     """
 
-    def __init__(self, shot, a, b, seed=1, n=9, width=0.16, jitter=0.11, period=1.3, duty=0.55, phase=0.0):
+    def __init__(self, shot, a, b, seed=1, n=9, width=0.1, jitter=0.075, period=1.3, duty=0.3, phase=0.0):
         self.a, self.b, self.n, self.seed, self.width, self.jitter = a, b, n, seed, width, jitter
         self.period, self.duty, self.phase = period, duty, phase
         self.shot = shot
@@ -329,7 +332,7 @@ class Arc:
         me.from_pydata([(0, 0, 0)] * (4 * n * 2), [], [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(2 * n)])
         ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
         core, halo = W.col(c('velkarArc', 'white', 0.5)), W.col(c('velkarTeal', 'velkarArc', 0.5))
-        cols = [(core[0], core[1], core[2], 1.0)] * (4 * n) + [(halo[0], halo[1], halo[2], 0.3)] * (4 * n)
+        cols = [(core[0], core[1], core[2], 1.0)] * (4 * n) + [(halo[0], halo[1], halo[2], 0.2)] * (4 * n)
         ca.data.foreach_set('color', np.asarray(cols, np.float32).ravel())
         me.uv_layers.new(name='UVMap')
         me.materials.append(W.sprite_mat('vk_arc', attr_col=True, add=True, keep=1.0))
@@ -345,12 +348,15 @@ class Arc:
         n = self.n
         co = np.zeros((8 * n, 3), np.float32)
         if on:
-            R = random.Random(self.seed * 1000 + int((t + self.phase) * 12))
+            # Gestalt je Stoss, Zittern alle zwei Bilder / shape per burst, tremble every two frames
+            R = random.Random(self.seed * 1000 + int((t + self.phase) / self.period))
+            R2 = random.Random(self.seed * 77 + int((t + self.phase) * 12))
             ln = (b - a).length
             pts = [a]
             for i in range(1, n):
                 k = i / n
-                p = a.lerp(b, k) + Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-0.6, 1.0))) * (ln * self.jitter * math.sin(math.pi * k) ** 0.6)
+                amp = ln * self.jitter * math.sin(math.pi * k) ** 0.6
+                p = a.lerp(b, k) + Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-0.6, 1.0))) * amp + Vector((R2.uniform(-1, 1), R2.uniform(-1, 1), R2.uniform(-1, 1))) * (amp * 0.14)
                 pts.append(p)
             pts.append(b)
             cam = self.shot.cam.location
@@ -358,7 +364,7 @@ class Arc:
                 p, q = pts[i], pts[i + 1]
                 side = (q - p).cross((p + q) / 2 - cam)
                 side = side.normalized() if side.length > 1e-6 else Vector((0, 0, 1))
-                for j, wd in enumerate((self.width, self.width * 4.5)):
+                for j, wd in enumerate((self.width, self.width * 3.2)):
                     o = (j * n + i) * 4
                     s2 = side * wd
                     co[o], co[o + 1], co[o + 2], co[o + 3] = p - s2, q - s2, q + s2, p + s2
@@ -580,11 +586,11 @@ def _ice_range(img, spec):
     def ridge(seed, base, amp, cell):
         f = A.fbm(2, w, cell / px_az, seed, 4)[0]
         g = A.fbm(2, w, cell * 0.18 / px_az, seed + 7, 3)[0]
-        p = np.clip((1.0 - np.abs(2.0 * f - 1.0) - 0.3) / 0.7, 0, 1)
-        return base + amp * (0.7 * p + 0.3 * (1.0 - np.abs(2.0 * g - 1.0)) * (0.3 + 0.7 * p))
+        p = np.clip((1.0 - np.abs(2.0 * f - 1.0) - 0.08) / 0.92, 0, 1)
+        return base + amp * (0.62 * p + 0.38 * (1.0 - np.abs(2.0 * g - 1.0)) * (0.45 + 0.55 * p))
 
-    for seed, base, amp, cell, body, flank, rim in ((5, 1.0, 5.2, 46.0, c('velkarIce', 'sky700', 0.5), c('velkarFrost', 'velkarIce', 0.45), c('velkarGreen', 'velkarFrost', 0.5)),
-                                                    (17, 0.2, 3.0, 28.0, c('velkarTealDeep', 'sky700', 0.5), c('velkarIce', 'velkarTealDeep', 0.35), c('velkarTeal', 'velkarFrost', 0.4))):
+    for seed, base, amp, cell, body, flank, rim in ((5, 1.0, 5.2, 30.0, c('velkarIce', 'sky700', 0.5), c('velkarFrost', 'velkarIce', 0.45), c('velkarGreen', 'velkarFrost', 0.5)),
+                                                    (17, 0.2, 3.0, 17.0, c('velkarTealDeep', 'sky700', 0.5), c('velkarIce', 'velkarTealDeep', 0.35), c('velkarTeal', 'velkarFrost', 0.4))):
         prof = ridge(seed, base, amp, cell)
         ty = rows(prof)
         m = np.clip(yy - ty[None, :] + 0.5, 0, 1)
@@ -592,8 +598,9 @@ def _ice_range(img, spec):
         slope = np.gradient(A._blur(prof[None, :].repeat(2, 0), max(2, int(0.25 / px_az)), 2)[0])
         # helle Flanke oben am Hang, der Fuss bleibt im Dunst / a bright flank high on the slope, the foot stays in the haze
         depth = (yy - ty[None, :]) / max(1.0, abs(rows(1.0) - rows(0.0)))
-        lit = (slope < 0.0)[None, :] & (depth < 0.55 * (prof[None, :] - base + 0.4))
-        col = np.where(lit[..., None], flank, body).astype(np.float32)
+        lit = (slope < 0.0)[None, :] & (depth < 0.5 * (prof[None, :] - base + 0.3))
+        # Flanke nur wenig heller als der Koerper: Facetten, keine Streifen / the flank only a little lighter than the body: facets, not stripes
+        col = np.where(lit[..., None], body * 0.55 + flank * 0.45, body).astype(np.float32)
         img = img * (1 - m[..., None]) + col * m[..., None]
         edge = (yy - ty[None, :] > -0.5) & (yy - ty[None, :] < 1.5)
         img[edge] = img[edge] * 0.4 + rim * 0.6
@@ -763,10 +770,9 @@ class Velkar:
 
     def _arcs(self):
         t = self.tops
+        # die Spulen entladen sich reihum zum Sammelmast: je Bogen ein kurzer Stoss / the coils discharge to the collector mast in turn: one short burst per arc
         for i in range(6):
-            self.live.append(Arc(self.s, t[i], t[6], seed=3 + i, period=1.1 + 0.17 * i, duty=0.5, phase=0.37 * i))
-        for i in (0, 2, 4):
-            self.live.append(Arc(self.s, t[i], t[(i + 1) % 6], seed=20 + i, period=1.9, duty=0.3, phase=0.5 * i, jitter=0.08))
+            self.live.append(Arc(self.s, t[i], t[6], seed=3 + i, period=1.5, duty=0.26, phase=0.25 * ((i * 5) % 6)))
 
     def _army(self, plan):
         s = self.s
@@ -852,12 +858,12 @@ ACADEMY_SCALE = 13.0
 # Labortuerme: (x, y, Breite, Hoehe, Krone) / lab towers: (x, y, width, height, crown)
 TOWERS = (
     (BR_X[0] - 9.0, 0.6, 18.0, 44.0, 'mast'), (BR_X[1] + 9.0, 0.6, 18.0, 52.0, 'pod'),
-    (-146.0, 400.0, 20.0, 96.0, 'mast'), (-64.0, 470.0, 16.0, 128.0, 'pod'), (150.0, 470.0, 22.0, 104.0, 'mast'), (-330.0, 440.0, 18.0, 74.0, 'pod'),
+    (-196.0, 395.0, 20.0, 96.0, 'mast'), (-6.0, 500.0, 16.0, 128.0, 'pod'), (150.0, 470.0, 22.0, 104.0, 'mast'), (-330.0, 440.0, 18.0, 74.0, 'pod'),
     (190.0, 610.0, 24.0, 150.0, 'mast'), (-250.0, 620.0, 24.0, 170.0, 'mast'), (60.0, 700.0, 20.0, 190.0, 'pod'), (-520.0, 520.0, 22.0, 110.0, 'mast'), (420.0, 520.0, 22.0, 120.0, 'pod'),
     (-176.0, 250.0, 12.0, 40.0, 'pod'), (126.0, 262.0, 12.0, 46.0, 'mast'),
 )
 # Algentuerme: (x, y, Anzahl) / algae towers: (x, y, count)
-ALGAE = ((-128.0, 372.0, 4), (146.0, 392.0, 3), (-306.0, 372.0, 3), (88.0, 300.0, 1), (-208.0, 300.0, 1), (300.0, 560.0, 5), (-360.0, 560.0, 4))
+ALGAE = ((-178.0, 366.0, 4), (146.0, 392.0, 3), (-306.0, 372.0, 3), (88.0, 300.0, 1), (-208.0, 300.0, 1), (300.0, 560.0, 5), (-360.0, 560.0, 4))
 # Heer auf dem Versuchsfeld, zur Bruecke gewandt / the army on the test field, facing the bridge
 PLAN = [
     ('stand', -78.0, 88.0, 8, 10, 'trooper', 174.0), ('stand', -52.0, 84.0, 8, 10, 'trooper', 178.0), ('stand', -26.0, 84.0, 8, 10, 'trooper', 182.0), ('stand', 0.0, 86.0, 8, 10, 'trooper', 186.0),

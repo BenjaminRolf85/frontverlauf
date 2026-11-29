@@ -374,4 +374,18 @@ white-blue, Meridon sunset teal-orange.
 
 **Timings** (4 cores without a GPU, 1080p, 5 samples, shadows 0.5 / 0.05, while a second run was rendering):
 
-TIMINGS_TABLE
+| | s per frame / s je Bild | build / Aufbau |
+|---|---|---|
+| E2a Dravon, over the shoulder, about 2700 soldiers, the nearest 30 m away (72 frames) | 53 mean (70 at the start) | 92 s |
+| E2b Dravon, hero shot, about 2700 soldiers from 70 m (96 frames) | 32 | 70 s |
+| E2c Dravon, close-up with four blocks (24 frames) | 17 | 15 to 26 s |
+| E3a Velkar, wide pan with mirror ice (72 frames) | 28 | 20 s |
+| E3b Velkar, hero shot, 480 soldiers, tanks, walkers, drones (96 frames) | 31 | 19 s |
+| E3c Velkar, close-up without the army (24 frames) | 17 | 15 s |
+
+First painting of a place (yard or plaza in two layers, sky): 2 to 3 minutes, cached afterwards. Baking the army: a
+standing block costs 3 poses per kit and class, a marching one 24 phases (about a minute for the far classes); only the
+classes in use are baked. Memory 4 to 5.5 GB per shot. Half-size test stills (4 samples) took 15 to 50 s. The export
+of a soldier kit takes about 10 s, of a leader piece 40 to 50 s. Never run two render queues at once: a second queue
+started by mistake cost a shot through lack of memory (exit 137): render the shots one after another from a single
+script that holds a lock (`flock`) and sets `FV_RESUME=1`.
