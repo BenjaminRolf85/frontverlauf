@@ -30,7 +30,7 @@ DUR = 3.0
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 SUN = (5.0, 10.5)
 STAGE = Vector((0.0, 16.0, 2.24))      # Treppenkopf: Malachar / top of the steps: Malachar
-TOWER = Vector((9.0, 25.0, 0.0))
+TOWER = Vector((9.5, 31.0, 0.0))
 
 
 def red_sky(s, centre):
@@ -86,20 +86,20 @@ def village(s, cam, pal):
         mb.box(STAGE.x - w_ / 2, STAGE.y - 4.6 + i * 0.5, 0.0, STAGE.x + w_ / 2, STAGE.y + 4.0, 0.28 * (i + 1), c(adobe, dark, 0.08 * (i % 2)), S.MAT['plain'], bay=2.0, floor=1.0)
     # Glockenturm: Schaft, Gesims, Glockenstube mit Bogen (Saeulen an den Ecken), Kuppel, Spitze / bell tower
     tx, ty = TOWER.x, TOWER.y
-    mb.box(tx - 2.8, ty - 2.8, 0.0, tx + 2.8, ty + 2.8, 14.0, adobe, S.MAT['slit'], bay=2.8, floor=4.6)
-    mb.box(tx - 3.1, ty - 3.1, 14.0, tx + 3.1, ty + 3.1, 14.6, adobe2, 0)
+    mb.box(tx - 2.8, ty - 2.8, 0.0, tx + 2.8, ty + 2.8, 6.5, adobe, S.MAT['slit'], bay=2.8, floor=3.2)
+    mb.box(tx - 3.1, ty - 3.1, 6.5, tx + 3.1, ty + 3.1, 7.1, adobe2, 0)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            mb.box(tx + sx * 2.9 - 0.45, ty + sy * 2.9 - 0.45, 14.6, tx + sx * 2.9 + 0.45, ty + sy * 2.9 + 0.45, 19.6, adobe, 0)
-    mb.box(tx - 3.1, ty - 3.1, 19.6, tx + 3.1, ty + 3.1, 20.4, adobe2, 0)
-    mb.revolve(tx, ty, [(3.0, 20.4), (2.8, 21.6), (2.2, 22.8), (1.2, 23.8), (0.01, 24.4)], c(adobe, 'vesperBlood', 0.25), n=16)
+            mb.box(tx + sx * 2.9 - 0.45, ty + sy * 2.9 - 0.45, 7.1, tx + sx * 2.9 + 0.45, ty + sy * 2.9 + 0.45, 12.1, adobe, 0)
+    mb.box(tx - 3.1, ty - 3.1, 12.1, tx + 3.1, ty + 3.1, 12.9, adobe2, 0)
+    mb.revolve(tx, ty, [(3.0, 12.9), (2.8, 14.1), (2.2, 15.3), (1.2, 16.3), (0.01, 16.9)], c(adobe, 'vesperBlood', 0.25), n=16)
     mb.ink = 0.5
-    mb.tube((tx, ty, 24.4), (tx, ty, 27.5), 0.08, c('brass400', 'ink700', 0.3), n=6)
+    mb.tube((tx, ty, 16.9), (tx, ty, 20.0), 0.08, c('brass400', 'ink700', 0.3), n=6)
     mb.ink = 1.0
     # Ring mit Zacken (Zeichen der Glut) an der Spitze / ring with points (the ember sign) on the spire
     for k in range(8):
         a = k / 8 * 2 * math.pi
-        mb.tube((tx + math.cos(a) * 0.5, ty, 26.9 + math.sin(a) * 0.5), (tx + math.cos(a) * 0.9, ty, 26.9 + math.sin(a) * 0.9), 0.06, c('brass400', 'fire400', 0.3), n=4)
+        mb.tube((tx + math.cos(a) * 0.5, ty, 19.4 + math.sin(a) * 0.5), (tx + math.cos(a) * 0.9, ty, 19.4 + math.sin(a) * 0.9), 0.06, c('brass400', 'fire400', 0.3), n=4)
     # Haeuser links und rechts in zwei Reihen / houses left and right in two rows
     for row, (y0, n_) in enumerate(((22.0, 5), (38.0, 7))):
         for i in range(n_):
@@ -134,7 +134,7 @@ class Bell:
         mb.cbox(0, 0, -0.05, 0.5, 0.5, 0.35, c('ink700', 'timber600', 0.4))
         mb.tube((0, 0, -0.6), (0, 0, -2.6), 0.1, c('ink700', 'brass400', 0.3), n=6)
         self.ob = mb.build(s, 'd06_bell', [W.arch_mat(s, name='bell_mat')], ink=1.0, cam=cam)
-        self.ob.location = (TOWER.x, TOWER.y, 19.4)
+        self.ob.location = (TOWER.x, TOWER.y, 11.9)
 
     def update(self, t):
         amp = 34.0 * L.ease_in(L.clamp(t / 2.4)) + 3.0
@@ -145,10 +145,10 @@ def build():
     s = L.Shot(DUR)
     c = A.cmix
     R = np.random.default_rng(23)
-    s.cam.data.lens = 46
+    s.cam.data.lens = 44
     s.cam.data.clip_start, s.cam.data.clip_end = 0.3, 14000.0
     cam = Vector((-1.3, 2.4, 0.75))
-    aim = Vector((0.1, 16.0, 4.3))
+    aim = Vector((1.4, 16.0, 5.0))
     s.look(cam, aim)
     # Sonne hinter dem Turm: Gegenlicht, die Figuren werden Umrisse mit Lichtsaum / sun behind the tower: back light
     sdir = LD.light(s, LD.lin('vesperBlood', 'ink900', 0.55), LD.lin('red700', 'vesperBlood', 0.35), LD.lin('fire400', 'sunDusk', 0.35), 182.0, 7.0)
@@ -178,12 +178,17 @@ def build():
     for r, (y, n, gap) in enumerate(rows):
         for i in range(n):
             x = (i - (n - 1) / 2) * gap + R.uniform(-0.3, 0.3) + (0.6 if r % 2 else 0.0)
-            if (abs(x - cam.x) < 1.0 and y < 5.0) or (r == 0 and x > 0.5):
+            if (abs(x - cam.x) < 1.0 and y < 5.0) or (r == 0 and x > 0.5) or (r == 1 and x > 1.5):
                 continue
             ph = R.uniform(0, 1)
             f = SFF.cultist(s, loc=(x, y + R.uniform(-0.3, 0.3), 0.0), rot=math.degrees(math.atan2(-x, -(STAGE.y - y))) + R.uniform(-8, 8), pose=PS.CULT_BOW,
                             crowd=r > 1, height=R.uniform(1.66, 1.8), name='cult%d_%d' % (r, i))
             cult.append((f, ph, r))
+    # Kniende an den Seiten der Treppe, zur Mitte gewandt: ihre Knochenmasken im Dreiviertelprofil / kneelers at the sides of the steps facing the middle: their bone masks in three-quarter view
+    for i, (x, y) in enumerate(((-4.4, 11.6), (-5.6, 13.2), (4.6, 11.0), (5.8, 12.6), (-3.6, 9.4), (3.9, 9.0))):
+        rot_ = (62.0 if x < 0 else -62.0) + (i % 2) * 8.0
+        f = SFF.cultist(s, loc=(x, y, 0.0), rot=rot_, pose=PS.CULT_UP if i % 2 else PS.CULT_PRAY, crowd=False, height=1.74, name='side%d' % i)
+        cult.append((f, 0.3 * i, 2))
     # Fackeln an Stangen beiderseits der Treppe / torches on poles on both sides of the steps
     torches = []
     tm = W.MeshB()

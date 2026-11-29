@@ -67,6 +67,19 @@ def hall(s, cam):
         for a, b in zip(pts[:-1], pts[1:]):
             mb.tube(a, b, R.uniform(0.04, 0.09), dark, n=5)
     mb.ink = 1.0
+    # Rechenkerne: hohe Zylinder mit leuchtenden Ringen zwischen den Schraenken, Rohre an den Waenden
+    # computing cores: tall cylinders with glowing rings between the cabinets, pipes along the walls
+    cores = [(side * 8.6, 3.8 + k * 7.2) for side in (-1, 1) for k in range(5)] + [(-3.0, 7.5), (3.2, 8.4), (-2.4, 16.0), (2.6, 17.0)]
+    for k, (cx, cy) in enumerate(cores):
+        mb.revolve(cx, cy, [(1.1, 0.0), (1.1, 0.6), (0.9, 0.8), (0.9, 8.4), (1.1, 8.6), (1.1, 9.6)], steel, n=16, smooth=False)
+        for z in np.arange(1.4, 8.2, 1.1):
+            lit = (k + int(z)) % 3 != 0
+            mb.revolve(cx, cy, [(0.93, z), (0.93, z + 0.12)], 'nexusGlow' if lit else c('nexusSteel', 'ink800', 0.3), n=16, emit=1.0 if lit else 0.0, smooth=False)
+    mb.ink = 0.4
+    for side in (-1, 1):
+        for z in (7.6, 8.1, 8.6):
+            mb.tube((side * 9.6, -6.0, z), (side * 9.6, 36.0, z), 0.16, dark, n=6)
+    mb.ink = 1.0
     # Decke und Rueckwand mit Schirmrahmen / ceiling and back wall with the screen frame
     mb.box(-10.0, -6.0, 10.0, 10.0, 36.0, 10.4, dark, 0)
     mb.box(-10.0, SCREEN.y + 0.6, 0.0, 10.0, SCREEN.y + 1.0, 10.0, dark, S.MAT['plain'], bay=2.0, floor=2.0)
@@ -122,7 +135,7 @@ def build():
     dust = AT.Particles(s, 'd07_dust', 120, ((-2.5, -1.5, 0.2), (2.5, 3.0, 6.0)), (0.05, 0.02, 0.04), (0.006, 0.014), c('nexusIce', 'nexusSteel', 0.4), mode='flake', seed=5, sway=0.2, alpha=0.6, shape='disc')
     LD.finish(s, sdir, LD.lin('ink900', 'nexusSteel', 0.15), LD.lin('nexusGlow', 'nexusIce', 0.3), LD.lin('nexusSteel', 'ink900', 0.4), haze_range=(6.0, 60.0, 0.75), rim_width=0.4, bounce_amount=0.2)
     W.haze(s, c('ink900', 'nexusSteel', 0.2), start=4.0, dist=30.0, amount=0.85, hfloor=1.0, hscale=20.0, ink=0.5)
-    cam0 = Vector((0.9, -4.6, 1.15))
+    cam0 = Vector((0.75, -3.4, 1.25))
 
     def update(t):
         hero.update(t)

@@ -237,8 +237,8 @@ class Fireball:
         self.layers = []
         for k, (dk, lt, rim, cnt, sc, up, lag) in enumerate((
                 (c('fire400', 'red700', 0.5), c('yellow400', 'flash100', 0.5), A.hexc('flash100'), n // 2, 1.0, 0.35, 0.0),
-                (c('red700', 'xeno600', 0.35), c('fire400', 'red500', 0.35), c('yellow400', 'fire400', 0.4), n // 2, 1.25, 0.9, 0.15),
-                (c('ink800', 'xeno600', 0.45), c('xeno600', 'zyrrViolet', 0.45), c('zyrrViolet', 'fire400', 0.35), n // 3, 1.5, 1.4, 0.35))):
+                (c('red700', 'xeno600', 0.35), c('fire400', 'red500', 0.35), c('yellow400', 'fire400', 0.4), n // 2, 1.0, 0.9, 0.15),
+                (c('ink800', 'xeno600', 0.45), c('xeno600', 'zyrrViolet', 0.45), c('zyrrViolet', 'fire400', 0.35), n // 3, 1.05, 1.6, 0.35))):
             img, uvs = padded_puffs('%s_%d' % (name, k), (3 + k * 5, 7 + k * 5, 11 + k * 5), dk, lt, rim)
             mat = W.sprite_mat('%s_%d' % (name, k), tex=img, attr_col=True, keep=0.95 - 0.3 * k)
             me, ob = _quads(shot, '%s_%d' % (name, k), cnt, mat)

@@ -41,7 +41,7 @@ def build():
     s.cam.data.clip_start, s.cam.data.clip_end = 0.05, 9000.0
     # Feuer links unten (warm), Mond rechts oben (kalt) / fire low left (warm), moon high right (cold)
     key_f, df = A.sun_rot(-152.0, 6.0)
-    key_v, dv = A.sun_rot(-176.0, 42.0)
+    key_v, dv = A.sun_rot(-176.0, 24.0)
     s.sunlight(rot=tuple(key_f))
     fire_l = (A.lin(c('sky800', 'rust600', 0.3)), A.lin(c('rust600', 'sunDusk', 0.55)), tuple(v * 1.05 for v in A.lin(c('sunDusk', 'paper50', 0.45))[:3]) + (1,))
     flash_l = (A.lin(c('xeno600', 'sky800', 0.4)), A.lin(c('alienMoon300', 'zyrrViolet', 0.3)), tuple(v * 1.1 for v in A.lin(c('alienMoon100', 'flash100', 0.5))[:3]) + (1,))

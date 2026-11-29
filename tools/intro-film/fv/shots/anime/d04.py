@@ -50,6 +50,8 @@ def build():
     sky, spec = SF.torn_sky(s, (cam.x, cam.y, 0.0), name='sky_d04', scale=SKY_SCALE, az=(-70.0, 60.0), el=(-6.0, 48.0), tear=((50.0, 46.0), (az, 2.0)), glow=0.8,
                             low=c('fire400', 'xeno600', 0.3))
     cols = SF.night_cols()
+    # der Feuerball beleuchtet die Duenen: hellerer Sand / the fireball lights the dunes: lighter sand
+    cols.update(sand=c('desert500', 'xeno600', 0.3), light=c('desert300', 'fire400', 0.3), dark=c('desert500', 'sky900', 0.5))
     area = (-900.0, -150.0, 900.0, 2400.0)
     S.ground(s, H, (1800.0, 2550.0), (300, 300), SF.paint_desert(area, 4096, H, 0.0, cols, seed=31, ripples=True, crater=False, name='d04_ground'), area, name='d04_ground', loc=(0.0, 1125.0, 0.0))
     far_area = (-7000.0, 2400.0, 7000.0, 14000.0)

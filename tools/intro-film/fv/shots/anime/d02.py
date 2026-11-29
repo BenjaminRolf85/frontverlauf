@@ -72,6 +72,9 @@ def build():
     ship.scale = (1.0, 1.0, 1.0)
     trail = FX.Ribbon(s, 'd02_trail', (c('fire400', 'red700', 0.4), c('fire400', 'yellow400', 0.5), A.hexc('flash100')), kind='fire', add=True, alpha=0.95, seed=3, repeat=1.2, speed=0.6)
     smoke = FX.Ribbon(s, 'd02_smoke', (c('ink900', 'xeno600', 0.3), c('xeno600', 'zyrrViolet', 0.4), c('zyrrViolet', 'alienSky300', 0.4)), kind='smoke', add=False, alpha=0.9, seed=5, repeat=1.6, speed=0.15, keep=0.5, fade=1.0)
+    # der Rauch als Band wirkt wie gestapelte Muenzen: aus; der Schweif und der gemalte Riss tragen die Bahn
+    # the smoke as a band reads like stacked coins: off; the trail and the painted tear carry the path
+    L.hide(smoke.ob, True)
     sheath = W.sprite_mat('d02_sheath', attr_col=True, add=True, shape='disc', keep=1.0)
     gl = W.MeshB()
     for k, (sz, col_, a) in enumerate(((1500.0, c('fire400', 'zyrrViolet', 0.3), 0.5), (800.0, c('yellow400', 'flash100', 0.4), 0.75), (380.0, A.hexc('flash100'), 0.95))):

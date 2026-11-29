@@ -63,6 +63,9 @@ def build():
                          seed=5, life=(0.5, 0.9), loop=True, origins=[tuple(p) for p in rim])
     trail = FX.Ribbon(s, 'd03_trail', (c('fire400', 'red700', 0.4), c('fire400', 'yellow400', 0.5), A.hexc('flash100')), kind='fire', add=True, alpha=0.85, seed=4, repeat=3.0, speed=2.6)
     smoke = FX.Ribbon(s, 'd03_smoke', (c('ink900', 'xeno600', 0.3), c('xeno600', 'zyrrViolet', 0.4), c('zyrrViolet', 'alienSky300', 0.35)), kind='smoke', alpha=0.9, seed=6, repeat=4.0, speed=0.9, keep=0.5, fade=0.8)
+    # der Rauch als Band wirkt wie gestapelte Muenzen: aus; der Schweif und der gemalte Riss tragen die Bahn
+    # the smoke as a band reads like stacked coins: off; the trail and the painted tear carry the path
+    L.hide(smoke.ob, True)
     shimmer = FX.Ribbon(s, 'd03_shimmer', (c('alienSky300', 'flash100', 0.6), A.hexc('flash100'), A.hexc('flash100')), kind='shimmer', add=True, alpha=0.5, seed=8, repeat=2.0, speed=3.2, keep=1.0, fade=0.6)
     # abreissende Platten: Kisten im Plattenmaterial, je mit Startzeit, Drall und Flugbahn nach hinten
     # plates tearing off: boxes in the plate material, each with a start time, spin and a path backwards

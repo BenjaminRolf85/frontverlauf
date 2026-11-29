@@ -43,7 +43,7 @@ export const FLOOR = floorY(P);
 const HEM = -0.6;
 const ROWS: TrunkRow[] = [
   [0.365, 0.11, 0.1, -0.012, 2.4], [0.33, 0.21, 0.13, -0.012, 3], [0.29, 0.31, 0.155, -0.012, 3.4], [0.22, 0.345, 0.18, -0.01, 3.6], [0.08, 0.33, 0.19, -0.006, 3.4],
-  [-0.06, 0.27, 0.17, -0.004, 3], [-0.2, 0.24, 0.15, -0.002, 2.8], [-0.32, 0.27, 0.16, -0.004, 2.8], [-0.45, 0.31, 0.18, -0.008, 3], [HEM, 0.32, 0.19, -0.01, 3],
+  [-0.06, 0.2, 0.14, -0.004, 2.6], [-0.2, 0.17, 0.12, -0.002, 2.4], [-0.32, 0.24, 0.15, -0.004, 2.8], [-0.45, 0.31, 0.18, -0.008, 3], [HEM, 0.32, 0.19, -0.01, 3],
 ];
 const HEAD_C = V(0, 0.7, 0.02), HEAD_R = V(0.18, 0.2, 0.195);
 
@@ -165,6 +165,14 @@ function body(H: Human, A: AtlasLayout): void {
       b.add(sheet((u, v) => { const a = Math.round(u * 6) / 6 * 2 * Math.PI + Math.PI / 6, rr = r * v; return V(q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr, q.z + z * (1 - 0.3 * v * v)); },
         { nu: 6, nv: 2, region: A.get('blank'), closedU: true, color: c }), null, { crease: 1, gloss: 0.6 });
     }
+    // Brustpanzer: zwei gewoelbte Platten ueber dem Rumpf, Bauchsegmente als Ringe mit Luecken / chest armour: two curved plates over the trunk, belly segments as rings with gaps
+    for (const sd of [-1, 1]) {
+      const c = V(sd * 0.15, 0.2, 0.17), n = V(sd * 0.35, 0.15, 1).normalize();
+      b.add(plate(c, n, V(0, 1, 0), 0.3, 0.32, 0.22, { region: A.get('arm'), back: A.get('blank'), color: STEEL, thick: 0.024, bulge: 0.03 }), null, { crease: 1, gloss: 0.6 });
+    }
+    for (const [y, r] of [[-0.02, 0.215], [-0.1, 0.2], [-0.18, 0.19], [-0.26, 0.2]] as [number, number][]) {
+      b.add(limb([V(0, y + 0.03, -0.004), V(0, y - 0.03, -0.004)], (_d, a) => ell(r * 1.02, r * 0.72, a), { seg: 24, step: 0.03, region: A.get('blank'), out: V(0, 0, 1), color: ICE, cap0: 0.006, cap1: 0.006 }), null, { crease: 1, gloss: 0.5 });
+    }
     // Rucksack mit Kuehlrippen und Leuchtleisten / backpack with cooling fins and light bars
     b.add(pouch(V(0, 0.3, -0.21), V(0, -0.08, -0.22), 0.36, 0.1, V(0, 0, -1), A.get('pack'), STEEL), null, { crease: 1, gloss: 0.4 });
     for (const y of [0.2, 0.1, 0.0]) b.add(rod(V(-0.13, y, -0.33), V(0.13, y, -0.33), 0.008, A.get('blank'), GLOW, { seg: 6, step: 0.05 }), null, { crease: 0.6 });
@@ -179,7 +187,7 @@ function body(H: Human, A: AtlasLayout): void {
     sk.part(`clav${S}`, () => ball(b, A, rig.head(`arm${S}`), 0.085));
     sk.part(`arm${S}`, () => {
       const c = rig.point(`arm${S}`, [s * 0.06, 0.03, 0]), n = rig.dir(`arm${S}`, [s, 0.6, 0]), up = rig.dir(`arm${S}`, [0, 0, 1]);
-      b.add(plate(c, n, up, 0.26, 0.22, 0.12, { region: A.get('arm'), back: A.get('blank'), color: ICE, thick: 0.02, bulge: 0.04 }), null, { crease: 1, gloss: 0.5 });
+      b.add(plate(c, n, up, 0.32, 0.3, 0.14, { region: A.get('arm'), back: A.get('blank'), color: STEEL, thick: 0.024, bulge: 0.05 }), null, { crease: 1, gloss: 0.6 });
     });
     sk.part(`elbow${S}`, () => ball(b, A, rig.head(`elbow${S}`), 0.068));
     sk.part(`knee${S}`, () => ball(b, A, rig.head(`knee${S}`), 0.09));
