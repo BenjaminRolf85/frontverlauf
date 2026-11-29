@@ -14,7 +14,8 @@ sollen mit denselben Werkzeugen entstehen. English below: [English](#english).
 | `fv/arch.py` | Architektur: `block`, `tower`, `warehouse`, `bank`, `lighthouse`, Kran, `bridge`, `quay`, `lamp`, `freighter`, `sailship`, `boat`, `jetty`, `tram`, `crates`; `Palette` |
 | `fv/props.py` | Kriegslandschaft und Requisiten: `war_height` (Krater, Graeben), `ruin_wall`, `rubble`, `dead_tree`, `wire_fence`, `tanker`, `barrier`, `chain`, `bronze_gate`, `dead_lamp`, `Fire` |
 | `fv/meridon.py` | der Ort Meridon als Klasse (Hafen, Bank, Terrassenstadt, ferne Viertel, NEXUS) mit Abschaltzeit je Viertel |
-| `fv/shots/anime/a02.py … b04.py` | die Einstellungen; `acts.py` schneidet Akt I und II |
+| `fv/people.py`, `fv/poses_people.py` | Menschen der alten Welt als Filmfiguren: Besetzung, Menge, Fahne, Posen und Schleifen (Abschnitt Menschen) |
+| `fv/shots/anime/a01.py … b04.py`, `a04a.py` | die Einstellungen; `acts.py` schneidet Akt I und II |
 
 ## Einen Ort bauen (Reihenfolge)
 
@@ -74,10 +75,42 @@ def build():
 
 ## Menschen
 
-`AT.people_atlas(...)` malt Silhouetten (gent, lady, carry, push, stand, woman, fist, child, soldier, run, bearer, hat,
-lean, old) mit Lichtsaum, `AT.people` stellt sie als Karten auf. Sie tragen bis etwa 250 Bildpunkte Hoehe; groesser
-werden die einfachen Formen sichtbar. Karten werfen keinen Schatten: Schlagschatten in den Malgrund malen (B03, B02).
-Naeher als etwa 5 m braucht es eine Figur aus dem Figuren-Baukasten.
+Seit Stufe A3 sind Menschen Figuren aus dem Figuren-Baukasten (FILM-GUIDE), sobald sie groesser als etwa 60 Bildpunkte
+im Bild stehen. Die Garderobe der alten Welt liegt in `web/figureCivil.ts` (eine Tabelle je Person: Koerperbau, Kleid,
+Gesicht, Haar, Hut; Requisiten an eigenen Knochen `propR`, `propL`, `load`), alles in einem Atlas `fig-civil`.
+
+| Baustein | Inhalt |
+|---|---|
+| `web/figureCivil.ts` | Personen `worker, docker, porter, clerk, citizen, banker, gent, oldman, lady, mother, matron, boy, girl, soldier` (je voll und `_c` fuer die Menge), Varianten mit Glas, Stock, Gewehr, Feder (`fig_civil_scribe`: nur der Arm), Fahne `fig_civil_flag`, Koepfe fuer Nahaufnahmen (`fig_civil_banker_head`, `fig_civil_boy_head` mit Mienen als eigene Atlanten, Brillenglaeser `lensA/B/C`) |
+| `fv/people.py` | `CAST`, `person()` (bewegliche Figur), `recolour()` (Kleidung je Person umfaerben: `top, bottom, hat, second, skin, hair`), `Crowd` (drei Entfernungsklassen), `Flag` (Tuch im Wind, folgt einer Hand), `reach()` (Hand auf ein Ziel stellen) |
+| `fv/poses_people.py` | Posen (`WAIT_*`, `FIST`, `KNOCK`, `CARRY`, `PUSH`, `LIFT`, `GLASS`, `TOAST`, `RAIL`, `STICK`, `MOTHER`, `CHILD_HELD`, `CROUCH*`, `CHARGE`, `AIM*`, `BEARER*`, `HIT`, `WRITE`), Schleifen (`idle`, `pump`, `knock`), Gangarten (`walk`, `run`), `mirror()` |
+| `fv/shots/anime/peoplesheet.py` | Kontrollboegen: `FV_SHEET=cast, set, poses1..4, busts1, busts2, one, face, hands` |
+
+```python
+crowd = PE.Crowd(s, CAM, near=9.0, mid=19.0, full=5.0, mid_lod=0.32, far_ratio=0.3, mid_shadow=13.0)
+crowd.add('mother', (x, y, z), rot=186, pose=PP.MOTHER, colours={'top': mantel, 'hat': rot_}, layers=[...])
+crowd.build(); ... crowd.update(t)          # nah: bewegliche Figuren mit PP.idle, dahinter gebackene Kopien
+boy = PE.person(s, 'boy', loc=..., rot=-56, pieces=['fig_civil_boy_body', 'fig_civil_boy_head'])
+REACH, err = PE.reach(boy, PP.mirror(PP.CROUCH_REACH), ziel, mark='gripL', side='L', slide=True)
+```
+
+- Export: `node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/world/models --only fig_civil_...`
+  (alle rund 50 Modelle in 90 s). Aendert sich die Zellenliste des Atlas (neues Gesicht, neue Zelle), muessen ALLE
+  `fig_civil_*` neu exportiert werden; neue Personen mit vorhandenem Gesicht aendern die Packung nicht.
+- Wahrer Massstab: Koerperhoehen in `PE.CAST` (Mann 1,72 bis 1,80 m, Frau 1,60 bis 1,66 m, Kinder 1,10 und 1,20 m).
+- Im Gegenlicht und in der Nacht bleiben die Figuren fast Silhouetten: dunkle Mantelfarben, `A.rim_units` in der
+  Lichtfarbe. Schatten der Menge brauchen feine Schattenkarten (`s.sun.data.shadow_maximum_resolution = 0.02..0.03`,
+  `shadow_filter_radius = 1.0`), sonst stehen Treppenkanten im Bild.
+- Laufende Figuren: Schrittlaenge an die Geschwindigkeit binden (B03: `speed = 2.5 m * rate`), sonst gleiten die Fuesse.
+- Aus der Untersicht verdeckt eine Steinbalustrade Menschen bis zum Scheitel: Gelaender aus duennen Staeben (A03).
+- Harte Wechsel statt Ueberblendungen (Mienen `fig.face(..., step=True)`, Brillenglaeser als Teile ein- und ausblenden).
+
+Ferne Trupps (unter 60 Bildpunkten) bleiben Karten: `AT.people_atlas(...)` malt Silhouetten (gent, lady, carry, push,
+stand, woman, fist, child, soldier, run, bearer, hat, lean, old) mit Lichtsaum, `AT.people` stellt sie auf. Karten
+werfen keinen Schatten.
+
+Rauchsaeulen als gezeichnetes Volumen: `AT.Column` (ein Band entlang der Rauchbahn mit einem gemalten Ballenbild in
+drei flachen Toenen, das je Bild nach oben laeuft) statt gestapelter `AT.Trail`-Karten mit Randlinie (B03).
 
 ## Pruefliste
 
@@ -154,7 +187,8 @@ be built with the same tools.
 | `fv/arch.py` | architecture: `block`, `tower`, `warehouse`, `bank`, `lighthouse`, crane, `bridge`, `quay`, `lamp`, `freighter`, `sailship`, `boat`, `jetty`, `tram`, `crates`; `Palette` |
 | `fv/props.py` | war landscape and props: `war_height` (craters, trenches), `ruin_wall`, `rubble`, `dead_tree`, `wire_fence`, `tanker`, `barrier`, `chain`, `bronze_gate`, `dead_lamp`, `Fire` |
 | `fv/meridon.py` | the place Meridon as a class (harbour, bank, terraced city, far districts, NEXUS) with a switch-off time per district |
-| `fv/shots/anime/a02.py … b04.py` | the shots; `acts.py` cuts acts I and II |
+| `fv/people.py`, `fv/poses_people.py` | people of the old world as film figures: cast, crowd, flag, poses and loops (section People) |
+| `fv/shots/anime/a01.py … b04.py`, `a04a.py` | the shots; `acts.py` cuts acts I and II |
 
 ## Building a place (order)
 
@@ -197,10 +231,36 @@ be built with the same tools.
 
 ## People
 
-`AT.people_atlas(...)` paints silhouettes (gent, lady, carry, push, stand, woman, fist, child, soldier, run, bearer,
-hat, lean, old) with a light fringe, `AT.people` places them as cards. They hold up to about 250 pixels of height;
-beyond that the simple shapes show. Cards cast no shadows: paint cast shadows into the canvas (B03, B02). Closer than
-about 5 m a figure from the character kit is needed.
+Since stage A3 people are figures from the character kit (FILM-GUIDE) as soon as they stand larger than about 60
+pixels in frame. The old world's wardrobe lives in `web/figureCivil.ts` (one table per person: build, dress, face,
+hair, hat; props on bones of their own `propR`, `propL`, `load`), all in one atlas `fig-civil`.
+
+| Part | Content |
+|---|---|
+| `web/figureCivil.ts` | people `worker, docker, porter, clerk, citizen, banker, gent, oldman, lady, mother, matron, boy, girl, soldier` (each full and `_c` for crowds), variants with glass, stick, rifle, quill (`fig_civil_scribe`: the arm only), the flag `fig_civil_flag`, heads for close-ups (`fig_civil_banker_head`, `fig_civil_boy_head` with expressions as atlases of their own, spectacle lenses `lensA/B/C`) |
+| `fv/people.py` | `CAST`, `person()` (a movable figure), `recolour()` (recolour the clothes per person: `top, bottom, hat, second, skin, hair`), `Crowd` (three distance classes), `Flag` (cloth in the wind, follows a hand), `reach()` (put a hand onto a target) |
+| `fv/poses_people.py` | poses (`WAIT_*`, `FIST`, `KNOCK`, `CARRY`, `PUSH`, `LIFT`, `GLASS`, `TOAST`, `RAIL`, `STICK`, `MOTHER`, `CHILD_HELD`, `CROUCH*`, `CHARGE`, `AIM*`, `BEARER*`, `HIT`, `WRITE`), loops (`idle`, `pump`, `knock`), gaits (`walk`, `run`), `mirror()` |
+| `fv/shots/anime/peoplesheet.py` | check sheets: `FV_SHEET=cast, set, poses1..4, busts1, busts2, one, face, hands` |
+
+(Code example in the German part above.)
+
+- Export: `node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/world/models --only fig_civil_...`
+  (all of the about 50 models in 90 s). If the atlas' cell list changes (a new face, a new cell) ALL `fig_civil_*`
+  must be exported again; new people with an existing face do not change the packing.
+- True scale: body heights in `PE.CAST` (man 1.72 to 1.80 m, woman 1.60 to 1.66 m, children 1.10 and 1.20 m).
+- Against the light and at night the figures stay near silhouettes: dark coat colours, `A.rim_units` in the light's
+  colour. A crowd's shadows need fine shadow maps (`s.sun.data.shadow_maximum_resolution = 0.02..0.03`,
+  `shadow_filter_radius = 1.0`), otherwise stair-step edges show.
+- Walking figures: tie the stride to the speed (B03: `speed = 2.5 m * rate`), otherwise the feet slide.
+- From a low angle a stone balustrade hides people up to the crown: use a rail of thin bars (A03).
+- Hard changes instead of cross-fades (expressions `fig.face(..., step=True)`, spectacle lenses shown and hidden as pieces).
+
+Far squads (below 60 pixels) stay cards: `AT.people_atlas(...)` paints silhouettes (gent, lady, carry, push, stand,
+woman, fist, child, soldier, run, bearer, hat, lean, old) with a light fringe, `AT.people` places them. Cards cast no
+shadows.
+
+Smoke columns as drawn volume: `AT.Column` (a band along the smoke's path with a painted picture of lumps in three flat
+tones that scrolls upward per frame) instead of stacked `AT.Trail` cards with a rim line (B03).
 
 ## Checklist
 

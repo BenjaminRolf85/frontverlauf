@@ -373,18 +373,48 @@ class Meridon:
         z = height(x0, y0) - 4
         steel = A.cmix('nexusSteel', 'ink800', 0.72)
         mb.push(x0, y0, z, scale=1.35)
-        mb.box(-190, -60, 0, 190, 70, 10, A.cmix('ink700', 'nexusSteel', 0.2), top=steel)
+        lit = min(1.0, self.nexus_lit * 1.3)
+        dark = A.cmix('ink700', 'nexusSteel', 0.2)
+        # Sockel: breite Terrasse im Hang mit Stuetzmauer und einem Lichtband an der Kante; darauf die Hallen
+        # the base: a wide terrace in the slope with a retaining wall and a band of light along its edge; the halls on top
+        mb.box(-250, -95, -46, 250, 90, 0, dark, top=steel)
+        mb.box(-252, -97, -1.2, 252, -95, 1.2, 'nexusGlow', emit=lit * 0.8, bottom=True)
+        mb.box(-252, -97, -1.2, -250, 90, 1.2, 'nexusGlow', emit=lit * 0.8, bottom=True)
+        mb.box(-190, -60, 0, 190, 70, 10, dark, top=steel)
+        # Hallen: fensterlose Scheiben; statt einzelner Fenster senkrechte Lichtfugen ueber die ganze Hoehe (kaltes Licht,
+        # gleichmaessig wie ein Kuehlkoerper) und ein Lichtband an der Dachkante
+        # the halls: windowless slabs; instead of single windows vertical joints of light across the full height (cold
+        # light, even like a heat sink) and a band of light along the roof edge
         for (cx, w, d, h) in ((-110, 120, 60, 58), (30, 130, 66, 82), (150, 70, 60, 46), (-30, 60, 50, 34)):
-            mb.box(cx - w / 2, -d / 2, 10, cx + w / 2, d / 2, 10 + h, steel, mat=1, bay=5.0, floor=4.6, uo=int(R.integers(0, 200)) * 2, g0=0.2, g1=1.0, top=AR._dk(steel, 0.7))
-            mb.box(cx - w / 2 - 1, -d / 2 - 1, 10 + h, cx + w / 2 + 1, d / 2 + 1, 11.5 + h, 'nexusGlow', emit=min(1.0, self.nexus_lit * 1.3), bottom=True)
+            mb.box(cx - w / 2, -d / 2, 10, cx + w / 2, d / 2, 10 + h, steel, g0=0.2, g1=1.0, top=AR._dk(steel, 0.7))
+            mb.box(cx - w / 2 - 1, -d / 2 - 1, 10 + h, cx + w / 2 + 1, d / 2 + 1, 11.5 + h, 'nexusGlow', emit=lit, bottom=True)
+            nf = max(3, int(w / 9.0))
+            for i in range(nf):
+                fx = cx - w / 2 + (i + 0.5) * w / nf
+                tall = (i * 7 + int(cx)) % 3 != 0
+                mb.box(fx - 0.7, -d / 2 - 0.5, 13.0 if tall else 10 + h * 0.45, fx + 0.7, -d / 2, 10 + h - 3.0, 'nexusGlow' if i % 4 else 'nexusIce', emit=lit)
+            nd = max(2, int(d / 12.0))
+            for i in range(nd):
+                fy = -d / 2 + (i + 0.5) * d / nd
+                mb.box(cx - w / 2 - 0.5, fy - 0.7, 13.0, cx - w / 2, fy + 0.7, 10 + h - 3.0, 'nexusGlow', emit=lit)
+            # Tor am Fuss: ein waagerechtes Lichtfeld / a gate at the foot: a level field of light
+            mb.box(cx - w * 0.16, -d / 2 - 0.6, 10.0, cx + w * 0.16, -d / 2, 14.5, 'nexusIce', emit=lit * 0.9)
         for cx in (-176, 190):
             mb.revolve(cx, 30, [(22, 10), (15, 34), (17, 52)], A.cmix('smoke700', 'nexusSteel', 0.3), n=14, cap=False)
+            mb.revolve(cx, 30, [(17.4, 51.0), (17.4, 52.6)], 'nexusGlow', n=14, cap=False, emit=lit * 0.7)
         mb.tube((30, 0, 92), (30, 0, 190), 2.2, steel, n=6, r2=0.5)
         for k in range(4):
-            mb.cbox(30, 0, 108 + k * 22, 9 - k * 1.5, 9 - k * 1.5, 1.6, 'nexusGlow', emit=1.0)
+            mb.cbox(30, 0, 108 + k * 22, 9 - k * 1.5, 9 - k * 1.5, 1.6, 'nexusGlow', emit=1.0 if self.nexus_lit > 0.5 else lit)
         mb.pop()
+        # Zufahrt: eine Lampenkette den Hang hinab zur Stadt bindet das Werk an den Boden / the approach: a chain of lamps down the slope to the city ties the plant to the ground
+        for k in range(30):
+            u = k / 29.0
+            lx, ly = x0 - 100 - 230 * u + 70 * math.sin(u * 5.0), y0 - 130 - 560 * u
+            mb.card((lx, ly, height(lx, ly) + 14.0), 13 + 12 * u, 13 + 12 * u, self.cam, 'nexusIce' if k % 5 == 0 else 'nexusGlow', mat=2, alpha=(0.9 - 0.4 * u) * min(1.0, self.nexus_beam + 0.25))
         top = (x0 + 30 * 1.35, y0, z + 190 * 1.35)
         mb.card((x0 + 20, y0 - 40, z + 50), 520, 170, self.cam, 'nexusGlow', mat=2, alpha=0.4 * self.nexus_beam)
+        # Schein auf dem Hang zu Fuessen des Werks / glow on the slope at the plant's feet
+        mb.card((x0, y0 - 170, z - 48), 980, 190, self.cam, 'nexusGlow', mat=2, alpha=0.5 * self.nexus_beam)
         mb.card(top, 60, 60, self.cam, 'nexusIce', mat=2, alpha=min(1.0, 1.2 * self.nexus_beam))
         # Lichtsaeule in den Himmel / pillar of light into the sky
         mb.card((top[0], top[1], top[2] + 330), 16, 660, self.cam, 'nexusGlow', mat=3, alpha=self.nexus_beam, up=(0, 0, 1))
@@ -480,7 +510,7 @@ class Meridon:
         f1 = self._ship('freighter_quay', lambda mb, r: AR.freighter(mb, r, pal, length=112, beam=16, lit=self.lit, hull=A.cmix('sky800', 'meridonTeal', 0.25)), (182, -11.5, 0), 180,
                         seed=3, bob=0.0)
         # Frachter laeuft aus / freighter leaving
-        f2 = self._ship('freighter_out', lambda mb, r: AR.freighter(mb, r, pal, length=58, beam=10.0, lit=self.lit, hull=A.cmix('rust', 'ink800', 0.45)), (-19, -60, 0), 174,
+        f2 = self._ship('freighter_out', lambda mb, r: AR.freighter(mb, r, pal, length=58, beam=10.0, lit=self.lit, hull=A.cmix('rust', 'ink800', 0.45)), (-34, -60, 0), 174,
                         vel=(-3.0, 0.3), wake=(110, 13), seed=5, bob=0.1)
         self._ship('freighter_pier', lambda mb, r: AR.freighter(mb, r, pal, length=128, beam=18, lit=self.lit), (PIER[0] - 11.5, -118, 0), -90, seed=4, bob=0.0)
         # Segler / sailing ships
@@ -496,8 +526,10 @@ class Meridon:
         # Rauch der Schornsteine als gemalte Fahnen / funnel smoke as painted trails
         atlas = AT.puff_atlas('meridon_smoke', (3, 8, 14, 21), A.cmix('smoke400', 'sunDusk', 0.5), A.cmix('paper50', 'sunDusk', 0.45), rim=A.cmix('paper50', 'yellow400', 0.3),
                               flat_base=False, size=(256, 192), n=7)
-        for k, (rec, n, sz, wind, rise) in enumerate(((f2, 14, (1.5, 6.5), (15.0, 4.0), 24.0), (f1, 12, (1.6, 7.5), (16.0, 5.0), 26.0))):
-            tr = AT.Trail(self.shot, 'funnel%d' % k, atlas, n=n, size=sz, wind=wind, rise=rise, life=13.0, alpha=0.95, seed=5 + k, fade=0.8, tint=self.smoke_tint)
+        for k, (rec, n, sz, wind, rise, life) in enumerate(((f2, 14, (1.5, 6.0), (5.0, 9.0), 26.0, 9.0), (f1, 12, (1.6, 7.5), (16.0, 5.0), 26.0, 13.0))):
+            # (die Fahne des auslaufenden Frachters zieht landeinwaerts ab und bleibt links der Saeulenhalle)
+            # (the leaving freighter's plume drifts inland and stays left of the portico)
+            tr = AT.Trail(self.shot, 'funnel%d' % k, atlas, n=n, size=sz, wind=wind, rise=rise, life=life, alpha=0.95, seed=5 + k, fade=0.8, tint=self.smoke_tint)
             self.smokes.append((tr, rec, rec['info']['funnel']))
         self._trams()
 

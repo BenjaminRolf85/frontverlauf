@@ -260,3 +260,59 @@ class Flag:
         if self.fn is not None:
             self.root.location = Vector(self.fn(t))
         self.fig.update(t)
+
+
+def reach(fig, pose, target, mark='gripR', side='R', iters=60, slide=False, lean=True):
+    """
+    Pose so anpassen, dass ein benannter Punkt der Hand ein Ziel in der Welt trifft: Schulter (nach vorn, abspreizen),
+    Ellbogen und (lean) die Beugung von Ruecken und Brust werden schrittweise nachgestellt (kein Loeser, nur
+    Koordinatenabstieg). slide = True: der Standpunkt der Figur rutscht waagerecht mit, nur die Hoehe wird gesucht.
+    Rueckgabe: (neue Pose, Restfehler in Metern).
+    Adjust a pose so a named point of the hand meets a target in the world: shoulder (forward, out), elbow and (lean) the
+    bend of spine and chest are nudged step by step (no solver, plain coordinate descent). slide = True: the figure's
+    standing point slides along horizontally, only the height is searched. Returns (new pose, remaining error in metres).
+    """
+    pose = dict(F.expand(pose))
+    var = {'arm' + side: [0, 1], 'elbow' + side: [0]}
+    if lean:
+        var.update({'spine': [0], 'chest': [0]})
+    lim = {'elbow' + side: (0.0, 140.0), 'spine': (-10.0, 46.0), 'chest': (-10.0, 30.0)}
+    for k in var:
+        base = list(pose.get(k, fig.rig.bind.get(k, [0, 0, 0])))
+        pose[k] = base + [0.0] * (3 - len(base)) if k.startswith('arm') or k in ('spine', 'chest') else base
+    tgt = Vector(target)
+
+    def err():
+        fig.set_pose(pose)
+        fig.update(0.0)
+        g = fig.world(mark)
+        if slide:
+            fig.root.location.x += tgt.x - g.x
+            fig.root.location.y += tgt.y - g.y
+            return abs(g.z - tgt.z)
+        return (g - tgt).length
+
+    best = err()
+    step = 8.0
+    for _ in range(iters):
+        improved = False
+        for k, idxs in var.items():
+            for idx in idxs:
+                for sgn in (1, -1):
+                    old = pose[k][idx]
+                    new = old + sgn * step
+                    if k in lim:
+                        new = min(lim[k][1], max(lim[k][0], new))
+                    pose[k] = list(pose[k])
+                    pose[k][idx] = new
+                    d = err()
+                    if d < best - 1e-5:
+                        best, improved = d, True
+                    else:
+                        pose[k][idx] = old
+        if not improved:
+            step *= 0.5
+            if step < 0.2:
+                break
+    best = err()
+    return pose, best

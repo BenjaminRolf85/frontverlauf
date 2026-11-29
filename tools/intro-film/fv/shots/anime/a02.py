@@ -116,7 +116,9 @@ def build():
     s.look(CAM0, aim(CAM0, *AIM0))
     dusk_light(s)
     c = A.cmix
-    city = M.Meridon(s, CAM0, lit=0.5, glass=c('sunDusk', 'sky700', 0.45), nexus_beam=0.12, nexus_lit=0.3)
+    # NEXUS steht am Abend noch still auf dem Kamm: dunkle Hallen mit schwachen kalten Fugen (laut wird es erst im Stillstand)
+    # at dusk NEXUS still sits quietly on the ridge: dark halls with faint cold joints (it only turns loud in the Standstill)
+    city = M.Meridon(s, CAM0, lit=0.5, glass=c('sunDusk', 'sky700', 0.45), nexus_beam=0.05, nexus_lit=0.16)
     sky, spec = dusk_sky(s, (CAM0[0], CAM0[1], 0.0))
     S.Water(s, (-5000, -2500, 5000, 2600), CAM0, near=c('water900', 'sky800', 0.3), mid=c('teal500', 'water700', 0.55), far=c('yellow400', 'sunDusk', 0.5),
             hi=c('flash100', 'yellow400', 0.3), lo=c('sky800', 'water900', 0.5), sun_az=SUN[0], sun_col='flash100', sun_width=6.5, sun_gain=2.2, far_dist=1100.0,

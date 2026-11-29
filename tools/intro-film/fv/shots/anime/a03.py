@@ -34,7 +34,7 @@ from . import a02 as A02
 
 DUR = 3.0
 CAM = (92.2, 70.4)
-PITCH = (2.5, 8.6)
+PITCH = (2.0, 7.8)
 AZ = -3.5
 # Terrasse: x0, x1, Vorderkante y, Wand y / terrace: x0, x1, front edge y, wall y
 TER = (82.0, 100.6, 90.3, 95.4)
@@ -54,8 +54,7 @@ def build():
     rot, d = A.sun_rot(-150.0, 20.0)
     s.sunlight(rot=tuple(rot))
     s.toon.set_light(A.lin(c(c('sky700', 'skyMid', 0.4), 'sunDusk', 0.26)), A.lin(c('sunDusk', 'paper50', 0.3) * 0.9), tuple(x * 1.15 for x in A.lin(c('paper50', 'yellow400', 0.3))[:3]) + (1,))
-    s.sun.data.shadow_maximum_resolution = 0.04
-    s.sun.data.shadow_filter_radius = 1.0
+    s.sun.data.shadow_maximum_resolution = 0.03
     cam = (CAM[0], CAM[1], YARD_Z + 1.3)
     s.look(cam, (CAM[0] - 1.0, 95, 12))
     city = M.Meridon(s, cam, lit=0.55, glass=c('sunDusk', 'sky700', 0.45), far=False, ships=False, people=False, rows=[0, 1, 2, 3, 4], mirror=False, ink=1.6, avenue=False)
@@ -108,7 +107,7 @@ def build():
     for bx in (x0 + 1.4, x1 - 1.4, (x0 + x1) / 2 + 3.2):
         mb.revolve(bx, y1 - 0.9, [(0.42, tz), (0.5, tz + 0.7), (0.44, tz + 0.72)], c('rust', 'paper300', 0.4), n=8)
         mb.tube((bx, y1 - 0.9, tz + 0.7), (bx, y1 - 0.9, tz + 1.5), 0.06, pal.dark, n=4)
-        mb.revolve(bx, y1 - 0.9, [(0.0, tz + 1.3), (0.62, tz + 1.75), (0.7, tz + 2.2), (0.5, tz + 2.75), (0.0, tz + 3.0)], c('treeDark', 'meridonTeal', 0.3), n=9)
+        mb.revolve(bx, y1 - 0.9, [(0.0, tz + 1.3), (0.62, tz + 1.75), (0.7, tz + 2.2), (0.5, tz + 2.75), (0.0, tz + 3.0)], c('treeDark', 'ink700', 0.25), n=9)
     tx, ty = (x0 + x1) / 2 - 2.6, y1 - 1.3
     mb.box(tx - 1.3, ty - 0.55, tz + 0.2, tx + 1.3, ty + 0.55, tz + 0.82, c('paper50', 'sunDusk', 0.12), bottom=True)
     for k, bxx in enumerate((-0.8, -0.3, 0.35, 0.85)):
@@ -147,6 +146,28 @@ def build():
     glow.card(((x0 + x1) / 2, y1 + 1.0 - 400.0, tz + 3.2), 30, 12, (cam[0], cam[1] - 400.0, cam[2]), c('window300', 'sunDusk', 0.3), mat=0, alpha=0.32)
     glow.build(s, 'terrace_glow', [city.halo], weld=False, shadow=False).location = (0.0, 400.0, 0.0)
 
+    # ----- Hof: Pflaster aus grossen Platten, Radspuren, Rinne, Stroh / the yard: paving of large slabs, wheel tracks, a gutter, straw -----
+    area = (74.0, 64.0, 112.0, 95.6)
+    cv = S.Canvas(area, 3072, c('paper200', 'rock400', 0.45))
+    joint, worn, damp = c('rock600', 'ink700', 0.3), c('paper100', 'paper200', 0.5), c('rock600', 'sky800', 0.35)
+    cv.wash(c('paper300', 'rock400', 0.5), 0.5, 3.0, 4, thr=0.5)
+    cv.wash(worn, 0.5, 5.0, 9, thr=0.6)
+    for j, yy in enumerate(np.arange(64.0, 95.6, 1.1)):
+        cv.rect(74.0, float(yy), 112.0, float(yy) + 0.05, joint, 0.75)
+        for xx in np.arange(74.0 + (0.9 if j % 2 else 0.0), 112.0, 1.8):
+            cv.rect(float(xx), float(yy), float(xx) + 0.05, float(yy) + 1.1, joint, 0.75)
+    # Rinne entlang des Sockels, feuchte Flecken, Radspuren zum Lieferanteneingang / a gutter along the podium, damp patches, wheel tracks to the service door
+    cv.rect(78.0, 89.6, 110.0, 89.95, damp, 0.8)
+    cv.wash(damp, 0.6, 2.2, 13, thr=0.62, area=(78.0, 84.0, 110.0, 95.0))
+    for off_ in (-0.92, 0.92):
+        cv.poly([(80.0, 86.4 + off_), (92.0, 87.2 + off_), (104.0, 87.2 + off_), (111.0, 85.6 + off_)], 0.16, damp, 0.6, soft=0.08)
+    Rs = np.random.default_rng(5)
+    for _ in range(160):
+        x_, y_ = float(Rs.uniform(80, 104)), float(Rs.uniform(72, 93))
+        a_ = float(Rs.uniform(0, 3.14))
+        cv.line((x_, y_), (x_ + 0.34 * math.cos(a_), y_ + 0.34 * math.sin(a_)), 0.035, c('yellow400', 'paper200', 0.5), 0.8)
+    S.ground(s, lambda x, y: YARD_Z + 0.015, (38.0, 31.6), (2, 2), cv.image('a03_yard'), area, name='a03_yard', loc=(93.0, 79.8, 0))
+
     # ----- Hof: Kisten, Faesser, Karren / the yard: crates, barrels, a cart -----
     yard = W.MeshB()
     AR.crates(yard, R, 97.6, 91.6, YARD_Z, 8, pal, spread=1.5, plain=True, size=(0.7, 1.1))
@@ -160,19 +181,38 @@ def build():
     yard.build(s, 'yard', city.mats, ink=1.6, cam=cam)
     cart = W.MeshB()
     wood = c('timber', 'ink700', 0.35)
+    CART0 = (88.0 + 3.72, 87.2)
+    cart.push(CART0[0], CART0[1], YARD_Z)
     cart.box(-1.5, -0.8, 0.72, 1.5, 0.8, 0.86, wood, bottom=True)
     for sx in (-1.5, 1.5):
         cart.box(sx - 0.05, -0.8, 0.86, sx + 0.05, 0.8, 1.4, wood)
     for sy in (-1, 1):
-        ring = [(0.6 * math.cos(t), sy * 0.92, 0.6 + 0.6 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
-        cart.face(ring if sy < 0 else ring[::-1], wood)
-        cart.face(ring[::-1] if sy < 0 else ring, wood)
+        # Speichenrad: Felge, Nabe, acht Speichen / a spoked wheel: rim, hub, eight spokes
+        ring = [(0.62 * math.cos(t), sy * 0.92, 0.62 + 0.62 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)]
+        for q0, q1 in zip(ring[:-1], ring[1:]):
+            cart.tube(q0, q1, 0.06, wood, n=5)
+        cart.ink = 0.5
+        for k_ in range(8):
+            t_ = k_ * math.pi / 4 + 0.2
+            cart.tube((0, sy * 0.92, 0.62), (0.6 * math.cos(t_), sy * 0.92, 0.62 + 0.6 * math.sin(t_)), 0.03, wood, n=4)
+        cart.ink = 1.0
+        cart.tube((0, sy * 0.84, 0.62), (0, sy * 1.0, 0.62), 0.1, c('ink700', 'timber', 0.3), n=6)
+    cart.tube((0, -0.92, 0.62), (0, 0.92, 0.62), 0.05, wood, n=4)
     cart.ink = 0.5
     cart.tube((-1.5, -0.5, 0.78), (-3.0, -0.5, 1.02), 0.045, wood, n=4)
     cart.tube((-1.5, 0.5, 0.78), (-3.0, 0.5, 1.02), 0.045, wood, n=4)
     cart.tube((-3.0, -0.5, 1.02), (-3.0, 0.5, 1.02), 0.045, wood, n=4)
     cart.ink = 1.0
-    AR.crates(cart, R, 0.0, 0.0, 0.86, 4, pal, spread=0.8, plain=True, size=(0.45, 0.7))
+    # Ladung: drei helle Kisten mit Baendern, ein Sack / the load: three light crates with straps, a sack
+    for (cx_, cy_, w_, d_, h_, z_, col_) in ((-0.7, -0.1, 0.62, 0.6, 0.6, 0.86, c('timber', 'paper300', 0.55)), (0.55, 0.05, 0.6, 0.62, 0.72, 0.86, c('timber', 'paper300', 0.4)),
+                                             (-0.3, 0.0, 0.5, 0.5, 0.46, 1.46, c('timber', 'paper200', 0.6))):
+        cart.box(cx_ - w_, cy_ - d_, z_, cx_ + w_, cy_ + d_, z_ + h_, col_, bottom=True)
+        cart.ink = 0.0
+        for k_ in (-0.5, 0.5):
+            cart.box(cx_ + k_ * w_ - 0.05, cy_ - d_ - 0.012, z_, cx_ + k_ * w_ + 0.05, cy_ + d_ + 0.012, z_ + h_ + 0.012, c('timber', 'ink700', 0.45))
+        cart.ink = 1.0
+    cart.revolve(0.75, 0.0, [(0.0, 1.58), (0.34, 1.62), (0.4, 1.86), (0.22, 2.06), (0.0, 2.1)], c('sand300', 'smoke400', 0.4), n=9)
+    cart.pop()
     cart_ob = cart.build(s, 'cart', city.mats, ink=1.6, cam=cam)
 
     # ----- Blende: Schatten ueber dem Hof, Sonne auf der Terrasse / the flag: shade over the yard, sun on the terrace -----
@@ -208,7 +248,7 @@ def build():
     party.add('boy', (93.6, 86.3, YARD_Z), rot=178, pose=PP.LOOK_UP, idle=0.5)
     party.add('porter', (101.8, 87.6, YARD_Z), rot=150, pose=PP.WAIT_BOWED, colours={'top': brown, 'bottom': grey}, idle=0.6)
     # im Vordergrund: ein Traeger von hinten, gross und dunkel / in the foreground: a porter from behind, large and dark
-    party.add('docker', (90.4, 74.9, YARD_Z), rot=172, pose=PP.walk(0.3, 0.6, PP.CARRY), colours={'top': blue, 'bottom': c('olive800', 'ink700', 0.4)}, idle=0.0)
+    party.add('docker', (90.3, 74.9, YARD_Z), rot=160, pose=PP.walk(0.3, 0.6, PP.CARRY), colours={'top': blue, 'bottom': c('olive800', 'ink700', 0.4)}, idle=0.0)
     party.build()
     carrier, pusher, fg = party.figure(9), party.figure(10), party.figure(15)
     A.rim_units(s, d, c('sunDusk', 'paper50', 0.35), width=0.26, amount=0.85)
@@ -228,8 +268,7 @@ def build():
         px = 88.0 + 0.8 * t
         pusher.root.location = (px, 87.2, YARD_Z)
         pusher.set_pose(PP.walk((t * 0.74 + 0.2) % 1.0, 0.8, PP.PUSH))
-        cart_ob.location = (px + 3.72, 87.2, YARD_Z)
-        cart_ob.rotation_euler = (0, 0, 0)
+        cart_ob.location = (px - 88.0, 0.0, 0.0)
         fg.root.location = (90.4 + 0.02 * t, 74.9 + 0.5 * t, YARD_Z)
         fg.set_pose(PP.walk((t * 0.62 + 0.3) % 1.0, 0.6, PP.CARRY))
         party.update(t)

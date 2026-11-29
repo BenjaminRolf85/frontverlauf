@@ -579,14 +579,52 @@ def freighter(mb, R, pal, length=110.0, beam=16.0, lit=0.6, cargo=True, hull=Non
     sx0, sx1 = -L_ * 0.40, -L_ * 0.22
     mb.dens = lit
     z = dz
-    for k, (inset, h) in enumerate(((0.9, 2.7), (1.5, 2.5), (2.6, 2.5))):
-        mb.box(sx0 + k * 1.6, -b / 2 + inset, z, sx1 - k * 0.5, b / 2 - inset, z + h, pal.trim, mat=MAT['res'], bay=1.7, floor=h, uo=int(R.integers(0, 200)) * 2,
+    tiers = ((0.9, 2.7), (1.5, 2.5), (2.6, 2.5))
+    for k, (inset, h) in enumerate(tiers):
+        xa, xb = sx0 + k * 1.6, sx1 - k * 0.5
+        top_k = k == len(tiers) - 1
+        mb.box(xa, -b / 2 + inset, z, xb, b / 2 - inset, z + h, pal.trim, mat=MAT['res'], bay=1.7, floor=h, uo=int(R.integers(0, 200)) * 2,
                g0=0.7, g1=1.0, top=A.cmix('paper200', 'smoke400', 0.3))
+        # Deckskante mit Ueberstand und Reling: jede Stufe liest sich als begehbares Deck / deck edge with an overhang and a rail: every tier reads as a deck to walk on
+        ov = 0.55 if not top_k else 0.3
+        mb.box(xa - ov, -b / 2 + inset - ov, z + h - 0.12, xb + ov * 1.6, b / 2 - inset + ov, z + h + 0.06, A.cmix('paper200', 'smoke400', 0.35), bottom=True)
+        mb.ink = 0.0
+        rail = A.cmix('paper100', 'smoke400', 0.5)
+        for sy in (-1, 1):
+            yy = sy * (b / 2 - inset + ov - 0.06)
+            for zz in (0.5, 0.95):
+                mb.tube((xa - ov, yy, z + h + zz), (xb + ov * 1.6, yy, z + h + zz), 0.035, rail, n=3)
+            for px_ in np.arange(xa - ov, xb + ov * 1.6 + 0.01, 1.6):
+                mb.tube((float(px_), yy, z + h), (float(px_), yy, z + h + 0.95), 0.035, rail, n=3)
+        mb.ink = 1.0
         z += h
-    mb.box(sx0 + 1.5, -b / 2 - 0.6, z - 2.6, sx1 - 3.0, b / 2 + 0.6, z - 2.3, pal.trim, bottom=True)
+    # Bruecke: Steuerhaus mit Fensterband, Nocken zu beiden Seiten / the bridge: a wheelhouse with a band of windows, wings on both sides
+    wx0, wx1 = sx1 - 5.2, sx1 - 1.9
+    mb.box(wx0, -b * 0.2, z, wx1, b * 0.2, z + 2.3, pal.trim, top=A.cmix('paper200', 'smoke400', 0.3))
+    glass = A.cmix('sky800', 'smoke400', 0.25)
+    mb.box(wx1 - 0.02, -b * 0.18, z + 1.15, wx1 + 0.04, b * 0.18, z + 1.9, glass, emit=0.6 * lit)
+    for sy in (-1, 1):
+        mb.box(wx0 + 0.3, min(sy * b * 0.2, sy * b * 0.2 + sy * 0.05), z + 1.15, wx1 - 0.3, max(sy * b * 0.2, sy * b * 0.2 + sy * 0.05), z + 1.9, glass, emit=0.6 * lit)
+        mb.box(wx0 + 0.6, min(sy * b * 0.2, sy * (b / 2 + 0.5)), z - 0.1, wx1 - 0.2, max(sy * b * 0.2, sy * (b / 2 + 0.5)), z + 0.08, A.cmix('paper200', 'smoke400', 0.35), bottom=True)
+    mb.box(wx0 - 0.3, -b * 0.2 - 0.3, z + 2.3, wx1 + 0.5, b * 0.2 + 0.3, z + 2.42, A.cmix('paper200', 'smoke400', 0.35), bottom=True)
+    # Signalmast auf der Bruecke, Luefter mit Hutze / a signal mast on the bridge, cowl ventilators
+    mb.ink = 0.4
+    mb.tube((wx0 + 1.2, 0, z + 2.4), (wx0 + 1.2, 0, z + 8.5), 0.12, pal.trim, n=4, r2=0.06)
+    mb.tube((wx0 + 1.2, -2.2, z + 6.4), (wx0 + 1.2, 2.2, z + 6.4), 0.05, pal.trim, n=3)
+    mb.ink = 1.0
+    for (vx, vy) in ((sx0 + 2.2, -b * 0.22), (sx0 + 2.2, b * 0.22), (sx1 + 2.4, -b * 0.26), (sx1 + 2.4, b * 0.26)):
+        vz = dz if vx > sx1 else dz + tiers[0][1]
+        mb.revolve(vx, vy, [(0.34, vz), (0.3, vz + 1.7), (0.5, vz + 2.1), (0.56, vz + 2.6), (0.0, vz + 2.7)], pal.trim, n=8)
+        mb.revolve(vx, vy, [(0.0, vz + 2.0), (0.36, vz + 2.2), (0.42, vz + 2.55)], pal.accents[0], n=8, a0=-60.0, a1=60.0)
+    # Rettungsboote in Davits auf dem Bootsdeck / lifeboats in davits on the boat deck
     for sy in (-1, 1):
         for bx in (sx0 + 3.0, sx0 + 9.5):
-            mb.box(bx, sy * (b / 2 - 0.2) - 0.9, dz + 3.4, bx + 5.0, sy * (b / 2 - 0.2) + 0.9, dz + 4.8, A.cmix('paper50', 'meridonOrange', 0.15), top=A.cmix('meridonOrange', 'paper200', 0.3))
+            by_ = sy * (b / 2 - 0.2)
+            mb.box(bx, by_ - 0.8, dz + 3.5, bx + 4.6, by_ + 0.8, dz + 4.5, A.cmix('paper50', 'meridonOrange', 0.15), top=A.cmix('meridonOrange', 'paper200', 0.3))
+            mb.ink = 0.3
+            for dx_ in (0.5, 4.1):
+                mb.tube((bx + dx_, by_ - sy * 0.5, dz + 2.8), (bx + dx_, by_ + sy * 0.3, dz + 5.3), 0.07, pal.dark, n=3)
+            mb.ink = 1.0
     # Schornstein / funnel
     fx = (sx0 + sx1) / 2 - 1.5
     fc = A.hexc(R.choice(pal.accents[:2]))

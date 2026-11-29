@@ -66,7 +66,7 @@ BARS = {
 # Kiste auf der rechten Schulter, die Rechte haelt sie, Schritt / crate on the right shoulder, the right hand steadies it, a step
 CARRY = {
     'root': [4, 0, -3], 'spine': [3, -5, 0], 'chest': [2, -4, 0], 'neck': [4, 8, 6], 'head': [0, 6, 4],
-    'clavR': [22, -4], 'armR': [118, 34, 30], 'elbowR': [118], 'handR': [-30, 0, 20], 'fingersR': 'open',
+    'clavR': [22, -4], 'armR': [112, 62, 20], 'elbowR': [96], 'handR': [-30, 0, 20], 'fingersR': 'open',
     'armL': [-14, 12, -10], 'elbowL': [22], 'handL': [6, 0, 0], 'fingersL': 'relaxed',
     'legL': [22, 4, 6], 'kneeL': [16], 'footL': 'flat:6', 'legR': [-16, 4, 6], 'kneeR': [10], 'footR': [-10, 4, 0],
     'load': [0, 0, -8],
@@ -144,7 +144,8 @@ CROUCH = {
     'armR': [50, 6, 0], 'elbowR': [22], 'handR': [0, 0, -40], 'fingersR': 'open',
 }
 # greifen: die Rechte am Boden, Finger schliessen sich / reaching: the right hand at the ground, the fingers close
-CROUCH_REACH = {**CROUCH, 'spine': [22, 0, -6], 'chest': [16, 0, -8], 'head': [16, 0, -6], 'armR': [58, 4, 0], 'elbowR': [8], 'handR': [10, 0, -50], 'fingersR': 'open'}
+CROUCH_REACH = {**CROUCH, 'root': [30, 0, 0], 'spine': [28, 0, -6], 'chest': [18, 0, -8], 'neck': [-10, 0, 0], 'head': [4, 0, -6], 'armR': [40, 4, 0], 'elbowR': [8], 'handR': [10, 0, -50], 'fingersR': 'open',
+                'legL': [118, 18, 6], 'kneeL': [140], 'legR': [112, 16, 6], 'kneeR': [140]}
 CROUCH_GRASP = {**CROUCH_REACH, 'fingersR': 'grip'}
 # aufsehen: die Kreide vor der Brust, der Blick in den Himmel / looking up: the chalk before the chest, eyes to the sky
 CROUCH_UP = {**CROUCH, 'spine': [4, 0, 0], 'chest': [-4, 0, 0], 'neck': [-16, 0, 0], 'head': [-26, 0, 6], 'armR': [44, 10, 20], 'elbowR': [112], 'handR': [0, 0, -30], 'fingersR': 'grip'}
@@ -201,10 +202,12 @@ POINT = {
 # schreiben: der rechte Unterarm liegt auf dem Tisch, die Feder in drei Fingern
 # writing: the right forearm rests on the table, the quill in three fingers
 WRITE = {
-    'spine': [20, 0, 0], 'chest': [14, 0, 0],
-    'clavR': [0, 16], 'armR': [52, 12, 34], 'elbowR': [78], 'handR': [16, 6, -58], 'propR': [128, 16, 0],
+    'spine': [30, 0, 0], 'chest': [18, 0, 0],
+    'clavR': [0, 10], 'armR': [22, 14, -38], 'elbowR': [104], 'handR': [-18, 0, -52], 'propR': [34, 0, 62],
     'fingersR': {'thumb1': [-30, 62, 16], 'thumb2': [22], 'thumb3': [26], 'index1': [44, 4], 'index2': [50], 'index3': [26], 'middle1': [56, 0], 'middle2': [62], 'middle3': [34],
                  'ring1': [70, -2], 'ring2': [84], 'ring3': [50], 'pinky1': [76, -6], 'pinky2': [88], 'pinky3': [52]},
+    # die linke Hand bleibt unter dem Tisch (ausserhalb des Bilds) / the left hand stays below the table (out of frame)
+    'armL': [-30, 10, 0], 'elbowL': [10],
 }
 
 
@@ -286,3 +289,25 @@ def knock(rate=2.2, amount=1.0, phase=0.0):
         k = (math.sin(min(1.0, u / 0.4) * math.pi) if u < 0.4 else 0.0) * amount
         return {'elbowR': [34 * k], 'armR': [-10 * k, 0, 0], 'chest': [-3 * k, 0, 4 * k], 'elbowL': [10 * (1 - k)], 'head': [2 * k, 0, 0]}
     return fn
+
+
+def mirror(pose):
+    """
+    Pose spiegeln (links <-> rechts): Knochen mit L / R tauschen, seitliche Winkel der Mitte (neigen, drehen, rollen)
+    umkehren. / mirror a pose (left <-> right): swap the bones with L / R, flip the lateral angles of the centre line
+    (lean, turn, roll).
+    """
+    out = {}
+    for k, v in pose.items():
+        if k in ('fingersL', 'fingersR'):
+            out['fingers' + ('R' if k.endswith('L') else 'L')] = v
+        elif k in ('root', 'spine', 'chest', 'neck', 'head') and not isinstance(v, str):
+            v = list(v) + [0.0] * (3 - len(v))
+            out[k] = [v[0], -v[1], -v[2]]
+        elif k == 'pos':
+            out[k] = (-v[0], v[1], v[2])
+        elif k.endswith('L') or k.endswith('R'):
+            out[k[:-1] + ('R' if k.endswith('L') else 'L')] = v
+        else:
+            out[k] = v
+    return out

@@ -78,7 +78,7 @@ export function civilRig(build: Build): Rig {
   const P = PROPS[build], k = P.hand;
   r = humanRig(P);
   for (const [S, s] of [['R', -1], ['L', 1]] as [string, number][]) r.add({ name: `prop${S}`, parent: `hand${S}`, offset: [-s * 0.045 * k, -0.105 * k, 0.01 * k], kind: 'free', bind: [90, 0, 0] });
-  r.add({ name: 'load', parent: 'chest', offset: [-P.shoulder[0] + 0.03, P.shoulder[1] - P.chestY + 0.13, -0.02], kind: 'free' });
+  r.add({ name: 'load', parent: 'chest', offset: [-P.shoulder[0] - 0.14, P.shoulder[1] - P.chestY + 0.1, -0.02], kind: 'free' });
   RIGS.set(build, r);
   return r;
 }
@@ -99,6 +99,8 @@ interface FaceSpec {
   moustache?: { colour: ColorLike; w: number; droop?: number };
   /** Schatten eines Hutrands ueber der Stirn 0..1 / shade of a hat rim across the forehead 0..1 */
   rim?: number;
+  /** Farbe des Glanzpunkts bei aufgerissenen Augen / colour of the highlight with eyes wide open */
+  glint?: ColorLike;
 }
 interface HairSpec {
   colour: THREE.Color;
@@ -136,7 +138,7 @@ const FACE_GENT: FaceSpec = {
   eye: { w: 0.172, h: 0.088, tilt: -0.02, upper: 0.24, lower: 0.1, crease: 0.045, bag: 0.7, lid: 3.6, irisR: 0.078 },
   brow: { thick: 0.07, colour: HAIR_GREY, arch: 0.03, wild: 0.2, strands: 3 },
   nose: { w: 1.2, shade: 0.84 }, mouth: { w: 0.18, lipU: 0.012, lipL: 0.036, smile: -0.01 }, age: 0.55,
-  moustache: { colour: HAIR_GREY, w: 0.28, droop: 0.05 },
+  moustache: { colour: HAIR_GREY, w: 0.28, droop: 0.05 }, glint: C.nexusGlow,
 };
 const FACE_OLD: FaceSpec = {
   shape: { jaw: 0.08, chin: 0.14, cheek: 0.03, hollow: 0.07, temple: 0.07, noseLen: 0.3, noseW: 1.18, noseY: -0.21, mouthW: 0.36, mouthY: -0.6, eyeY: 0.09, eyeX: 0.4, flat: 0.1, brow: 0.08, crown: -0.04, lowY: 0.08 },
@@ -214,6 +216,13 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
       x: ex, y: ey, w: F.eye.w, h: F.eye.h * (1 + 0.12 * wide), tilt: F.eye.tilt, upper: blink ? 0.9 : (F.eye.upper ?? 0.2) - 0.42 * wide - (up ? 0.1 : 0), lower: blink ? 0.75 : (F.eye.lower ?? 0.1) - 0.2 * wide,
       iris: F.iris, irisR: (F.eye.irisR ?? F.eye.h * 0.9) * (1 - 0.2 * wide), look: up ? [0, 0.62] : [0, 0.03], crease: F.eye.crease, lid: F.eye.lid, lashes: F.eye.lashes, wing: F.eye.wing, bag: F.eye.bag, shadow: F.eye.shadow,
     }, lw);
+    if (wide >= 1 && F.glint) {
+      // Glanzpunkt in der Farbe des einzigen Lichts, das bleibt / the highlight in the colour of the only light that stays
+      const ew = F.eye.w, eh = F.eye.h * 1.12, tl = F.eye.tilt ?? 0, r = M.u((F.eye.irisR ?? F.eye.h * 0.9) * 0.8);
+      const c0 = P(s * (ex - 0.022 * eh * Math.sin(tl)), ey + 0.022 * eh * Math.cos(tl) + 0 * ew);
+      p.spot(c0[0] - r * 0.36, c0[1] - r * 0.4, r * 0.4, F.glint);
+      p.spot(c0[0] + r * 0.34, c0[1] + r * 0.36, r * 0.2, F.glint, 0.9);
+    }
     const by = ey + F.eye.h + 0.085 + (F.brow.lift ?? 0) + 0.06 * wide + (up ? 0.03 : 0) - (blink ? 0.012 : 0), sl = F.brow.slope ?? 0;
     drawBrow(p, M, s, { x0: ex - F.eye.w - 0.07, y0: by - sl + 0.03 * wide, x1: ex + F.eye.w + 0.1, y1: by + 0.045 + sl, arch: F.brow.arch, thick: F.brow.thick, colour: F.brow.colour, strands: F.brow.strands ?? 3, wild: F.brow.wild ?? 0.2, seed: 5 + s }, lw);
   }
@@ -455,6 +464,35 @@ function paintFlag(p: Pen): void {
   p.shade([[W * 0.55, H * 0.6], [W * 0.72, H * 0.58], [W * 0.73, H * 0.8], [W * 0.56, H * 0.82]], 0.9, 0.9);
 }
 
+/**
+ * Spiegelung im Brillenglas: die erleuchtete Stadt (Fensterreihen in warmem Licht ueber dunklem Glas, ein heller
+ * Streif). lit = Anteil der Fenster, die noch brennen.
+ * The reflection in a spectacle lens: the lit city (rows of windows in warm light over dark glass, one bright streak).
+ * lit = the share of windows still burning.
+ */
+function paintLens(p: Pen, lit: number): void {
+  const W = p.w, H = p.h, R = rng(17);
+  const glass = mix(C.sky900, C.ink800, 0.4), warm = mix(C.window300, C.yellow400, 0.4), hot = mix(C.paper50, C.yellow400, 0.3);
+  p.fill([[0, 0], [W, 0], [W, H], [0, H]], lit > 0.05 ? mix(glass, C.sunDusk, 0.22 * lit) : glass);
+  // Haeuserzeilen: Fenster in Reihen, nach rechts fluchtend / rows of houses: windows in rows, receding to the right
+  for (let row = 0; row < 7; row++) {
+    const y0 = H * (0.2 + row * 0.095), n = 9 + row;
+    for (let i = 0; i < n; i++) {
+      const x = W * (0.08 + (0.86 * i) / n), w = (W * 0.6) / n, h = H * 0.05;
+      const on = R() < lit * (0.55 + 0.45 * ((i * 7 + row * 3) % 5) / 4);
+      if (!on) { if (R() < 0.4) p.fill([[x, y0], [x + w, y0], [x + w, y0 + h], [x, y0 + h]], mix(glass, C.sky700, 0.35)); continue; }
+      p.fill([[x, y0 - row * 0.4], [x + w, y0 - row * 0.4], [x + w, y0 + h], [x, y0 + h]], R() < 0.25 ? hot : warm);
+    }
+  }
+  // heller Streif ueber das Glas (Glanz der Lampe) / a bright streak across the glass (the lamp's glare)
+  if (lit > 0.5) for (const [x, w, a] of [[0.16, 0.13, 0.5], [0.34, 0.05, 0.35]] as [number, number, number][]) p.fill([[W * (x + 0.2), 0], [W * (x + 0.2 + w), 0], [W * (x + w), H], [W * x, H]], mat.white, a * lit);
+  else if (lit < 0.05) {
+    // dunkles Glas: nur der ferne kalte Schein / dark glass: only the far cold gleam
+    p.fill([[W * 0.62, H * 0.3], [W * 0.68, H * 0.3], [W * 0.66, H * 0.62], [W * 0.6, H * 0.62]], C.nexusGlow, 0.9);
+    p.spot(W * 0.64, H * 0.3, W * 0.05, mix(C.nexusGlow, mat.white, 0.5));
+  }
+}
+
 /** Zellen des Atlas: Gesichter je Person, gemeinsame Kleidung / the atlas' cells: faces per person, shared clothes */
 function cells(): Cell[] {
   const faces = new Map<string, FaceSpec>();
@@ -507,6 +545,7 @@ function headLayout(name: string, mood: Mood): AtlasLayout {
       { name: 'hair', w: 232, h: 152, design: [128, 80], paint: paintHair },
       { name: 'cap', w: 216, h: 104, design: [120, 56], paint: paintCap }, { name: 'hat', w: 216, h: 160, design: [120, 88], paint: paintHat },
       { name: 'scarf', w: 216, h: 144, design: [120, 80], paint: paintScarf }, { name: 'helmet', w: 216, h: 104, design: [120, 56], paint: paintHelmet },
+      { name: 'lensA', w: 160, h: 160, paint: (p) => paintLens(p, 1) }, { name: 'lensB', w: 160, h: 160, paint: (p) => paintLens(p, 0.4) }, { name: 'lensC', w: 160, h: 160, paint: (p) => paintLens(p, 0) },
     ], { hero: true });
   }
   return atlasDef(id).layout;
@@ -515,7 +554,7 @@ function headLayout(name: string, mood: Mood): AtlasLayout {
 // ---------- Koerperteile / body parts ----------
 
 const SIDES: [string, 1 | -1][] = [['L', 1], ['R', -1]];
-interface SleeveOpts { region: Region; cuff: Region; color: (d: number) => ColorLike; cuffColor: ColorLike; bulk: number; cuffLen?: number; roll?: number; noCuff?: boolean }
+interface SleeveOpts { region: Region; cuff: Region; color: (d: number) => ColorLike; cuffColor: ColorLike; bulk: number; cuffLen?: number; roll?: number; noCuff?: boolean; only?: 'L' | 'R' }
 /**
  * Arme wie figureHuman.arms, aber mit Farbe je Weg (aufgekrempelter Aermel: ab roll Haut, davor ein Wulst).
  * Arms as figureHuman.arms, but with a colour per distance (a rolled sleeve: skin from roll on, a roll of cloth before it).
@@ -523,6 +562,7 @@ interface SleeveOpts { region: Region; cuff: Region; color: (d: number) => Color
 function sleeves(H: Human, o: SleeveOpts): void {
   const { b, sk, rig, P } = H, k = o.bulk;
   for (const [S, s] of SIDES) {
+    if (o.only && o.only !== S) continue;
     const sh = rig.head(`arm${S}`), el = rig.head(`elbow${S}`), wr = rig.head(`hand${S}`);
     const dU = el.clone().sub(sh).normalize(), dF = wr.clone().sub(el).normalize();
     const d0 = 0.09 * k, U = P.upperArm, F = P.foreArm;
@@ -781,7 +821,7 @@ function props(H: Human, A: AtlasLayout, P: Person): void {
 
 // ---------- Figur / figure ----------
 
-export type CivilPart = 'all' | 'body' | 'head';
+export type CivilPart = 'all' | 'body' | 'head' | 'lensA' | 'lensB' | 'lensC' | 'arm';
 /**
  * Eine Person: part = 'all' (ein Modell, gemeinsamer Atlas), 'body' und 'head' (getrennt, der Kopf mit eigenem Atlas
  * und der Gesichtszeichnung mood). extra = weitere Requisiten.
@@ -792,12 +832,30 @@ export function buildCivil(name: string, part: CivilPart = 'all', mood: Mood = '
   const P0 = PEOPLE[name];
   if (!P0) throw new Error(`no civilian ${name}`);
   const P: Person = { ...P0, props: [...(P0.props ?? []), ...(extra ?? [])] };
-  const hero = part === 'head';
+  const hero = part === 'head' || part.startsWith('lens');
   const A = hero ? headLayout(name, mood) : layout(), rig = civilRig(P.build), HP = PROPS[P.build];
   const b = new UvBuilder(A.get('blank')), sk = new Skinner(b, rig);
   const H: Human = { b, sk, rig, P: HP };
   const k = P.bulk ?? 1, skin = P.face.skin, hem = HEMS[P.dress];
-  if (part !== 'head') {
+  if (part.startsWith('lens')) {
+    // Brillenglaeser als eigenes Teil: Scheiben in den Fassungen mit der Spiegelung (in Blender ein- und ausgeblendet)
+    // the spectacle lenses as a piece of their own: discs inside the rims with the reflection (shown and hidden in Blender)
+    const F = headFrame(P), S = F.S, ey = (S.f.eyeY ?? 0.1) - 0.005, ex = S.f.eyeX ?? 0.36, r = 0.052 * F.k;
+    sk.part('head', () => {
+      for (const sd of [-1, 1]) {
+        const q = S.surf(sd * ex, ey, 0.125), o = V(q[0], q[1], q[2]);
+        b.add(faced((u, v) => o.clone().add(V(Math.cos(u * Math.PI * 2) * r * v, Math.sin(u * Math.PI * 2) * r * 0.94 * v, 0.004 * (1 - v * v))),
+          { nu: 20, nv: 3, region: A.get(part), closedU: true, color: mat.white, st: (u, v) => [0.5 + sd * 0.5 * Math.cos(u * Math.PI * 2) * v, 0.5 - 0.5 * Math.sin(u * Math.PI * 2) * v] }, o.clone().add(V(0, 0, -1)), [0.3, 0.6]), null, { crease: 0, gloss: 0 });
+      }
+    });
+  } else if (part === 'arm') {
+    // nur der rechte Arm mit Hand und Requisiten (die schreibende Hand der Chronik) / the right arm only with hand and props (the chronicle's writing hand)
+    const armK = 0.86 * (0.6 + 0.4 * k);
+    sleeves(H, { region: A.get('sleeve'), cuff: A.get('blank'), color: () => P.top, cuffColor: mat.paper, bulk: armK, cuffLen: 0.06, only: 'R' });
+    // (die linke Hand entsteht mit; die Pose WRITE haelt sie aus dem Bild) / (the left hand is built along; the pose WRITE keeps it out of frame)
+    hands(H, { back: A.get('hand'), finger: A.get('finger'), color: skin });
+    props(H, A, P);
+  } else if (part !== 'head') {
     const rows = rowsFor(P, hem), child = P.build === 'child', woman = P.build === 'woman';
     const armK = (child ? 0.74 : woman ? 0.74 : 0.86) * (0.6 + 0.4 * k), legK = (child ? 0.78 : woman ? 0.86 : 0.92) * (0.7 + 0.3 * k);
     const U = HP.upperArm + 0.09 * armK;
@@ -840,12 +898,12 @@ export function buildCivil(name: string, part: CivilPart = 'all', mood: Mood = '
     }
     props(H, A, P);
   }
-  if (part !== 'body') buildHead(H, A, P, name);
+  if (part === 'all' || part === 'head') buildHead(H, A, P, name);
   const F = headFrame(P), floor = floorY(HP);
   const crown = HEAD_Y0 + (HEAD_C[1] + HEAD_R[1] - HEAD_Y0) * F.k;
   const pal: Record<string, number[]> = {};
   for (const [key, c] of Object.entries({ top: P.top, bottom: P.bottom, hat: P.hatCol, second: P.second, skin: P.face.skin, hair: P.hair.colour })) pal[key] = [c.r, c.g, c.b];
-  return finish(b, sk, hero ? civilHeadAtlas(name, mood) : CIVIL_ATLAS, hero ? 'head' : 'root', { kind: 'civil', person: name, part, build: P.build, floor, height: crown - floor, palette: pal, eyes: [0, HEAD_Y0 + (HEAD_C[1] + HEAD_R[1] * (P.face.shape.eyeY ?? 0.1) - HEAD_Y0) * F.k, HEAD_R[2] * F.k] }, { voxel: 0.014, reach: 0.16 });
+  return finish(b, sk, hero ? civilHeadAtlas(name, mood) : CIVIL_ATLAS, hero ? 'head' : part === 'arm' ? 'elbowR' : 'root', { kind: 'civil', person: name, part, build: P.build, floor, height: crown - floor, palette: pal, eyes: [0, HEAD_Y0 + (HEAD_C[1] + HEAD_R[1] * (P.face.shape.eyeY ?? 0.1) - HEAD_Y0) * F.k, HEAD_R[2] * F.k] }, { voxel: 0.014, reach: 0.16 });
 }
 
 /** Winziges Modell, das nur einen weiteren Kopfatlas in den Export zieht (Mienen) / tiny model that only pulls a further head atlas into the export (expressions) */
@@ -911,7 +969,8 @@ CIVIL_FIGURES.fig_civil_oldman_stick = () => buildCivil('oldman', 'all', 'neutra
 CIVIL_FIGURES.fig_civil_oldman_stick_c = () => withLod(CROWD, () => buildCivil('oldman', 'all', 'neutral', ['stick']));
 CIVIL_FIGURES.fig_civil_soldier_rifle = () => buildCivil('soldier', 'all', 'neutral', ['rifle']);
 CIVIL_FIGURES.fig_civil_soldier_rifle_c = () => withLod(CROWD, () => buildCivil('soldier', 'all', 'neutral', ['rifle']));
-CIVIL_FIGURES.fig_civil_scribe = () => buildCivil('clerk', 'body', 'neutral', ['quill']);
+CIVIL_FIGURES.fig_civil_scribe = () => buildCivil('clerk', 'arm', 'neutral', ['quill']);
+for (const l of ['lensA', 'lensB', 'lensC'] as CivilPart[]) CIVIL_FIGURES[`fig_civil_banker_${l}`] = () => buildCivil('banker', l);
 CIVIL_FIGURES.fig_civil_flag = () => buildFlag();
 // Nahaufnahmen: Koerper und Kopf getrennt, weitere Mienen / close-ups: body and head separate, further expressions
 for (const [name, moods] of [['banker', ['wide', 'widehalf', 'blink']], ['boy', ['blink', 'up']]] as [string, Mood[]][]) {

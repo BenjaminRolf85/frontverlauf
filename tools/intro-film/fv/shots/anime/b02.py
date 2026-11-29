@@ -30,7 +30,11 @@ LEN = 9.0
 def boom_angle(t):
     """Winkel des Baums in Grad (0 = liegt in der Gabel) / the boom's angle in degrees (0 = rests in the fork)"""
     if t < T_HIT:
-        return 74.0 * (1.0 - (t / T_HIT) ** 2.4)
+        # der Baum steht von Anfang an schraeg im Bild, zittert kurz und faellt dann / the boom stands slanted in frame from the start, trembles briefly, then falls
+        hold = 0.12
+        if t < hold:
+            return 31.0 + 0.5 * math.sin(t * 60.0)
+        return 31.0 * (1.0 - ((t - hold) / (T_HIT - hold)) ** 2.2)
     d = t - T_HIT
     return 4.2 * math.exp(-d * 7.0) * abs(math.sin(d * 19.0))
 
@@ -47,6 +51,9 @@ def build():
     sun = (-12.0, 9.0)
     rot, d = A.sun_rot(*sun)
     s.sunlight(rot=tuple(rot))
+    # feine Schatten: die langen Schlagschatten der Wartenden laufen bis vor die Kamera / fine shadows: the long cast shadows of those waiting run right up to the camera
+    s.sun.data.shadow_maximum_resolution = 0.02
+    s.sun.data.shadow_filter_radius = 1.0
     lights = (A.lin(c('mud700', 'smoke700', 0.3)), A.lin(c('mud500', 'dust300', 0.5)), tuple(v * 1.12 for v in A.lin(c('dust300', 'flash100', 0.45))[:3]) + (1,))
     s.toon.set_light(*lights)
     s.toon.t1.default_value, s.toon.t2.default_value = 0.08, 0.36
@@ -91,23 +98,33 @@ def build():
     for k in range(9):
         cv.line((1.9 + k * 0.6, -0.5), (2.5 + k * 0.6, 0.5), 0.2, A.cmix('hazard', 'mud500', 0.3), 0.85)
     cv.wash(c('dust300', 'flash100', 0.5), 1.0, 1.6, 23, thr=0.74, area=(-10, -8, 20, 12))
-    kinds = ['woman', 'carry', 'old', 'child', 'stand', 'hat', 'woman', 'carry']
+    # die Wartenden vor der Grenze: Figuren aus dem Figuren-Baukasten (fv/people.py), im Gegenlicht fast Silhouetten
+    # those waiting at the border: figures from the character kit (fv/people.py), nearly silhouettes against the light
     wait = []
     for i in range(40):
-        x, y = float(R.uniform(2.0, 7.0)), float(9.0 + abs(R.normal(0, 1)) * 18 + i * 0.6)
-        wait.append((x, y, 0.0, int(R.integers(0, len(kinds)))))
-    wait += [(3.4, 6.4, 0.0, 0), (4.0, 6.2, 0.0, 3), (5.6, 7.4, 0.0, 2), (6.5, 8.0, 0.0, 1), (2.6, 8.2, 0.0, 4)]
-    sa, ln = math.radians(sun[0]), 1.75 / math.tan(math.radians(sun[1])) * 0.8
-    for (x, y, z, k) in wait:
-        cv.line((x, y), (x - math.sin(sa) * ln, y - math.cos(sa) * ln), 0.5, c('scorch900', 'mud700', 0.3), 0.6, soft=0.2)
+        x, y = float(R.uniform(2.0, 7.0)), float(10.5 + abs(R.normal(0, 1)) * 18 + i * 0.6)
+        wait.append((x, y))
     S.ground(s, lambda x, y: 0.0, (70.0, 140.0), (4, 4), cv.image('b02_ground'), area, name='b02_ground', loc=(5.0, 56.0, 0))
     fc = S.Canvas((-2500.0, 126.0, 2500.0, 5126.0), 512, c('mud500', 'dust300', 0.25))
     fc.wash(c('mud700', 'mud500', 0.4), 0.8, 120, 3, thr=0.52)
     S.ground(s, lambda x, y: -0.05, (5000.0, 5200.0), (8, 8), fc.image('b02_far'), (-2500.0, 126.0, 2500.0, 5126.0), name='b02_farground', loc=(0.0, 2500.0, 0.0))
-    atlas = AT.people_atlas('b02_people', kinds, c('scorch900', 'ink800', 0.5), rim=c('dust300', 'flash100', 0.5), seed=4, back=True, rim_px=1.0, cell=(320, 576),
-                            flip=[bool(i % 2) for i in range(len(kinds))])
-    wait.sort(key=lambda p: -p[1])
-    AT.people(s, 'b02_people', atlas, wait, cam=tuple(cam0))
+    from ... import people as PE
+    from ... import poses_people as PP
+    crowd = PE.Crowd(s, tuple(cam0), near=17.0, mid=44.0, full=0.0, mid_shadow=30.0)
+    drab = [c('timber600', 'ink700', 0.5), c('smoke700', 'ink700', 0.35), c('olive800', 'smoke700', 0.4), c('rust600', 'ink700', 0.6), c('sky800', 'smoke700', 0.5)]
+    front = [('mother', 3.5, 6.5, 6, PP.MOTHER), ('girl', 2.95, 6.55, -18, PP.CHILD_HELD), ('oldman', 5.5, 7.5, -8, PP.STICK), ('docker', 6.5, 8.3, 4, PP.CARRY), ('porter', 2.5, 8.4, 14, PP.WAIT_COLD),
+             ('matron', 4.6, 9.2, -4, PP.WAIT_BOWED), ('citizen', 5.9, 10.2, 8, PP.WAIT_ARMS), ('boy', 3.9, 8.0, 10, PP.LOOK_UP)]
+    for i, (who, x, y, rot, pose) in enumerate(front):
+        crowd.add(who, (x, y, 0.0), rot=rot, pose=pose, colours={'top': drab[i % 5], 'bottom': drab[(i + 2) % 5], 'hat': drab[(i + 3) % 5]}, idle=0.7)
+    kinds = ['porter', 'citizen', 'mother', 'matron', 'worker', 'clerk', 'oldman', 'boy', 'girl']
+    poses = [('STAND', PP.STAND), ('COLD', PP.WAIT_COLD), ('BOWED', PP.WAIT_BOWED), ('ARMS', PP.WAIT_ARMS)]
+    for i, (x, y) in enumerate(wait):
+        who = kinds[int(R.integers(0, len(kinds)))]
+        key, pose = ('STICK', PP.STICK) if who == 'oldman' else poses[int(R.integers(0, len(poses)))]
+        crowd.add(who, (x, y, 0.0), rot=float(R.normal(0, 14)), pose=pose, key=key, colours={'top': drab[i % 5], 'bottom': drab[(i + 2) % 5], 'hat': drab[(i + 3) % 5]},
+                  height=PE.CAST[who][1] * float(R.uniform(0.95, 1.05)))
+    crowd.build()
+    A.rim_units(s, d, c('dust300', 'flash100', 0.45), width=0.28, amount=0.9)
 
     env = W.MeshB()
     hut = c('olive600', 'smoke700', 0.45)
@@ -206,6 +223,7 @@ def build():
             AT.sky_tint(sky, (1, 1, 1))
             hz.default_value = hz0
         W.clock(t)
+        crowd.update(t)
         for dc in dust:
             dc.update(t)
         burst.update(t)

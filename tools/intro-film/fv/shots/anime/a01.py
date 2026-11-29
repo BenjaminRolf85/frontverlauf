@@ -1,10 +1,12 @@
 """
 A01 (0-4 s): die Chronik am Kartentisch. Kerzenlicht, die Karte des Kontinents auf dunklem Holz, ein altes Buch, eine
 Seite schlaegt um, Kreide liegt bereit, Staub tanzt im Lichtkegel. Kamera: Detail von oben, langsame Zufahrt auf das
-Buch. Die schreibende Hand kommt spaeter aus dem Figuren-Baukasten.
+Buch. Nach dem Umblaettern kommt die Hand des Chronisten ins Bild (Figuren-Baukasten: Arm mit Feder) und schreibt die
+naechste Zeile; die Tinte folgt der Federspitze.
 A01 (0-4 s): the chronicle at the map table. Candle light, the map of the continent on dark wood, an old book, a page
-turns, chalk lies ready, dust dances in the cone of light. Camera: detail from above, a slow push towards the book. The
-writing hand comes later from the character kit.
+turns, chalk lies ready, dust dances in the cone of light. Camera: detail from above, a slow push towards the book.
+After the page has turned the chronicler's hand enters (character kit: an arm with a quill) and writes the next line;
+the ink follows the quill's tip.
 """
 import math
 
@@ -21,7 +23,11 @@ from ... import world as W
 DUR = 4.0
 CANDLE = (0.27, 0.36)
 BOOK = (0.66, -0.02)
-TURN = (1.1, 2.9)
+TURN = (0.3, 1.8)
+# die Hand: kommt ins Bild, setzt an, schreibt / the hand: enters, sets down, writes
+HAND = (1.45, 2.15, 4.0)
+# Schreibzeile auf der rechten Seite (Seitenkoordinaten): y, x von, x bis / the writing line on the right page (page coordinates)
+LINE = (0.118, 0.036, 0.25)
 
 
 def candle_light(cv, cx, cy, radius, dark, amount=0.9):
@@ -98,7 +104,7 @@ def paint_table():
     return cv.image('a01_table'), area
 
 
-def paint_page(name, seed, title=False, emblem=False):
+def paint_page(name, seed, title=False, emblem=False, stop=0.045):
     """Buchseite: Zeilen als Schriftbild, Initiale, Randleiste / book page: lines as writing, an initial, a border"""
     c = A.cmix
     cv = S.Canvas((0.0, 0.0, 0.3, 0.42), 1024, c('paper100', 'plansParchment', 0.35))
@@ -117,7 +123,9 @@ def paint_page(name, seed, title=False, emblem=False):
             rr = 0.024 if k % 2 == 0 else 0.01
             cv.line((0.07, y - 0.036), (0.07 + rr * math.cos(a), y - 0.036 + rr * math.sin(a)), 0.004, c('stamp', 'ink700', 0.4), 0.9)
     row = 0
-    while y > 0.045:
+    # stop: bis hierher ist die Seite beschrieben (die offene Seite der Chronik endet in der Mitte)
+    # stop: the page is written down to here (the chronicle's open page ends halfway)
+    while y > stop:
         x = 0.035 + (0.085 if emblem and row < 5 else 0.0)
         while x < 0.262:
             w = float(R.uniform(0.008, 0.03))
@@ -138,8 +146,8 @@ def build():
     c = A.cmix
     s.cam.data.lens = 40
     s.cam.data.clip_start, s.cam.data.clip_end = 0.05, 200.0
-    cam0, cam1 = Vector((0.12, -0.72, 1.85)), Vector((0.34, -0.5, 1.22))
-    look0, look1 = Vector((0.05, 0.02, 0.0)), Vector((0.42, 0.02, 0.0))
+    cam0, cam1 = Vector((0.12, -0.72, 1.85)), Vector((0.5, -0.56, 1.16))
+    look0, look1 = Vector((0.05, 0.02, 0.0)), Vector((0.6, -0.03, 0.0))
     s.look(cam0, look0)
     rot, d = A.sun_rot(-150.0, 62.0)
     s.sunlight(rot=tuple(rot))
@@ -182,7 +190,7 @@ def build():
     mb.tube((kx, ky, 0.18), (kx + 0.002, ky, 0.192), 0.002, 'ink800', n=4)
     mb.build(s, 'a01_props', mats, ink=1.3, cam=tuple(cam1))
     # ----- Seiten: gemalt, die rechte schlaegt um / pages: painted, the right one turns -----
-    pages = [paint_page('a01_p%d' % k, 11 + k * 5, title=(k == 1), emblem=(k in (1, 2))) for k in range(4)]
+    pages = [paint_page('a01_p%d' % k, 11 + k * 5, title=(k == 1), emblem=(k in (1, 2)), stop=0.128 if k == 3 else 0.045) for k in range(4)]
     pm = [W.sprite_mat('a01_pm%d' % k, tex=pages[k]) for k in range(4)]
 
     def flat_page(name, x0, mat, z):
@@ -230,11 +238,53 @@ def build():
     motes = AT.Particles(s, 'motes', 90, ((-0.3, -0.5, 0.06), (0.85, 0.6, 0.75)), (0.012, 0.004, 0.01), (0.0008, 0.002), c('paper50', 'window300', 0.4), mode='ember', seed=6, sway=0.02)
     W.haze(s, 'ink900', start=5.0, dist=50.0, amount=0.0, others=False)
 
+    # ----- die Hand des Chronisten: Arm mit Feder; die Spitze wird auf die Schreibzeile gestellt -----
+    # ----- the chronicler's hand: an arm with a quill; the tip is put onto the writing line -----
+    from ... import figure as F
+    from ... import poses_people as PP
+    hand = F.Figure(s, ['fig_civil_scribe'], loc=(0.9, -0.9, -0.75), rot=142, height=1.74, ground=(), crease_k=1.5, name='scribe')
+    hand.set_pose(PP.WRITE)
+    hand.update(0.0)
+    TIP = (0.0, -0.2, 0.0)
+    tip0 = hand.bone_world('propR', TIP) - hand.root.location
+    px0, py0, pz = bx + 0.006, by - 0.21, 0.0525
+    line_y = py0 + LINE[0]
+
+    def tip_at(t):
+        """Ort der Federspitze: Anflug von rechts unten, dann die Zeile entlang mit kleinem Auf und Ab / the tip's place: approach from the lower right, then along the line with a small up and down"""
+        w = L.seg(t, HAND[1], HAND[2])
+        x = px0 + LINE[1] + (LINE[2] - LINE[1]) * w * 0.86
+        y = line_y + 0.0035 * math.sin(t * 31.0) * (1.0 if w > 0 else 0.0) + 0.0015 * math.sin(t * 13.0)
+        z = pz + 0.0012
+        a = L.ease_out(L.seg(t, HAND[0], HAND[1]))
+        return Vector((x + 0.3 * (1 - a), y - 0.34 * (1 - a), z + 0.09 * (1 - a) * (1 - a) + 0.05 * math.sin(a * math.pi) * (1 - a)))
+    # die neue Zeile: Woerter als Striche, die mit der Feder wachsen / the new line: words as strokes that grow with the quill
+    ink_col = c('ink700', 'timber', 0.3)
+    Rw = np.random.default_rng(4)
+    words = []
+    x = LINE[1]
+    while x < LINE[2] - 0.01:
+        w_ = float(Rw.uniform(0.01, 0.03))
+        wb = W.MeshB()
+        wb.face([(0, 0, 0), (w_, 0, 0), (w_, 0.0048, 0), (0, 0.0048, 0)], ink_col)
+        ob = wb.build(s, 'word%d' % len(words), [W.flat_mat('a01_ink', ink_col)], weld=False, shadow=False)
+        ob.location = (px0 + x, line_y - 0.0024, pz + 0.0004)
+        words.append((ob, px0 + x, w_))
+        x += w_ + 0.006
+
     def update(t):
         u = L.clamp(t / DUR)
         p = 0.3 * u + 0.7 * L.ease_io(u)
         s.look(cam0.lerp(cam1, p), look0.lerp(look1, p))
         W.clock(t)
+        tp = tip_at(t)
+        hand.root.location = tp - tip0
+        hand.update(t)
+        L.hide(hand.root, t < HAND[0])
+        for ob, wx, ww in words:
+            k = L.clamp((tp.x - wx) / ww) if t > HAND[1] else 0.0
+            ob.scale = (max(k, 1e-4), 1.0, 1.0)
+            L.hide(ob, k <= 0.0)
         # Seite: Winkel 0 (liegt rechts) bis 180 Grad (liegt links), in der Mitte gewoelbt / page: angle 0 (lies right) to 180 degrees (lies left), bulged midway
         q = L.ease_io(L.seg(t, TURN[0], TURN[1]))
         a = q * math.pi
