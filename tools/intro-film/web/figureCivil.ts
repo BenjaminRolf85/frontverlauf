@@ -112,6 +112,12 @@ interface HairSpec {
   /** Fransen am Rand: Anzahl und Tiefe in Grad / jags along the edge: count and depth in degrees */
   jag?: [number, number];
   bun?: boolean; beard?: boolean;
+  /** Hochfrisur: mehr Volumen ueber der Stirn und am Oberkopf, im Nacken anliegend / an updo: more volume above the forehead and on the crown, close at the nape */
+  updo?: boolean;
+  /** Rand laeuft duenn auf der Haut aus (Erwachsene); ohne: dicker Rand wie ein geschnittener Pony (Kinder) / the edge thins out onto the skin (adults); without: a thick edge like a cut fringe (children) */
+  soft?: boolean;
+  /** Scheitel: der Haaransatz weicht in der Mitte um so viele Grad zurueck / parting: the hairline recedes by this many degrees in the middle */
+  part?: number;
   /** langes Haar im Nacken bis auf die Schultern (Laenge in Modelleinheiten) / long hair at the nape down to the shoulders (length in model units) */
   long?: number;
 }
@@ -148,14 +154,14 @@ const FACE_OLD: FaceSpec = {
   nose: { w: 1.18, shade: 0.82 }, mouth: { w: 0.17, lipU: 0.008, lipL: 0.028, smile: -0.02 }, age: 1, gaunt: 0.8,
 };
 const FACE_LADY: FaceSpec = {
-  shape: { jaw: 0.1, chin: 0.1, cheek: 0.08, noseLen: 0.2, noseW: 0.84, noseY: -0.24, mouthW: 0.34, mouthY: -0.6, eyeY: 0.06, eyeX: 0.4, flat: 0.1, brow: 0.02, socket: 0.07, crown: -0.06 },
+  shape: { jaw: 0.2, chin: 0.2, chinDown: 0.08, cheek: 0.07, noseLen: 0.22, noseW: 0.84, noseY: -0.24, mouthW: 0.34, mouthY: -0.6, eyeY: 0.06, eyeX: 0.4, flat: 0.13, brow: 0.03, socket: 0.07, crown: -0.06, lowY: 0.08, temple: 0.06 },
   skin: SKIN_PALE, iris: mix(C.green700, C.teal500, 0.4),
   eye: { w: 0.205, h: 0.128, tilt: 0.09, upper: 0.16, lower: 0.06, lashes: 3, wing: 0.05, crease: 0.045, lid: 4.8, irisR: 0.108, shadow: mix(SKIN_PALE, C.flowerViolet, 0.3) },
   brow: { thick: 0.05, colour: HAIR_AUBURN, arch: 0.045, lift: 0.03, strands: 0 },
   nose: { w: 0.84, shade: 0.92 }, mouth: { w: 0.16, lipU: 0.032, lipL: 0.052, colour: mix(C.red500, SKIN, 0.2), smile: 0.012 }, blush: 0.8,
 };
 const FACE_WOMAN: FaceSpec = {
-  shape: { jaw: 0.1, chin: 0.1, cheek: 0.05, hollow: 0.03, noseLen: 0.22, noseW: 0.9, noseY: -0.23, mouthW: 0.34, mouthY: -0.6, eyeY: 0.07, eyeX: 0.4, flat: 0.1, brow: 0.02, socket: 0.08, crown: -0.06 },
+  shape: { jaw: 0.18, chin: 0.18, chinDown: 0.08, cheek: 0.05, hollow: 0.03, noseLen: 0.24, noseW: 0.9, noseY: -0.23, mouthW: 0.34, mouthY: -0.6, eyeY: 0.07, eyeX: 0.4, flat: 0.13, brow: 0.03, socket: 0.08, crown: -0.06, lowY: 0.08, temple: 0.06 },
   skin: SKIN, iris: shade(mat.wood, 0.9),
   eye: { w: 0.195, h: 0.108, tilt: 0.03, upper: 0.24, lower: 0.08, lashes: 2, wing: 0.03, crease: 0.045, bag: 0.6, lid: 4.2, irisR: 0.094 },
   brow: { thick: 0.055, colour: HAIR_BROWN, arch: 0.03, lift: 0.02, slope: -0.02, strands: 2 },
@@ -170,22 +176,22 @@ const FACE_CHILD: FaceSpec = {
 };
 const FACE_SOLDIER: FaceSpec = { ...FACE_YOUNG, shape: { ...FACE_YOUNG.shape, hollow: 0.05, cheek: 0.04 }, gaunt: 0.6, stubble: 0.9, rim: 1, age: 0.3 };
 
-const HAIR_SHORT: HairSpec = { colour: HAIR_DARK, front: 99, side: 70, nape: 76, lift: 0.13, jag: [9, 4] };
+const HAIR_SHORT: HairSpec = { colour: HAIR_DARK, front: 99, side: 74, nape: 78, lift: 0.14, jag: [9, 4], soft: true };
 const PEOPLE: Record<string, Person> = {
   worker: { build: 'man', dress: 'shirt', face: FACE_YOUNG, hair: HAIR_SHORT, hat: 'cap', top: LINEN, bottom: mix(C.timber600, C.ink700, 0.35), hatCol: mix(C.smoke700, C.timber600, 0.3), second: mix(C.smoke700, C.sky800, 0.25), bulk: 1.06 },
-  banker: { build: 'man', dress: 'evening', face: FACE_GENT, hair: { colour: HAIR_GREY, front: 84, side: 70, nape: 76, lift: 0.1, jag: [7, 3] }, hat: 'none', top: BLACK, bottom: shade(BLACK, 0.96), hatCol: shade(BLACK, 1.04), second: mat.paper, bulk: 1.04, belly: 1, specs: true },
-  gent: { build: 'man', dress: 'evening', face: FACE_GENT, hair: { colour: HAIR_GREY, front: 84, side: 70, nape: 76, lift: 0.1 }, hat: 'tophat', top: BLACK, bottom: shade(BLACK, 0.96), hatCol: shade(BLACK, 1.04), second: mat.paper, belly: 0.5 },
+  banker: { build: 'man', dress: 'evening', face: FACE_GENT, hair: { colour: HAIR_GREY, front: 84, side: 74, nape: 78, lift: 0.1, jag: [7, 3], soft: true }, hat: 'none', top: BLACK, bottom: shade(BLACK, 0.96), hatCol: shade(BLACK, 1.04), second: mat.paper, bulk: 1.04, belly: 1, specs: true },
+  gent: { build: 'man', dress: 'evening', face: FACE_GENT, hair: { colour: HAIR_GREY, front: 84, side: 74, nape: 78, lift: 0.1, soft: true }, hat: 'tophat', top: BLACK, bottom: shade(BLACK, 0.96), hatCol: shade(BLACK, 1.04), second: mat.paper, belly: 0.5 },
   clerk: { build: 'man', dress: 'suit', face: { ...FACE_GENT, moustache: undefined, age: 0.2, skin: SKIN, brow: { ...FACE_GENT.brow, colour: HAIR_BROWN } }, hair: { ...HAIR_SHORT, colour: HAIR_BROWN }, hat: 'bowler', top: WOOL, bottom: shade(WOOL, 0.9), hatCol: shade(WOOL, 0.7), second: WINE, bulk: 0.94 },
   oldman: { build: 'man', dress: 'coat', face: FACE_OLD, hair: { colour: HAIR_WHITE, front: 62, side: 76, nape: 80, lift: 0.06, from: 0.6, jag: [11, 5], beard: true }, hat: 'none', top: mix(C.timber600, C.smoke700, 0.5), bottom: mix(C.smoke700, C.ink700, 0.4), hatCol: WOOL, second: mix(C.rust600, C.smoke700, 0.5), bulk: 0.9 },
-  lady: { build: 'woman', dress: 'gown', face: FACE_LADY, hair: { colour: HAIR_AUBURN, front: 101, side: 80, nape: 74, lift: 0.3, jag: [3, 7], bun: true }, hat: 'none', top: TEAL, bottom: shade(TEAL, 0.97), hatCol: PLUM, second: mat.paper, bulk: 0.8 },
-  mother: { build: 'woman', dress: 'frock', face: FACE_WOMAN, hair: { colour: HAIR_BROWN, front: 100, side: 74, nape: 74, lift: 0.05, jag: [3, 5] }, hat: 'scarf', top: mix(C.rust600, C.smoke700, 0.45), bottom: mix(C.sky800, C.smoke700, 0.5), hatCol: mix(C.red700, C.smoke700, 0.4), second: LINEN, bulk: 0.86 },
+  lady: { build: 'woman', dress: 'gown', face: FACE_LADY, hair: { colour: HAIR_AUBURN, front: 104, side: 88, nape: 72, lift: 0.36, bun: true, updo: true, soft: true, part: 14 }, hat: 'none', top: TEAL, bottom: shade(TEAL, 0.97), hatCol: PLUM, second: mat.paper, bulk: 0.8 },
+  mother: { build: 'woman', dress: 'frock', face: FACE_WOMAN, hair: { colour: HAIR_BROWN, front: 102, side: 80, nape: 74, lift: 0.06, soft: true, part: 12 }, hat: 'scarf', top: mix(C.rust600, C.smoke700, 0.45), bottom: mix(C.sky800, C.smoke700, 0.5), hatCol: mix(C.red700, C.smoke700, 0.4), second: LINEN, bulk: 0.86 },
   boy: { build: 'child', dress: 'kid', face: FACE_CHILD, hair: { colour: HAIR_BROWN, front: 106, side: 74, nape: 78, lift: 0.2, jag: [13, 10] }, hat: 'none', top: mix(C.olive600, C.smoke700, 0.5), bottom: mix(C.timber600, C.ink700, 0.4), hatCol: WOOL, second: mix(C.rust600, C.sand300, 0.3), bulk: 0.8 },
   girl: { build: 'child', dress: 'kidfrock', face: { ...FACE_CHILD, freckles: false, iris: mix(C.sky700, C.teal500, 0.3), brow: { ...FACE_CHILD.brow, colour: HAIR_FAIR } }, hair: { colour: HAIR_FAIR, front: 105, side: 86, nape: 82, lift: 0.2, jag: [11, 8], long: 0.28 }, hat: 'none', top: mix(C.blue600, C.smoke400, 0.5), bottom: shade(mix(C.blue600, C.smoke400, 0.5), 0.97), hatCol: WOOL, second: LINEN, bulk: 0.78 },
   soldier: { build: 'man', dress: 'great', face: FACE_SOLDIER, hair: HAIR_SHORT, hat: 'helmet', top: DRAB, bottom: shade(DRAB, 0.85), hatCol: mix(C.olive700, C.smoke700, 0.4), second: CANVAS, bulk: 1.0 },
   // weitere Umrisse fuer die Menge: Mantel mit Muetze, Mantel mit Melone, Frau ohne Kopftuch / further silhouettes for the crowd: coat with cap, coat with bowler, woman without a headscarf
   porter: { build: 'man', dress: 'coat', face: FACE_YOUNG, hair: HAIR_SHORT, hat: 'cap', top: mix(C.smoke700, C.timber600, 0.4), bottom: mix(C.ink700, C.smoke700, 0.3), hatCol: mix(C.ink700, C.timber600, 0.3), second: mix(C.rust600, C.smoke700, 0.4), bulk: 1.04 },
   citizen: { build: 'man', dress: 'coat', face: FACE_GENT, hair: { ...HAIR_SHORT, colour: HAIR_GREY }, hat: 'bowler', top: WOOL, bottom: shade(WOOL, 0.9), hatCol: shade(WOOL, 0.7), second: mix(C.sky800, C.smoke400, 0.4), bulk: 1.0, belly: 0.4 },
-  matron: { build: 'woman', dress: 'frock', face: FACE_WOMAN, hair: { colour: HAIR_GREY, front: 100, side: 78, nape: 76, lift: 0.22, jag: [3, 5], bun: true }, hat: 'none', top: mix(C.smoke700, C.flowerViolet, 0.2), bottom: mix(C.ink700, C.smoke700, 0.4), hatCol: WOOL, second: mix(C.smoke400, C.paper200, 0.4), bulk: 0.92 },
+  matron: { build: 'woman', dress: 'frock', face: FACE_WOMAN, hair: { colour: HAIR_GREY, front: 102, side: 84, nape: 74, lift: 0.28, bun: true, updo: true, soft: true, part: 12 }, hat: 'none', top: mix(C.smoke700, C.flowerViolet, 0.2), bottom: mix(C.ink700, C.smoke700, 0.4), hatCol: WOOL, second: mix(C.smoke400, C.paper200, 0.4), bulk: 0.92 },
   // Requisiten als ganze Figuren fuer die Menge / props as whole figures for the crowd
   docker: { build: 'man', dress: 'shirt', face: { ...FACE_YOUNG, stubble: 1, age: 0.4 }, hair: HAIR_SHORT, hat: 'cap', top: mix(C.sky800, C.smoke400, 0.6), bottom: mix(C.olive700, C.ink700, 0.3), hatCol: mix(C.timber600, C.ink700, 0.4), second: mix(C.timber600, C.smoke700, 0.2), bulk: 1.1, props: ['crate'] },
 };
@@ -647,14 +653,15 @@ function capDir(rho: number, psi: number): [number, number, number] {
   const c = Math.cos(rho), s = Math.sin(rho), cp = Math.cos(psi), sp = Math.sin(psi);
   return [s * cp, c * A[1] + s * sp * e2[1], c * A[2] + s * sp * e2[2]];
 }
-function capEdge(h: { front: number; side: number; nape: number; jag?: [number, number] }, psi: number): number {
+function capEdge(h: { front: number; side: number; nape: number; jag?: [number, number]; part?: number }, psi: number): number {
   const sp = Math.sin(psi), D = Math.PI / 180;
   let r = h.side + (h.front - h.side) * Math.pow(Math.max(0, -sp), 1.5) + (h.nape - h.side) * Math.pow(Math.max(0, sp), 1.5);
   if (h.jag) r += h.jag[1] * (0.5 + 0.5 * Math.sin(psi * h.jag[0] + 1.3)) * (0.4 + 0.6 * Math.max(0, -sp));
+  if (h.part) { let d = psi + Math.PI / 2; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; r -= h.part * Math.exp(-((d / 0.3) ** 2)); }
   return r * D;
 }
 /** Schale ueber dem Schaedel (Haar, Kopftuch): region s rundum, t vom Scheitel zum Rand / shell over the skull (hair, headscarf) */
-function skullCap(F: HeadFrame, h: { front: number; side: number; nape: number; jag?: [number, number]; from?: number }, lift: (v: number, psi: number) => number, region: Region, color: ColorLike, thick: number, nu: number): THREE.BufferGeometry {
+function skullCap(F: HeadFrame, h: { front: number; side: number; nape: number; jag?: [number, number]; from?: number; part?: number }, lift: (v: number, psi: number) => number, region: Region, color: ColorLike, thick: number, nu: number): THREE.BufferGeometry {
   const v0 = h.from ?? 0.03;
   const c = F.hv(...HEAD_C);
   return faced((u, v) => {
@@ -680,7 +687,7 @@ function buildHead(H: Human, A: AtlasLayout, P: Person, name: string): void {
     b.mirrorX(() => { b.group({ p: S.dir([1, -0.06, -0.06], -0.03), r: [0, -0.62, 0.08] }, () => b.add(earGeometry(A.get('ear'), 0.062 * k, skin), null, { crease: 0.5 })); });
     // Haar: Kappe mit Volumen; unter einem Hut flach / hair: a cap with volume; flat below a hat
     const lift = covered ? Math.min(hair.lift, 0.05) : hair.lift;
-    b.add(skullCap(F, hair, (v) => lift * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.25 + v * 0.8))) + 0.012, A.get('hair'), hair.colour, 0.012 * k, hi ? 56 : 32), null, { crease: 0.5 });
+    b.add(skullCap(F, hair, (v, psi) => lift * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.25 + v * 0.8))) * (hair.updo && !covered ? 0.72 + 0.75 * Math.max(0, -Math.sin(psi)) * Math.sin(Math.PI * Math.min(1, v * 1.2)) - 0.3 * Math.max(0, Math.sin(psi)) * v : 1) * (hair.soft ? Math.pow(Math.min(1, (1 - v) / 0.22), 0.7) : 1) + 0.012, A.get('hair'), hair.colour, (hair.soft ? 0.004 : 0.012) * k, hi ? 56 : 32), null, { crease: 0.5 });
     if (hair.bun && !covered) {
       const c = S.dir([0, 0.66, -0.75], 0.42), cc = V(c[0], c[1], c[2]);
       b.add(limb([cc.clone().add(V(0, -0.07, 0.02)), cc.clone().add(V(0, 0.07, -0.02))], (d) => 0.1 * Math.sqrt(Math.max(0.02, 1 - ((d - 0.07) / 0.072) ** 2)), { seg: 18, step: 0.014, region: A.get('hair'), out: V(0, 0, -1), color: hair.colour }), null, { crease: 0.5 });
