@@ -148,9 +148,13 @@ function paintCuff(p: Pen): void {
   waveBraid(p, [W * 0.27, 0], [W * 0.27, H], 7, W * 0.045, lw);
   for (const y of [0.4, 0.5, 0.6]) goldDisc(p, W * 0.52, H * y, W * 0.06, lw(1), BRASS);
   // Hemdruesche: heller Rand mit Faeltchen / shirt frill: a light rim with tiny pleats
+  // (ruhige Zeichnung: weiche Schattenkeile der Faeltchen, nur wenige kurze Linien am Saum; viele lange Striche
+  // flimmern in der Nahaufnahme) / (a calm drawing: soft shade wedges of the pleats, only a few short lines at the hem;
+  // many long strokes shimmer in the close-up)
   p.fill([[W * 0.8, 0], [W, 0], [W, H], [W * 0.8, H]], mat.paper);
-  p.line([[W * 0.8, 0], [W * 0.8, H]], lw(1.3), { taper: 0, wobble: 0.3 });
-  for (let i = 0; i < 16; i++) { const y = (H * (i + 0.5)) / 16; p.line([[W * 0.82, y], [W * 0.97, y + (i % 2 ? 3 : -3)]], lw(0.8), { taper: 0.3 }); }
+  for (let i = 0; i < 8; i++) { const y = (H * (i + 0.5)) / 8, h = H / 16; p.shade([[W * 0.83, y - h * 0.15], [W * 0.99, y - h * 0.9], [W * 0.99, y + h * 0.5]], 0.86, 0.9); }
+  p.line([[W * 0.8, 0], [W * 0.8, H]], lw(1.2), { taper: 0, wobble: 0.2 });
+  for (let i = 0; i < 4; i++) { const y = (H * (i + 0.5)) / 4; p.line([[W * 0.9, y], [W * 0.985, y + 2]], lw(0.6), { taper: 0.5 }); }
 }
 /** Kniehose: hell, Falten, Knopfleiste am Knie aussen / breeches: light, folds, a button row at the outer knee */
 function paintBreeches(p: Pen): void {
@@ -338,11 +342,17 @@ function body(H: Human, A: AtlasLayout): void {
     const h0 = top.clone().addScaledVector(dir, -0.012), h1 = top.clone().addScaledVector(dir, -0.19).add(new THREE.Vector3(-0.01, 0, 0.03));
     b.add(limb([h0, h0.clone().lerp(h1, 0.5), h1], (d) => 0.019 + 0.005 * Math.sin((d / 0.18) * Math.PI), { seg: 12, step: 0.012, region: A.get('blank'), out: new THREE.Vector3(1, 0, 0), color: LEATHER_DARK, cap1: 0.01 }), null, { crease: 0.8, gloss: 0.3 });
     // Muschelkorb: gewoelbte Messingschale vor dem Griff / shell guard: a domed brass shell in front of the grip
-    b.add(sheet((u, v) => {
-      const a = (u - 0.5) * 2.4, t = v, c = h0.clone().lerp(h1, 0.08 + 0.84 * t);
-      const r = 0.075 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.9)) + 0.012;
-      return c.add(new THREE.Vector3(Math.sin(a) * r * 0.75 + 0.01, 0.01, Math.cos(a) * r + 0.012));
-    }, { nu: 10, nv: 8, region: A.get('blank'), thick: 0.008, color: BRASS, backColor: BRASS_DARK }), null, { crease: 0.8, gloss: 0.7 });
+    // (schlank: ein flaches Stichblatt am Griffansatz und ein duenner Buegel zum Knauf statt der grossen Schale, die aus der
+    // Naehe wie ein Klumpen wirkte) / (slender: a flat guard plate at the base of the grip and a thin knuckle bow to
+    // the pommel instead of the big shell, which read as a lump close up)
+    const gdir = h1.clone().sub(h0).normalize();
+    b.add(rod(h0.clone().addScaledVector(gdir, 0.004), h0.clone().addScaledVector(gdir, 0.017), 0.046, A.get('blank'), BRASS, { seg: 14, step: 0.008, cap0: 0.006, cap1: 0.006 }), null, { crease: 0.8, gloss: 0.7 });
+    const bow: THREE.Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8, c = h0.clone().lerp(h1, 0.06 + 0.9 * t);
+      bow.push(c.add(new THREE.Vector3(0.008, 0.004, 0.012 + 0.05 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)))));
+    }
+    b.add(limb(bow, () => 0.0075, { seg: 8, step: 0.012, region: A.get('blank'), out: new THREE.Vector3(1, 0, 0), color: BRASS, cap0: 0.006, cap1: 0.006 }), null, { crease: 0.7, gloss: 0.7 });
     b.add(rod(h1.clone().addScaledVector(dir, 0.012), h1.clone().addScaledVector(dir, -0.03), 0.027, A.get('blank'), BRASS, { seg: 12, step: 0.01, cap0: 0.012, cap1: 0.014 }), null, { crease: 0.8, gloss: 0.7 });
     // Riemen vom Guertel zur Scheide / slings from the belt to the scabbard
     for (const [a, k] of [[Math.PI * 0.2, 0.05], [Math.PI * 0.02, 0.3]] as [number, number][]) {

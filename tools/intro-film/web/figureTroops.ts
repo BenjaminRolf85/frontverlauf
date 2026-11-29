@@ -110,6 +110,10 @@ function paintScalp(p: Pen): void {
   const pts: Pt[] = [];
   for (let i = 0; i <= 24; i++) { const a = -2.2 + (i / 24) * 4.4, y = -0.36 + (i % 2 ? 0.04 : 0), c = Math.sqrt(1 - y * y); pts.push(B(Math.sin(a) * c, y, -Math.cos(a) * c)); }
   p.fill([...pts, [p.w, 0], [0, 0]], shade(mat.wood, 0.5));
+  // (Stufe H2) der ganze Hinterkopf traegt kurzes Haar: von hinten gesehen (Marschkolonnen) war er sonst kahl
+  // (stage H2) the whole back of the head carries short hair: seen from behind (marching columns) it was bald otherwise
+  p.fill([[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]], shade(mat.wood, 0.5));
+  for (let i = 0; i < 5; i++) p.shade([[p.w * (0.08 + 0.18 * i), p.h * 0.2], [p.w * (0.2 + 0.18 * i), p.h * 0.25], [p.w * (0.15 + 0.18 * i), p.h * 0.85]], 0.8, 0.9);
 }
 /** Kopfbedeckung (gespiegelte Abwicklung: vorn Mitte am linken Rand, t vom Rand zum Scheitel) / headgear (mirrored unwrap: front centre at the left edge, t from the rim to the crown) */
 function paintHat(p: Pen, f: TroopFaction, marine = false): void {

@@ -431,10 +431,18 @@ function sword(H: Human, A: AtlasLayout): void {
       return k / (Math.abs(Math.cos(a)) / SWORD.thick + Math.abs(Math.sin(a)) / SWORD.half);
     }, { seg: 16, step: 0.04, region: A.get('blade'), out, color: STEEL }), null, { crease: 0.9, gloss: 0.9 });
     for (const s of [-1, 1]) b.add(rod(pt(0, SWORD.guard - 0.1, s * (SWORD.thick - 0.003)), pt(0, SWORD.guard - 1.25, s * (SWORD.thick * 0.86 - 0.003)), 0.0075, A.get('blank'), TECH, { seg: 6, step: 0.2, cap0: 0.01, cap1: 0.04, out: side }), null, { crease: 0, gloss: 0.2 });
-    // Parierstange: zur Klinge geschwungen, Enden verdickt / cross-guard: curved towards the blade, thickened ends
+    // Parierstange: schlank, zur Klinge geschwungen, in der Mitte ein kraeftiges Mittelstueck, die Enden laufen duenn aus und
+    // tragen kleine Knaeufe / cross-guard: slender, curved towards the blade, a sturdy block in the middle, the arms
+    // taper and carry small finials
     const guard: THREE.Vector3[] = [];
-    for (let i = 0; i <= 10; i++) { const u = (i / 10) * 2 - 1; guard.push(pt(u * 0.24, SWORD.guard + 0.012 - 0.05 * u * u)); }
-    b.add(limb(guard, (d, a) => { const u = Math.abs(d / 0.5 - 1); return (0.015 + 0.012 * u * u) * (1 + 0.25 * Math.abs(Math.sin(a))); }, { seg: 16, step: 0.02, region: A.get('blank'), out, color: GOLDF, cap0: 0.03, cap1: 0.03 }), null, { crease: 0.7, gloss: 0.7 });
+    for (let i = 0; i <= 16; i++) { const u = (i / 16) * 2 - 1; guard.push(pt(u * 0.25, SWORD.guard + 0.01 - 0.06 * u * u * (0.6 + 0.4 * Math.abs(u)))); }
+    let glen = 0;
+    for (let i = 1; i < guard.length; i++) glen += guard[i].distanceTo(guard[i - 1]);
+    b.add(limb(guard, (d, a) => {
+      const u = Math.min(1, Math.abs(d / (glen / 2) - 1));
+      const core = 0.0062 + 0.0075 * Math.max(0, 1 - u * 5) + 0.0052 * smooth(0.86, 0.97, u);
+      return core * (1 + 0.3 * Math.abs(Math.sin(a)));
+    }, { seg: 14, step: 0.012, region: A.get('blank'), out, color: GOLDF, cap0: 0.008, cap1: 0.008 }), null, { crease: 0.7, gloss: 0.7 });
     for (const s of [-1, 1]) gemDome(b, A, pt(0, SWORD.guard + 0.014, s * 0.022), rig.dir('sword', [0, 0, s]), 0.026, 0.014, TECH, 1);
     b.add(rod(pt(0, SWORD.guard + 0.03), pt(0, SWORD.grip), (_d, t) => 0.024 - 0.003 * Math.sin(Math.PI * t), A.get('blank'), BLUE_D, { seg: 12, step: 0.03, out }), null, { crease: 0.6, gloss: 0.2 });
     for (const y of [0.0, 0.07, 0.14]) b.add(rod(pt(0, SWORD.guard + 0.045 + y), pt(0, SWORD.guard + 0.055 + y), 0.027, A.get('blank'), GOLDF, { seg: 12, step: 0.01, out }), null, { crease: 0.6, gloss: 0.7 });

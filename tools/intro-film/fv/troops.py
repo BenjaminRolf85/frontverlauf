@@ -125,6 +125,9 @@ class Ranks:
         # from this class on no cast shadows (saves the shadow pass for thousands of small figures)
         self.no_shadow = 2
         self.banners = []
+        # stehende Figuren je Block und Klasse (fuer merge()) / standing figures per block and class (for merge())
+        self.static = {}
+        self.nblocks = 0
         # tint = (Farbe, Anteil): das ganze Heer eingefaerbt (Nacht: dunkle Gestalten mit Lichtkante); die Banner bleiben
         # tint = (colour, share): the whole army tinted (night: dark figures with a light edge); the banners stay
         self.mat = L.inked_mat(shot, atlas, tint) if (tint and atlas) else None
@@ -221,16 +224,19 @@ class Ranks:
             else:
                 q = p + fwd * march
                 placed.append((q, k, special, self._class(q.x + fwd.x * speed * 1.5, q.y + fwd.y * speed * 1.5)))
+        # eigene Haltung (z. B. kniend): eigener Netzsatz neben der Standhaltung derselben Ausruestung
+        # an own stance (e.g. kneeling): a mesh set of its own beside the same kit's standing stance
+        skey = 'stand' if stance is None else 'stand%d' % id(stance)
         for k in sorted({x[1] for x in placed}):
             need = {x[3] for x in placed if x[1] == k}
             if march is None:
-                self._bake(k, 'stand', [_vary(stance or STANCE.get(k, PL.TROOP_EASE), v) for v in range(3)], need)
+                self._bake(k, skey, [_vary(stance or STANCE.get(k, PL.TROOP_EASE), v) for v in range(3)], need)
             else:
                 self._bake(k, gait.__name__, [gait(i / PHASES) for i in range(PHASES)], need)
         for p, k, special, c in placed:
             sc_k = R.uniform(0.965, 1.035)
             if march is None:
-                sets, sc = self._bake(k, 'stand', None, {c})
+                sets, sc = self._bake(k, skey, None, {c})
                 rot = rot0
                 if face is not None:
                     rot = 180.0 - math.degrees(math.atan2(face[0] - p.x, face[1] - p.y))
@@ -251,7 +257,39 @@ class Ranks:
             self.count += 1
             if special == 'banner':
                 self._banner(bk, R)
+            elif march is None:
+                self.static.setdefault((self.nblocks, c), []).append(bk)
+        self.nblocks += 1
         return self
+
+    def merge(self, from_class=2):
+        """
+        Stehende Figuren der fernen Klassen je Block zu einem Objekt verbinden (Flaechen und Tuschehuellen getrennt): aus
+        tausenden Objekten werden wenige Dutzend, das Bild bleibt gleich, das Rendern wird deutlich schneller. Nach allen
+        block()-Aufrufen rufen; Fahnentraeger und marschierende Bloecke bleiben einzeln.
+        Join the standing figures of the far classes per block into one object (fills and ink hulls separately):
+        thousands of objects become a few dozen, the picture stays the same, rendering gets clearly faster. Call after
+        all block() calls; standard bearers and marching blocks stay single.
+        """
+        import bpy
+        bpy.context.view_layer.update()
+        joined = 0
+        for (_blk, c), bks in sorted(self.static.items()):
+            if c < from_class or len(bks) < 2:
+                continue
+            for slot in (1, 0):
+                obs = [bk.parts[k][slot] for bk in bks for k in range(len(bk.parts)) if bk.parts[k][slot] is not None]
+                if len(obs) < 2:
+                    continue
+                # das geteilte Netz darf nicht veraendert werden: das Ziel bekommt eine Kopie / the shared mesh must stay untouched: the target gets a copy
+                obs[0].data = obs[0].data.copy()
+                with bpy.context.temp_override(active_object=obs[0], object=obs[0], selected_editable_objects=obs, selected_objects=obs):
+                    bpy.ops.object.join()
+                joined += len(obs) - 1
+            for bk in bks[1:]:
+                bpy.data.objects.remove(bk.root)
+        self.static = {}
+        return joined
 
     def _banner(self, bk, R):
         """Banner neben dem Traeger: die ersten drei bewegen ihr Tuch, weitere teilen deren Netze / banner beside the bearer: the first three move their cloth, further ones share those meshes"""
