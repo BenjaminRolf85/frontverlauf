@@ -34,7 +34,7 @@ KEY = (104.0, 16.0)
 MAST = (0.9, 11.6)
 MAST_H = 6.6
 # Fahnentraeger: (Volk, x, y, Blick, Beginn des Hissens) / bearers: (people, x, y, heading, start of the hoist)
-BEARERS = [('dravon', -8.6, 18.6, 16.0, 0.6), ('velkar', -0.9, 15.0, 4.0, 0.95), ('korvat', -2.1, 7.0, 6.0, 0.3), ('alvenia', 4.1, 7.8, -8.0, 0.75), ('meridon', 3.4, 15.8, -6.0, 1.15)]
+BEARERS = [('dravon', -8.6, 18.6, 16.0, 0.6), ('velkar', -0.9, 15.0, 4.0, 0.95), ('korvat', -2.1, 7.0, 6.0, 0.3), ('alvenia', 4.1, 7.8, -8.0, 0.75), ('meridon', 5.5, 17.0, -10.0, 1.15)]
 # Stufe C2: echte Soldaten der fuenf Voelker; je Traeger Koerperbau, Gesicht, Groesse; der Korvat steht als Held nah
 # vor der Kamera auf einem Fels / stage C2: real soldiers of the five peoples; per bearer build, face, height; the
 # Korvat stands as the hero close before the camera on a rock
