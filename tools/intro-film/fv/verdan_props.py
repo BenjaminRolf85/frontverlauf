@@ -321,7 +321,7 @@ def chalk_stick(mb, R, length, r, color, seg=14, emit=0.12):
     for k in range(len(rings) - 1):
         for i in range(seg):
             j = (i + 1) % seg
-            tone = c0 * (0.9 if (i + k) % 3 == 0 else 1.0)
+            tone = c0 * (0.96 if (i // 3) % 2 else 1.0)
             mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], tone, emit=emit, smooth=True)
     # gebrochenes Ende: Punkte mit zufaelligem Versatz in x / broken end: points with random offsets in x
     x0 = xs[0]

@@ -295,7 +295,7 @@ def tanker(mb, color=None, stripe='hazard', round_cab=False):
     return {'top': cz + 1.32}
 
 
-def barrier(mb_post, mb_boom, length=9.0, color='paper50', stripe='red500'):
+def barrier(mb_post, mb_boom, length=9.0, color='paper50', stripe='red500', drawn=False):
     """
     Schlagbaum: Pfosten mit Gegengewicht und Auflagegabel (mb_post), Baum mit Warnstreifen und haengender Kette
     (mb_boom, Drehpunkt im Ursprung, Baum entlang +x). Rueckgabe: Abstand der Gabel.
@@ -310,10 +310,33 @@ def barrier(mb_post, mb_boom, length=9.0, color='paper50', stripe='red500'):
     mb_post.tube((0, -0.5, 0), (0, 0.5, 0), 0.09, dark, n=8)
     # Gabel / fork
     fx = length - 0.5
-    mb_post.box(fx - 0.14, -0.14, -1.15, fx + 0.14, 0.14, -0.2, steel, g0=0.3, g1=1.0)
-    mb_post.box(fx - 0.14, -0.36, -0.2, fx + 0.14, -0.2, 0.34, steel)
-    mb_post.box(fx - 0.14, 0.2, -0.2, fx + 0.14, 0.36, 0.34, steel)
-    mb_post.box(fx - 0.14, -0.36, -0.32, fx + 0.14, 0.36, -0.2, steel)
+    if drawn:
+        # gezeichneter Auflagepfosten (Stufe C1): Steinsockel mit Fase, gusseiserner Schaft mit Ringen und Warnbaendern,
+        # Gabel aus zwei runden Armen mit Knaeufen, Gummipolster, Ueberwurf mit Vorhaengeschloss, Bolzen
+        # drawn rest post (stage C1): a stone plinth with a chamfer, a cast-iron shaft with rings and warning bands, a fork
+        # of two round arms with knobs, a rubber pad, a hasp with a padlock, bolts
+        stone = A.cmix('mud500', 'smoke400', 0.45)
+        mb_post.box(fx - 0.3, -0.3, -1.15, fx + 0.3, 0.3, -1.0, stone)
+        mb_post.frustum(fx - 0.3, -0.3, fx + 0.3, 0.3, -1.0, 0.08, 0.08, stone)
+        for (bx_, by_) in ((-0.2, -0.2), (0.2, -0.2), (-0.2, 0.2), (0.2, 0.2)):
+            mb_post.cyl(fx + bx_, by_, -0.93, 0.025, 0.04, dark, n=6)
+        prof = [(0.17, -0.93), (0.17, -0.86), (0.12, -0.82), (0.1, -0.7), (0.09, -0.36), (0.12, -0.32), (0.12, -0.27), (0.15, -0.24), (0.15, -0.2)]
+        mb_post.revolve(fx, 0.0, prof, steel, n=16)
+        for (z0, z1, cc) in ((-0.68, -0.6, stripe), (-0.52, -0.44, color), (-0.44, -0.38, stripe)):
+            mb_post.revolve(fx, 0.0, [(0.098, z0), (0.098, z1)], cc, n=16, cap=False)
+        for sy in (-1, 1):
+            mb_post.tube((fx, sy * 0.1, -0.2), (fx, sy * 0.24, 0.0), 0.05, steel, n=10)
+            mb_post.tube((fx, sy * 0.24, 0.0), (fx, sy * 0.25, 0.26), 0.05, steel, n=10)
+            mb_post.revolve(fx, sy * 0.25, [(0.06, 0.26), (0.07, 0.3), (0.001, 0.36)], steel, n=10)
+        mb_post.box(fx - 0.1, -0.16, -0.2, fx + 0.1, 0.16, -0.12, A.cmix('char800', 'ink700', 0.6))
+        mb_post.box(fx - 0.03, -0.29, 0.02, fx + 0.03, -0.19, 0.16, dark)
+        mb_post.box(fx - 0.06, -0.33, -0.08, fx + 0.06, -0.28, 0.04, A.cmix('brass400', 'smoke700', 0.5))
+        mb_post.tube((fx, -0.31, 0.04), (fx, -0.31, 0.1), 0.02, steel, n=6)
+    else:
+        mb_post.box(fx - 0.14, -0.14, -1.15, fx + 0.14, 0.14, -0.2, steel, g0=0.3, g1=1.0)
+        mb_post.box(fx - 0.14, -0.36, -0.2, fx + 0.14, -0.2, 0.34, steel)
+        mb_post.box(fx - 0.14, 0.2, -0.2, fx + 0.14, 0.36, 0.34, steel)
+        mb_post.box(fx - 0.14, -0.36, -0.32, fx + 0.14, 0.36, -0.2, steel)
     # Baum: Streifen / boom: stripes
     n = 9
     for i in range(n):

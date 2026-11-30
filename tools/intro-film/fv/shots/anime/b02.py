@@ -67,7 +67,7 @@ def build():
 
     # ----- Schlagbaum / barrier -----
     post, boom = W.MeshB(), W.MeshB()
-    fx = P.barrier(post, boom, length=LEN)
+    fx = P.barrier(post, boom, length=LEN, drawn=True)
     ob_post = post.build(s, 'barrier_post', mats, ink=None)
     ob_post.location = piv
     ob_boom = boom.build(s, 'barrier_boom', mats, ink=None)

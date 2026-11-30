@@ -122,9 +122,9 @@ def build():
     R = np.random.default_rng(11)
     # Stufe C1: laengere Brennweite und etwas naeher, damit die Kaempfer am Tankwagen groesser stehen
     # stage C1: a longer lens and a little closer so the fighters at the fuel truck stand larger
-    s.cam.data.lens = 36
+    s.cam.data.lens = 34
     s.cam.data.clip_start, s.cam.data.clip_end = 0.4, 14000.0
-    cam0, cam1 = Vector((-5.0, 2.2, 2.0)), Vector((5.0, 2.2, 2.05))
+    cam0, cam1 = Vector((-5.0, 1.2, 2.0)), Vector((5.0, 1.2, 2.05))
     s.look(cam0, (0, 30, 3.4))
     rot, d = A.sun_rot(*SUN)
     s.sunlight(rot=tuple(rot))

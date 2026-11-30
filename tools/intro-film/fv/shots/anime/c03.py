@@ -194,6 +194,8 @@ def build():
 
     # ----- Lazarettkirche auf der Anhoehe / hospital church on the rise -----
     ch = W.MeshB()
+    # am Tag sind die Fenster dunkel (nur wenige Scheiben spiegeln) / by day the windows are dark (only a few panes mirror)
+    ch.dens = 0.06
     gx, gy = CHURCH
     gz = hz3(gx, gy) - 0.4
     wall, roof = c('paper50', 'paper200', 0.35), c('red700', 'soil500', 0.35)
@@ -216,11 +218,12 @@ def build():
     pts = [p for p in pts if math.hypot(p[0] - gx, p[1] - gy) > 30]
     V.trees(ch, R, pts, size=(6.0, 11.0), height=hz3)
     # Baumreihen am Feldrand, ferne Hoefe / tree rows at the field's edge, far farmsteads
-    row = [(x, 105.0 + R.uniform(-4, 4)) for x in np.arange(-200.0, -80.0, 9.0)] + [(x, 118.0 + R.uniform(-4, 4)) for x in np.arange(20.0, 90.0, 10.0)]
+    row = [(x, 105.0 + R.uniform(-4, 4)) for x in np.arange(-200.0, -80.0, 9.0)] + [(x, 118.0 + R.uniform(-4, 4)) for x in np.arange(95.0, 160.0, 10.0)]
     row += [(x, 260.0 + R.uniform(-6, 6)) for x in np.arange(-500.0, 600.0, 16.0) if R.random() < 0.6 and not -20.0 < x < 120.0]
     V.trees(ch, R, [(x, y) for x, y in row], size=(6.0, 10.0), height=hz3)
     ch.build(s, 'c03_church', mats, ink=1.2, cam=tuple(CAM), ink_max=1500)
     farm = W.MeshB()
+    farm.dens = 0.05
     for (x, y, n_, sp) in ((180.0, 420.0, 6, 30.0), (-320.0, 520.0, 9, 50.0), (700.0, 900.0, 18, 110.0), (-900.0, 1200.0, 22, 140.0)):
         V.village(farm, R, x, y, n_, sp, church=n_ > 10, scale=1.0 + y / 2000.0, height=hz3)
     farm.build(s, 'c03_farms', mats, ink=1.0, cam=tuple(CAM), ink_max=1500)
