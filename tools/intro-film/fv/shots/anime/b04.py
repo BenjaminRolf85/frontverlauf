@@ -208,7 +208,7 @@ def build():
     # stage C1: a drawn piece of chalk (fracture, worn end, grain) instead of a glowing rod
     # Stufe C2: Korn, ausgebrochene Kanten, muschelige Bruchflaeche (verdan_chalk) / stage C2: grain, chipped edges, conchoidal fracture
     from ... import verdan_chalk as VC
-    VC.chalk_stick(ck, np.random.default_rng(4), 0.1, 0.0125, A.cmix('chalk', 'white', 0.45), mat=1, emit=0.18)
+    VC.chalk_stick(ck, np.random.default_rng(4), 0.1, 0.0125, A.cmix('chalk', 'white', 0.6), mat=1, emit=0.28)
     ck.pop()
     chalk = ck.build(s, 'b04_chalk', [mats[0], W.arch_mat(s, tex=VC.grain_image('b04_chalk_grain', 9), name='b04_chalk_grain')], ink=0.6, cam=(CHALK[0] + 0.2, CHALK[1] - 0.8, 0.3))
     rest = Vector((CHALK[0], CHALK[1], h(CHALK[0], CHALK[1]) + 0.014))
@@ -274,8 +274,9 @@ def build():
     boy.update(0.0)
     A.rim_units(s, d, c('dust300', 'paper50', 0.4), width=0.28, amount=0.8)
     # Kreidestaub an den Fingern nach dem Griff, Koerner fallen beim Anheben / chalk dust on the fingers after the grasp, grains fall when lifting
-    dust = VC.Dust(s, 'b04_dust', A.cmix('chalk', 'paper50', 0.3), [('tipL', (0.0, 0.0, 0.0), 0.0055, 0.8), ('gripL', (0.012, -0.004, 0.002), 0.0065, 0.65),
-                                                                    ('gripL', (-0.01, -0.006, 0.01), 0.005, 0.55), ('tipL', (-0.008, 0.004, -0.006), 0.004, 0.6)],
+    dust = VC.Dust(s, 'b04_dust', A.cmix('chalk', 'paper50', 0.3), [('bone:index2L', (0.0, 0.0, 0.0), 0.007, 0.8), ('bone:middle2L', (0.0, 0.0, 0.0), 0.008, 0.75),
+                                                                    ('bone:ring2L', (0.0, 0.0, 0.0), 0.006, 0.6), ('bone:thumb3L', (0.0, 0.0, 0.0), 0.007, 0.8),
+                                                                    ('bone:index3L', (0.0, 0.0, 0.0), 0.005, 0.7), ('tipL', (0.0, 0.0, 0.0), 0.006, 0.8)],
                    t_on=CUT + 0.85, t_fall=CUT + 1.0, seed=5)
 
     def update(t):

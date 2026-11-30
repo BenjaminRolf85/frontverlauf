@@ -31,7 +31,7 @@ def _bank(seed, dark, mid, light, size=(384, 160)):
         np.maximum(sdf, ry - np.sqrt(((xx - cx) * ry / rx) ** 2 + (yy - cy) ** 2), out=sdf)
     sdf = np.minimum(sdf, base - yy + 2.0)
     # ausgefranster Rand / frayed edge
-    sdf += (A.fbm(h, w, 10, seed + 3, 3) - 0.5) * 12.0
+    sdf += (A.fbm(h, w, 16, seed + 3, 3) - 0.5) * 8.0
     # weggeschleuderte Brocken / flung clods
     for _ in range(14):
         cx, cy = w * R.uniform(0.02, 0.98), h * R.uniform(0.2, 0.85)
@@ -46,7 +46,7 @@ def _bank(seed, dark, mid, light, size=(384, 160)):
     foot = yy > base - h * (0.14 + 0.08 * A.fbm(h, w, 30, seed + 7, 2))
     col = np.where(foot[..., None], np.asarray(dark, np.float32), col)
     # Koerner: kleine dunkle Punkte unregelmaessig im Rand / grains: small dark dots irregular at the edge
-    g = (A.fbm(h, w, 1.6, seed + 9, 1) > 0.8) & (sdf > -6) & (sdf < 2)
+    g = (A.fbm(h, w, 1.6, seed + 9, 1) > 0.88) & (sdf > -3) & (sdf < 1)
     col = np.where(g[..., None], np.asarray(dark, np.float32), col)
     alpha = np.maximum(alpha, g * 0.9)
     return np.concatenate([col, alpha[..., None]], 2)

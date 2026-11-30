@@ -68,7 +68,7 @@ class _Canvas:
         r = (width + (w1 - width) * u) * 0.5
         self.put(sl, r + 0.5 - d, col)
 
-    def almond(self, c, axis, length, half, col, light, shade, ink, ink_w, notches=5):
+    def almond(self, c, axis, length, half, col, light, shade, ink, ink_w, notches=5, notch=None):
         """
         Aehre: Mandel um c entlang axis (Spitze vorn), Lichtseite links, Schattenkante rechts, Kerben, Tuscheumriss.
         Ear: an almond round c along axis (tip in front), lit side left, shade edge right, notches, ink outline.
@@ -95,14 +95,15 @@ class _Canvas:
         self.put(sl, lit, light)
         sh = np.clip(inside + 0.5, 0, 1) * np.clip(v - wid * 0.45 + 0.5, 0, 1)
         self.put(sl, sh, shade)
-        # Kerben: kurze schraege Striche je Kornpaar / notches: short slanted strokes per kernel pair
+        # Kerben: kurze schraege Striche je Kornpaar, in einem dunkleren Goldton (keine Schraffur) / notches: short slanted strokes per kernel pair, in a darker gold (no hatching)
+        notch = shade if notch is None else notch
         for k in range(notches):
             uu = -0.62 + 1.3 * (k + 0.5) / notches
             p0 = c + d * uu * length * 0.5
             w_ = half * (np.clip(1 - uu, 0, 1) ** 0.85 if uu > 0 else (1 - uu * uu) ** 0.6)
             for sgn in (-1, 1):
                 q = p0 + n * sgn * w_ * 0.78 + d * length * 0.06
-                self.stroke([p0 + n * sgn * w_ * 0.12, q], ink_w * 0.8, ink)
+                self.stroke([p0 + n * sgn * w_ * 0.12, q], ink_w * 0.7, notch)
 
     def out(self, down=2):
         h, w = self.h // down, self.w // down
@@ -132,26 +133,26 @@ def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2):
     for i in range(n):
         x0 = i * cw
         big = i < coarse
-        m = int(R.integers(3, 6)) if big else int(R.integers(9, 15))
+        m = int(R.integers(6, 10)) if big else int(R.integers(13, 20))
         order = sorted(range(m), key=lambda _: R.random())
         for j, _ in enumerate(order):
             back = j < m * 0.45
             bx = x0 + cw * (0.5 + R.uniform(-0.18, 0.18))
-            hgt = ch * R.uniform(0.56, 0.72) if big else ch * R.uniform(0.42, 0.7)
+            hgt = ch * R.uniform(0.62, 0.8) if big else ch * R.uniform(0.5, 0.78)
             lean = R.uniform(-0.28, 0.28) * cw
             top = np.array([bx + lean, ch - hgt], np.float32)
             mid = np.array([bx + lean * 0.35 + R.uniform(-4, 4) * down, ch - hgt * 0.5], np.float32)
             base = np.array([bx, ch + 2.0], np.float32)
             t = np.linspace(0, 1, 9)[:, None]
             P = (1 - t) ** 2 * base + 2 * (1 - t) * t * mid + t * t * top
-            sw = (5.0 if big else 3.2) * down
+            sw = (3.4 if big else 2.4) * down
             g = golds[int(R.integers(0, 3))]
             dim = 0.82 if back else 1.0
             stem = np.asarray(stem_cols[int(R.integers(0, 3))]) * dim
             cv.stroke(P, sw + 2.2 * down, ink, sw * 0.7 + 2.0 * down)
             cv.stroke(P, sw, stem, sw * 0.6)
             # Blatt: ein Bogen vom Halm nach aussen / leaf: an arc from the stalk outwards
-            if R.random() < (0.9 if big else 0.5):
+            if R.random() < (0.6 if big else 0.3):
                 k = int(R.integers(3, 6))
                 side = R.choice([-1, 1])
                 a0 = P[k]
@@ -164,19 +165,19 @@ def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2):
             # Aehre am Ende, Grannen / the ear at the end, awns
             d = P[-1] - P[-3]
             d = d / np.linalg.norm(d)
-            elen = hgt * (R.uniform(0.2, 0.26) if big else R.uniform(0.16, 0.22))
-            half = elen * (0.155 if big else 0.145)
+            elen = hgt * (R.uniform(0.12, 0.15) if big else R.uniform(0.11, 0.14))
+            half = elen * 0.17
             cen = P[-1] + d * elen * 0.42
             nrm = np.array([-d[1], d[0]], np.float32)
-            for k in range(7):
+            for k in range(6):
                 uu = -0.4 + 0.95 * k / 6
                 base_p = cen + d * uu * elen * 0.5
                 for sgn in (-1, 1):
                     spread = 0.35 + 0.3 * (k / 6)
                     aw = d * math.cos(spread) + nrm * sgn * math.sin(spread)
-                    q = base_p + nrm * sgn * half * 0.6 + aw * elen * R.uniform(0.35, 0.6)
-                    cv.stroke([base_p + nrm * sgn * half * 0.5, q], 1.1 * down, ink * 0.9 + np.asarray(g[1]) * 0.1, 0.5 * down)
-            cv.almond(cen, d, elen, half, np.asarray(g[0]) * dim, np.asarray(g[1]) * (0.9 if back else 1.0), np.asarray(g[2]) * dim, ink, 1.6 * down, notches=6 if big else 5)
+                    q = base_p + nrm * sgn * half * 0.6 + aw * elen * R.uniform(0.7, 1.15)
+                    cv.stroke([base_p + nrm * sgn * half * 0.5, q], 0.9 * down, np.asarray(g[1]) * 0.75 + ink * 0.25, 0.35 * down)
+            cv.almond(cen, d, elen, half, np.asarray(g[0]) * dim, np.asarray(g[1]) * (0.9 if back else 1.0), np.asarray(g[2]) * dim, ink, 1.1 * down, notches=4, notch=np.asarray(g[2]) * dim * 0.92)
     return cv.out(down)
 
 

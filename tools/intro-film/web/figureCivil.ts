@@ -273,7 +273,11 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood, close = false): void {
 function paintCloseAge(p: Pen, M: FaceMap, F: FaceSpec, lw: (n: number) => number, ex: number, ey: number, ny: number, my: number, wide: number): void {
   const P = M.P;
   // Wangenknochen: Tonband darunter, Tuschekante oben / cheekbones: a tone band below, an ink edge above
-  shadow(p, M, [[0.5, -0.12], [0.7, -0.08], [0.8, -0.22], [0.68, -0.4], [0.5, -0.46], [0.4, -0.38], [0.46, -0.24]], 0.84, 0.9);
+  shadow(p, M, [[0.5, -0.12], [0.7, -0.08], [0.8, -0.22], [0.68, -0.4], [0.5, -0.46], [0.4, -0.38], [0.46, -0.24]], 0.8, 0.9);
+  // Wangenhoehle bis zum Kiefer, Kinnschatten / cheek hollow down to the jaw, chin shade
+  shadow(p, M, [[0.56, -0.44], [0.78, -0.42], [0.86, -0.6], [0.74, -0.82], [0.56, -0.86], [0.46, -0.66]], 0.86, 0.85);
+  wrinkle(p, M, [[0.7, -0.44], [0.64, -0.6], [0.6, -0.78]], lw(1.2), true, { taper: 0.55, wobble: 0.4 });
+  shadow(p, M, [[-0.24, -0.84], [0, -0.8], [0.24, -0.84], [0.2, -0.95], [0, -0.98], [-0.2, -0.95]], 0.88, 0.8, false);
   wrinkle(p, M, [[0.74, -0.06], [0.6, -0.12], [0.46, -0.2]], lw(1.7), true, { taper: 0.5, wobble: 0.3 });
   // Schlaefen und Stirnwoelbung / temples and the brow's swell
   shadow(p, M, [[0.76, 0.62], [0.94, 0.42], [0.96, 0.06], [0.8, 0.12], [0.72, 0.36]], 0.86, 0.9);

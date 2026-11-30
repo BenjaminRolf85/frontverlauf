@@ -10,7 +10,13 @@ variant (atlas '<atlas>-f1..3' of stage H3), a build (scale per bone: broader, s
 (bone 'prop' scaled to almost zero) when the hands must be free (banner, halyard). Plus hauling poses with weight (feet
 braced, the body laid into the line) for two differently built haulers.
 """
+import hashlib
+import json
+import os
+
 from mathutils import Vector
+
+from . import anime as A
 
 from . import figure as F
 from . import lib as L
@@ -187,3 +193,21 @@ def lift(poses, rate=0.8, phase=0.0, share=0.58):
     return fn
 
 
+
+
+def cached(key, src, compute):
+    """
+    Posen, die reach() an den vollen Netzen sucht, kosten Minuten je Aufbau: einmal rechnen, im Malcache ablegen
+    (Schluessel = Name + Pruefsumme der Eingaben src). / Poses that reach() searches on the full meshes cost minutes per
+    build: compute once, keep in the paint cache (key = name + checksum of the inputs src).
+    """
+    h = hashlib.md5(repr(src).encode()).hexdigest()[:12]
+    path = os.path.join(A.PAINT, 'poses_%s_%s.json' % (key, h))
+    if os.path.exists(path):
+        with open(path) as fh:
+            return json.load(fh)
+    out = compute()
+    os.makedirs(A.PAINT, exist_ok=True)
+    with open(path, 'w') as fh:
+        json.dump(out, fh)
+    return out

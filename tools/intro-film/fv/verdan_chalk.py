@@ -26,22 +26,22 @@ def grain_image(name, seed, size=(512, 256)):
     img[..., 3] = 0.0
     n1 = A.fbm(h, w, 18, seed + 1, 3)
     n2 = A.fbm(h, w, 5, seed + 2, 2)
-    f = 0.97 + 0.06 * (n1 - 0.5)
-    f = np.where(n2 > 0.72, 1.06, f)
-    f = np.where(n2 < 0.24, 0.9, f)
+    f = 0.96 + 0.14 * (n1 - 0.5)
+    f = np.where(n2 > 0.7, 1.1, f)
+    f = np.where(n2 < 0.26, 0.8, f)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     # Laengskratzer (entlang u) / lengthwise scratches (along u)
     for _ in range(26):
         y0 = R.uniform(0, h)
         x0, ln = R.uniform(0, w), R.uniform(40, 220)
         m = (np.abs(yy - y0 - (xx - x0) * R.uniform(-0.03, 0.03)) < R.uniform(0.6, 1.4)) & (xx > x0) & (xx < x0 + ln)
-        f = np.where(m, f * R.uniform(0.86, 0.92), f)
+        f = np.where(m, f * R.uniform(0.72, 0.82), f)
     # Poren: kleine unregelmaessige Gruebchen, verschieden gross / pores: small irregular pits of varied size
-    for _ in range(140):
-        cx, cy, r = R.uniform(0, w), R.uniform(0, h), R.uniform(0.8, 3.2)
+    for _ in range(160):
+        cx, cy, r = R.uniform(0, w), R.uniform(0, h), R.uniform(1.0, 4.0)
         sq = R.uniform(0.5, 1.6)
         m = ((xx - cx) * sq) ** 2 + ((yy - cy) / sq) ** 2 < r * r
-        f = np.where(m, f * R.uniform(0.78, 0.88), f)
+        f = np.where(m, f * R.uniform(0.6, 0.74), f)
     img[..., :3] = f[..., None]
     return W.image(name, img, srgb=False)
 
@@ -55,11 +55,11 @@ def chalk_stick(mb, R, length, r, color, mat=0, seg=16, emit=0.12, chips=3):
     nr = 11
     xs = np.linspace(-length / 2, length / 2, nr)
     lump = [R.uniform(-1, 1, 3) for _ in range(3)]
-    chip_a = [(R.uniform(0, 2 * math.pi), R.uniform(0.35, 0.6), R.uniform(0.25, 0.4)) for _ in range(chips)]
-    chip_b = [(R.uniform(0, 2 * math.pi), R.uniform(0.3, 0.5), R.uniform(0.2, 0.32)) for _ in range(max(1, chips - 1))]
+    chip_a = [(R.uniform(0, 2 * math.pi), R.uniform(0.35, 0.6), R.uniform(0.35, 0.55)) for _ in range(chips)]
+    chip_b = [(R.uniform(0, 2 * math.pi), R.uniform(0.3, 0.5), R.uniform(0.28, 0.42)) for _ in range(max(1, chips - 1))]
 
     def radius(a, k):
-        rr = r * (1.0 + 0.035 * math.sin(3 * a + lump[0][0]) + 0.025 * math.sin(5 * a + lump[1][1]) + 0.02 * math.sin(2 * a + k * 0.7 + lump[2][2]))
+        rr = r * (1.0 + 0.05 * math.sin(3 * a + lump[0][0]) + 0.035 * math.sin(5 * a + lump[1][1]) + 0.04 * math.sin(2 * a + k * 0.9 + lump[2][2]))
         # ausgebrochene Kanten: Bisse nahe den Enden / chipped edges: bites near the ends
         for (ca, wd, dp) in (chip_a if k <= 1 else []):
             d = math.atan2(math.sin(a - ca), math.cos(a - ca))
@@ -79,7 +79,7 @@ def chalk_stick(mb, R, length, r, color, mat=0, seg=16, emit=0.12, chips=3):
             if k == 0:
                 for (ca, wd, dp) in chip_a:
                     d = math.atan2(math.sin(a - ca), math.cos(a - ca))
-                    dx += r * dp * 1.4 * math.exp(-(d / wd) ** 2)
+                    dx += r * dp * 2.2 * math.exp(-(d / wd) ** 2)
             ring.append((x + dx, rr * math.cos(a), rr * math.sin(a)))
         rings.append(ring)
     # Koerper mit Korn-UV (u entlang in Feldern, v rundum) / body with grain UVs
@@ -154,9 +154,9 @@ class Dust:
         V, A_ = [], []
         on = min(1.0, max(0.0, (t - self.t_on) / 0.25))
         for (m, off, size, a) in self.spots:
-            p = fig.world(m) + off
+            p = (fig.bone_world(m[5:]) if m.startswith('bone:') else fig.world(m)) + off
             d = (cam - p).normalized()
-            p = p + d * 0.006
+            p = p + d * 0.011
             V.extend(self._quad(p, d, size))
             A_.append(a * on)
         s0 = src()

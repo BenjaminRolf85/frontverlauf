@@ -32,9 +32,9 @@ SUN = (27.0, 4.0)
 # Bandlicht von rechts vorn (die gemalte Sonne steht rechts ausserhalb des Bilds) / band light from front right (the painted sun stands right, outside the frame)
 KEY = (104.0, 16.0)
 MAST = (0.9, 11.6)
-MAST_H = 7.0
+MAST_H = 6.6
 # Fahnentraeger: (Volk, x, y, Blick, Beginn des Hissens) / bearers: (people, x, y, heading, start of the hoist)
-BEARERS = [('dravon', -4.2, 17.5, 10.0, 0.6), ('velkar', -0.9, 15.0, 4.0, 0.95), ('korvat', -2.1, 7.0, 6.0, 0.3), ('alvenia', 4.1, 7.8, -8.0, 0.75), ('meridon', 3.4, 15.8, -6.0, 1.15)]
+BEARERS = [('dravon', -8.6, 18.6, 16.0, 0.6), ('velkar', -0.9, 15.0, 4.0, 0.95), ('korvat', -2.1, 7.0, 6.0, 0.3), ('alvenia', 4.1, 7.8, -8.0, 0.75), ('meridon', 3.4, 15.8, -6.0, 1.15)]
 # Stufe C2: echte Soldaten der fuenf Voelker; je Traeger Koerperbau, Gesicht, Groesse; der Korvat steht als Held nah
 # vor der Kamera auf einem Fels / stage C2: real soldiers of the five peoples; per bearer build, face, height; the
 # Korvat stands as the hero close before the camera on a rock
@@ -44,8 +44,8 @@ HERO = (-1.3, 5.0, 0.42)
 # zuerst der Schlanke dicht am Mast (zieht nach unten), dann der Schwere weiter draussen (legt sich zurueck) / first the lean one close to the mast (pulls down), then the heavy one further out (leans back)
 HAULERS = [('velkar', 'fig_velkar_tech', 'lean', 3, 1.74, (0.72, 0.2), -82.0, 0.83, 0.41), ('meridon', 'fig_meridon_marine', 'heavy', 1, 1.86, (2.05, -0.35), -64.0, 0.62, 0.0)]
 # Stufe C2: kleinerer Kranhub, damit der Held vorn ganz im Bild bleibt / stage C2: a smaller crane rise so the hero in front stays in frame
-CAM0, CAM1 = Vector((0.6, -1.2, 0.95)), Vector((0.45, -0.3, 1.75))
-AIM0, AIM1 = Vector((0.3, 13.0, 4.2)), Vector((0.3, 13.0, 3.9))
+CAM0, CAM1 = Vector((0.6, -1.2, 0.95)), Vector((0.45, -0.6, 2.3))
+AIM0, AIM1 = Vector((0.3, 13.0, 4.49)), Vector((0.3, 13.0, 3.53))
 WIND = (-1.0, 0.0, 0.1)
 
 
@@ -73,7 +73,7 @@ def build():
     s = L.Shot(DUR)
     c = A.cmix
     R = np.random.default_rng(31)
-    s.cam.data.lens = 30
+    s.cam.data.lens = 27
     s.cam.data.clip_start, s.cam.data.clip_end = 0.3, 14000.0
     s.look(CAM0, AIM0)
     rot, d = A.sun_rot(*KEY)
@@ -156,7 +156,7 @@ def build():
         fig = VT.troop(s, f, (x, y, z), head, height=hgt, build=build, face=face, name='bearer_%s' % f)
         key = (fig.piece, build)
         if key not in HP:
-            HP[key] = V.hoist_poses(fig)
+            HP[key] = VT.cached('c01_hoist_%s_%s' % key, (V.HOIST_LOW, V.HOIST_HEAVE, V.HOIST_HIGH, V.HOIST_POLE, VT.BUILDS[build], hgt), lambda: V.hoist_poses(fig))
         hp = HP[key]
         t1, t2 = t0 + 0.75, t0 + 1.45
         if f == 'korvat':
@@ -174,7 +174,7 @@ def build():
     for k, (f, piece, build, face, hgt, (dx, dy), head, rate, ph) in enumerate(HAULERS):
         x, y = mx + dx, my + dy
         fig = VT.troop(s, f, (x, y, V.hz(x, y)), head, height=hgt, build=build, face=face, piece=piece, name='hauler%d' % k)
-        pp = VT.pull_poses(fig, build)
+        pp = VT.cached('c01_pull_%s_%s' % (piece, build), (VT.HEAVY_GRAB, VT.HEAVY_PULL, VT.LEAN_GRAB, VT.LEAN_PULL, VT.HANDS, VT.BUILDS[build], hgt), lambda: VT.pull_poses(fig, build))
         fig.set_pose(pp[0])
         fig.layer(PP.idle(seed=k * 2.1 + 0.7, breath=0.9, sway=0.0, look=0.25))
         haulers.append((fig, VT.pull(pp, rate=rate, phase=ph)))
