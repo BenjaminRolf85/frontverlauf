@@ -21,6 +21,8 @@ from . import poses_leaders as PL
 # Schenkel und Unterschenkel als Kapseln (Radius am Hueft-, Knie-, Knoechelgelenk) / thighs and shins as capsules (radius at hip, knee, ankle joint)
 LEGS = [('legL', 'kneeL', 0.165, 0.125), ('legR', 'kneeR', 0.165, 0.125), ('kneeL', 'footL', 0.125, 0.1), ('kneeR', 'footR', 0.125, 0.1)]
 
+# Schenkel fuer den Rockschoss (weich an den Beinen haengende Ecken des Koerperteils) / thighs for the coat skirt (vertices of the body piece hanging softly on the legs)
+SKIRT = [('legL', 'kneeL', 0.185, 0.14), ('legR', 'kneeR', 0.185, 0.14)]
 # Rumpf als zwei Kapseln von der Huefte zur Schulter (das Tuch bleibt vor dem Koerper) / the trunk as two capsules from hip to shoulder (cloth stays off the body)
 BODY = [('legL', 'armL', 0.2, 0.2), ('legR', 'armR', 0.2, 0.2)]
 
@@ -29,6 +31,7 @@ LEADERS = {
         'pieces': ['fig_korvat_body', 'fig_korvat_head', 'fig_korvat_cape'], 'head': 'fig_korvat_head', 'cloth': ['fig_korvat_cape'],
         'faces': {'neutral': 'fig-korvat-head', 'narrow': 'fig-korvat-head-narrow', 'narrowhalf': 'fig-korvat-head-narrowhalf', 'blink': 'fig-korvat-head-blink'},
         'height': 1.86, 'wind': dict(direction=(-0.7, 0, -0.7), strength=0.35, wave=0.07), 'stand': P.STAND, 'hero': P.KORVAT_POINT, 'hero_rot': 12,
+        'collide': {'fig_korvat_cape': LEGS}, 'skirt': {'fig_korvat_body': SKIRT},
     },
     'dravon': {
         'pieces': ['fig_dravon_body', 'fig_dravon_head', 'fig_dravon_coat'], 'head': 'fig_dravon_head', 'cloth': ['fig_dravon_coat'],
@@ -66,6 +69,8 @@ def make(shot, key, loc=(0, 0, 0), rot=0.0, wind=None, pose=None, t=0.0, height=
         fig.no_rim(c)
     for piece, caps in sp.get('collide', {}).items():
         fig.collide(piece, caps)
+    for piece, caps in sp.get('skirt', {}).items():
+        fig.collide(piece, caps, bones=('legL', 'legR'), soft=0.045)
     glow_keys(fig)
     fig.set_pose(pose if pose is not None else sp['stand'])
     fig.update(t)
@@ -497,7 +502,9 @@ def stage_alvenia(kind):
         face_keys(fig, sp, [(0.0, 'narrowhalf', 0.0), (0.3, 'narrowhalf', 1.0), (0.385, 'narrow', 1.0)], step=True)
         fig.update(0.0)
         e = fig.world('eyes')
-        cam0 = camera(s, e + Vector((0, 0, 0.0)), 1.15, -10.0, -0.3, 85)
+        # fast auf Augenhoehe und mit langer Brennweite: steil von unten zeigt der Helm seine Unterseite und das Kinn seine Kante
+        # almost at eye level with a long lens: steeply from below the helmet shows its underside and the chin its edge
+        cam0 = camera(s, e + Vector((0, 0, -0.02)), 2.5, -14.0, -0.1, 175)
 
         @s.on
         def update(t):
@@ -530,10 +537,30 @@ class CoinWalk:
     from finger to finger. The coin is a model of its own (fig_meridon_coin).
     """
 
-    def __init__(self, shot, fig, side='R', rate=1.6):
+    def __init__(self, shot, fig, side='R', rate=1.6, surface=False):
         self.fig, self.side, self.rate = fig, side, rate
         self.coin = F.Figure(shot, ['fig_meridon_coin'], height=0.096 * fig.scale * L.TILE, ground=(), name='coin')
         self.r = 0.048 * fig.scale * L.TILE
+        # surface (Stufe H3): die Muenze liegt auf der Haut der Finger (Strahl von oben auf die Hand), nicht auf einem
+        # festen Abstand ueber den Knochen: sonst schwebte sie flach und tauchte gekippt in die Finger
+        # surface (stage H3): the coin rests on the skin of the fingers (a ray from above onto the hand), not at a fixed
+        # offset above the bones: otherwise it floated when flat and dipped into the fingers when tipped
+        self.surface = surface
+
+    def _skin(self, p, up):
+        """Hautpunkt der Hand unter p entlang -up (Welt) oder None / skin point of the hand below p along -up (world) or None"""
+        best = None
+        o = p + up * (self.r * 3.0)
+        for fill, _line in self.fig.obs.values():
+            Mi = fill.matrix_world.inverted()
+            lo = Mi @ o
+            ld = (Mi.to_3x3() @ (-up)).normalized()
+            hit, loc, _n, _i = fill.ray_cast(lo, ld, distance=self.r * 6.0 / max(1e-9, fill.matrix_world.to_scale()[0]))
+            if hit:
+                w = fill.matrix_world @ loc
+                if best is None or (w - o).length < (best - o).length:
+                    best = w
+        return best
 
     def update(self, t):
         f, S = self.fig, self.side
@@ -546,9 +573,17 @@ class CoinWalk:
         k = L.ease_io(u - seg)
         i, j = (seg, seg + 1) if seg < 3 else (6 - seg, 5 - seg)
         a, b = pts[i], pts[j]
-        pos = a.lerp(b, k) + up * (self.r * (0.16 + 0.84 * math.sin(math.pi * k)) + 0.006)
         # die Muenze kippt um die Fingerrichtung: bei k = 0 und 1 liegt sie flach / the coin tips about the finger direction: flat at k = 0 and 1
         ang = math.pi * k * (1 if seg < 3 else -1)
+        if self.surface:
+            bpy.context.view_layer.update()
+            sa, sb = self._skin(a, up), self._skin(b, up)
+            sa = sa if sa is not None else a + up * self.r * 0.3
+            sb = sb if sb is not None else b + up * self.r * 0.3
+            # tiefster Punkt der Scheibe liegt r |sin| + halbe Dicke |cos| unter der Mitte / the disc's lowest point lies r |sin| + half the thickness |cos| below the centre
+            pos = sa.lerp(sb, k) + up * (self.r * abs(math.sin(ang)) + self.r * 0.07 * abs(math.cos(ang)) + self.r * 0.02)
+        else:
+            pos = a.lerp(b, k) + up * (self.r * (0.16 + 0.84 * math.sin(math.pi * k)) + 0.006)
         side = along.cross(up).normalized()
         n = (up * math.cos(ang) + side * math.sin(ang)).normalized()
         x = along
@@ -643,4 +678,51 @@ def stage_meridon(kind):
 
 
 STAGES = {'dravon': stage_dravon, 'velkar': stage_velkar, 'alvenia': stage_alvenia, 'meridon': stage_meridon}
-SOLDIERS = {}
+# ---------- Soldaten / soldiers ----------
+# je Volk: (Teil, Pose, Koerperhoehe) der Ausruestungen / per people: (piece, pose, body height) of the kits
+TROOPS = {
+    'dravon': [('fig_dravon_rifle', PL.TROOP_EASE), ('fig_dravon_guard', PL.TROOP_ORDER), ('fig_dravon_officer', PL.TROOP_OFFICER)],
+    'velkar': [('fig_velkar_trooper', PL.TROOP_EASE), ('fig_velkar_tech', PL.TROOP_TECH)],
+    'alvenia': [('fig_alvenia_warden', PL.TROOP_ORDER), ('fig_alvenia_paladin', PL.TROOP_KNEEL), ('fig_alvenia_paladin', PL.TROOP_SWORD)],
+    'meridon': [('fig_meridon_sailor', PL.TROOP_EASE), ('fig_meridon_marine', PL.TROOP_ORDER)],
+}
+
+
+def soldier(shot, piece, pose, loc=(0, 0, 0), rot=0.0, wind=None, t=0.0, height=1.8):
+    """Soldat eines Volkes aufstellen (Tuch weicht den Beinen aus) / place a people's soldier (cloth gives way to the legs)"""
+    fig = F.Figure(shot, [piece], loc=loc, rot=rot, height=height, wind=wind or F.Wind(direction=(-0.8, 0, -0.6), strength=0.22, wave=0.06), name=piece)
+    fig.collide(piece, LEGS + BODY)
+    fig.set_pose(pose)
+    fig.update(t)
+    return fig
+
+
+def flag(shot, faction, loc=(0, 0, 0), rot=180.0, height=3.3, wind=None):
+    """Banner eines Volkes / a people's banner"""
+    return F.Figure(shot, ['fig_%s_banner' % faction], loc=loc, rot=rot, height=height, wind=wind or F.Wind((-1, 0, 0.15), 0.25, 0.14, speed=1.3), ground=(), crease_k=1.2, name='banner')
+
+
+def soldiers_sheet(who):
+    """Bogen: die Soldaten des Volkes, ihr Banner, daneben der Anfuehrer (Massstab) / sheet: the people's soldiers, their banner, the leader beside them (scale)"""
+    s = L.Shot(1.0)
+    s.toon.day()
+    rot, _sdir = A.sun_rot(140.0, 42.0)
+    s.sunlight(rot=tuple(rot))
+    L.sky(s, [(-1, 'paper100'), (1, 'paper50')])
+    L.ground(s, 'paper100', size=60, sub=2)
+    kits = TROOPS[who]
+    n = len(kits)
+    x0 = -(n + 1.6) * 0.62
+    for i, (piece, pose) in enumerate(kits):
+        soldier(s, piece, pose, loc=(x0 + i * 1.25, 0, 0), rot=14 - 8 * i, t=0.3 + i)
+    b = flag(s, who, loc=(x0 + n * 1.25 - 0.15, 0.5, 0))
+    b.update(0.4)
+    sp = LEADERS[who]
+    make(s, who, loc=(x0 + n * 1.25 + 1.5, 0, 0), rot=-12, pose=sp['stand'], t=0.2)
+    s.cam.data.lens = 60
+    cx = x0 + (n * 1.25 + 1.5) / 2
+    s.look((cx, -11.5, 1.5), (cx, 0, 1.28))
+    return s
+
+
+SOLDIERS = {k: (lambda k=k: soldiers_sheet(k)) for k in TROOPS}

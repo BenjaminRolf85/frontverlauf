@@ -6,7 +6,9 @@
  */
 import type * as THREE from 'three';
 import { withLod } from './figureKit';
-import { buildBanner, buildHorse, buildSoldier } from './figureArmy';
+import { armyFaceAtlas, armyFaceLayout, buildBanner, buildHorse, buildSoldier } from './figureArmy';
+import { FACE_COUNT } from './figureFaces';
+import { atlasOnlyModel } from './figureLead';
 import { atlasOnly, buildFigure, FACES } from './figureKorvat';
 import { buildDravon, dravonFaceAtlas, FACES as DRAVON_FACES } from './figureDravon';
 import { buildVelkar, FACES as VELKAR_FACES, velkarFaceAtlas } from './figureVelkar';
@@ -14,6 +16,7 @@ import { alveniaFaceAtlas, buildAlvenia, FACES as ALVENIA_FACES } from './figure
 import { buildCoin, buildMeridon, FACES as MERIDON_FACES, meridonFaceAtlas } from './figureMeridon';
 import { CIVIL_FIGURES } from './figureCivil';
 import { VERDAN_FIGURES } from './figureVerdan';
+import { buildFlag, buildTroop, TROOP_KITS, troopFaceAtlas, troopFaceLayout, type TroopFaction } from './figureTroops';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -59,3 +62,16 @@ for (const [name, make] of Object.entries(CIVIL_FIGURES)) FIGURES[name] = make;
 
 // Akt III Verdan: Banner der fuenf Voelker, Reichsbanner / act III Verdan: banners of the five peoples, realm banner
 for (const [name, make] of Object.entries(VERDAN_FIGURES)) FIGURES[name] = make;
+// Soldaten und Banner der vier Voelker: volle Feinheit (nah) und '_crowd' fuer Heere / soldiers and banners of the four peoples: full fineness (near) and '_crowd' for armies
+for (const f of Object.keys(TROOP_KITS) as TroopFaction[]) {
+  for (const kit of TROOP_KITS[f]) {
+    FIGURES[`fig_${f}_${kit}`] = () => buildTroop(f, kit);
+    FIGURES[`fig_${f}_${kit}_crowd`] = () => withLod(CROWD, () => buildTroop(f, kit));
+  }
+  FIGURES[`fig_${f}_banner`] = () => buildFlag(f);
+}
+// Stufe H3: Gesichtsvarianten der Soldaten, je Volk drei Atlanten mit gleicher Anordnung (nur der Atlas) / stage H3: face variants of the soldiers, three atlases with the same layout per people (the atlas only)
+for (let v = 1; v <= FACE_COUNT; v++) {
+  FIGURES[`figatlas_korvat_army_f${v}`] = () => atlasOnlyModel(armyFaceAtlas(v), armyFaceLayout(v));
+  for (const f of Object.keys(TROOP_KITS) as TroopFaction[]) FIGURES[`figatlas_${f}_army_f${v}`] = () => atlasOnlyModel(troopFaceAtlas(f, v), troopFaceLayout(f, v));
+}

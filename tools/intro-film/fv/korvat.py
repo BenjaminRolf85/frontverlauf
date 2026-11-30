@@ -27,6 +27,7 @@ from . import lib as L
 # the marshal's place, road (point and heading as an azimuth in degrees), sun
 # Version der gemalten Bilder dieser Welt (erhoehen, wenn sich ein Maler aendert) / version of this world's painted pictures
 KV = 5
+SKYV = 6                  # Fassung des Himmels (Rauchfahne ohne Knick) / version of the sky (plume without a kink)
 M = (0.0, 0.0)
 ROAD_P = (0.0, 30.0)
 ROAD_AZ = 62.0
@@ -257,21 +258,25 @@ def paint_sky_korvat(spec):
         np.maximum(sdf[y0_:y1_, x0_:x1_], d, out=sdf[y0_:y1_, x0_:x1_])
 
     base_az, base_el, top_el = SMOKE_AZ, 0.25, 6.6
-    # Stamm: duenn, mit Knicken / stem: thin, with kinks
-    for i in range(90):
-        k = i / 89.0
-        e = base_el + (top_el - base_el) * k
-        a = base_az + 0.55 * math.sin(k * 3.4) + 1.1 * k * k + R.uniform(-0.07, 0.07)
-        r = 0.13 + 0.26 * k ** 0.9 + R.uniform(0, 0.08)
-        blob(a, e, r, r * 0.9)
-    # Fahne: flach, nach links, duenner werdend / banner: flat, to the left, thinning out
-    top_az = base_az + 0.55 * math.sin(3.4) + 1.1
-    for i in range(90):
-        k = i / 89.0
-        a = top_az + 15.0 * k ** 0.85 + R.uniform(-0.25, 0.25)
-        e = top_el + 0.6 * math.sin(k * 2.2) - 0.35 * k + R.uniform(-0.1, 0.14) * (1 - k)
-        ra = (0.5 + 1.15 * math.sin(min(1.0, k * 1.5) * math.pi * 0.5)) * (1 - 0.6 * k) * R.uniform(0.75, 1.2)
-        blob(a, e, ra, ra * (0.5 - 0.22 * k))
+    # Eine einzige Bahn: der Stamm steigt fast lotrecht, neigt sich im Wind immer staerker und legt sich weich in die
+    # flache Fahne (kein rechter Winkel an der Sperrschicht). / A single path: the stem rises almost plumb, leans more and
+    # more in the wind and bends softly into the flat banner (no right angle at the inversion).
+    def path(k):
+        e = base_el + (top_el - base_el) * math.sin(min(k / 0.72, 1.0) * math.pi * 0.5) - 0.45 * max(0.0, k - 0.72) / 0.28
+        a = base_az + 0.38 * math.sin(k * 7.0) * (1 - k) ** 2 + 16.5 * k ** 2.3
+        return a, e
+    top_az = path(0.72)[0]
+    for i in range(220):
+        k = i / 219.0
+        a, e = path(k)
+        a += R.uniform(-0.06, 0.06) * (1 + 3 * k)
+        e += R.uniform(-0.05, 0.08) * k
+        s_ = min(1.0, max(0.0, (k - 0.3) / 0.45))
+        s_ = s_ * s_ * (3 - 2 * s_)
+        r = 0.13 + 0.3 * min(k, 0.45) ** 0.9 + R.uniform(0, 0.07)
+        ra = r * (1 - s_) + (0.55 + 1.1 * math.sin(min(1.0, (k - 0.3) * 2.2) * math.pi * 0.5)) * (1 - 0.62 * max(0.0, k - 0.6) / 0.4) * R.uniform(0.8, 1.15) * s_
+        re = ra * (0.9 * (1 - s_) + (0.48 - 0.2 * max(0.0, k - 0.6) / 0.4) * s_)
+        blob(a, e, ra, re)
     sdf += (A.fbm(h, w, 22, spec.seed + 61, 3) - 0.5) * 5.0
     alpha = np.clip(sdf / 1.3 + 0.5, 0, 1)
     A_, E_ = np.meshgrid(np.linspace(spec.az[0], spec.az[1], w, dtype=np.float32), np.arange(h, dtype=np.float32))
@@ -296,7 +301,7 @@ def paint_sky_korvat(spec):
 
 
 # ---------- Fels / rock ----------
-def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.0, crease=0.8):
+def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.0, crease=0.8, detail=None):
     """
     Gemalter Fels: ein Block mit grossen ebenen Bruchflaechen (Kugel, von zufaelligen Ebenen beschnitten), flach
     schattiert (jede Flaeche ein Ton), Tusche am Umriss. top = Farbe der nach oben zeigenden Flaechen.
@@ -329,6 +334,7 @@ def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.
         v.co = p
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.012)
     bmesh.ops.dissolve_limit(bm, angle_limit=0.06, verts=bm.verts, edges=bm.edges)
+    facets = [([Vector(v.co) for v in f.verts], Vector(f.normal)) for f in bm.faces] if detail else None
     bmesh.ops.triangulate(bm, faces=bm.faces)
     me = bpy.data.meshes.new('rock')
     bm.to_mesh(me)
@@ -337,6 +343,22 @@ def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.
     if top is not None:
         me.materials.append(L.toon(shot, top))
         me.polygons.foreach_set('material_index', [1 if p.normal.z > 0.8 else 0 for p in me.polygons])
+    if detail:
+        # Facetten in drei Toenen: jede Bruchflaeche bekommt nach Zufall einen etwas waermeren oder kuehleren Ton
+        # facets in three tones: each fracture plane gets a slightly warmer or cooler tone by chance
+        base = len(me.materials)
+        for col in detail['tones']:
+            me.materials.append(L.toon(shot, col))
+        cent = [Vector(np.mean([q for q in f[0]], axis=0)) for f in facets]
+        tone = R.integers(0, len(detail['tones']) + 1, len(facets))
+        idx = []
+        for p in me.polygons:
+            if top is not None and p.normal.z > 0.8:
+                idx.append(1)
+                continue
+            j = int(np.argmax([p.normal.dot(f[1]) - 0.2 * (Vector(p.center) - c).length for f, c in zip(facets, cent)]))
+            idx.append(0 if tone[j] == 0 else base + int(tone[j]) - 1)
+        me.polygons.foreach_set('material_index', idx)
     ob = bpy.data.objects.new('rock', me)
     shot.sc.collection.objects.link(ob)
     ob.location = Vector(loc)
@@ -367,6 +389,8 @@ def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.
         verts += [a, mid + u, mid + v, mid - u, mid - v, b]
         faces += [(k, k + 1, k + 2), (k, k + 2, k + 3), (k, k + 3, k + 4), (k, k + 4, k + 1), (k + 5, k + 2, k + 1), (k + 5, k + 3, k + 2), (k + 5, k + 4, k + 3), (k + 5, k + 1, k + 4)]
     bm2.free()
+    if detail:
+        _rock_marks(shot, facets, sz, r, R, verts, faces, loc, rot, detail)
     if verts and crease > 0:
         lm = bpy.data.meshes.new('rock_lines')
         lm.from_pydata([tuple(p) for p in verts], [], faces)
@@ -378,6 +402,80 @@ def facet_rock(shot, loc, size, color, seed=1, cuts=16, px=2.2, top=None, rot=0.
         lo.rotation_euler = (0, 0, rot)
         lo.visible_shadow = False
     return ob
+
+
+def _rock_marks(shot, facets, sz, r, R, verts, faces, loc, rot, detail):
+    """
+    Gezeichnete Einzelheiten auf den Bruchflaechen: Risse als gezackte Tuschezuege, die am Rand einer Flaeche beginnen
+    und in ihr auslaufen, und Flechten als kleine unregelmaessige Flecken auf den nach oben gewandten Flaechen.
+    Drawn detail on the fracture planes: cracks as jagged ink strokes that start at a plane's edge and run out inside
+    it, and lichen as small irregular patches on the upward faces.
+    """
+    def prism(a, b, w):
+        d = b - a
+        if d.length < 1e-4:
+            return
+        mid = (a + b) * 0.5
+        u = d.cross(Vector((0, 0, 1)) if abs(d.normalized().z) < 0.9 else Vector((1, 0, 0))).normalized() * w
+        v = d.cross(u).normalized() * w
+        k = len(verts)
+        verts.extend([a, mid + u, mid + v, mid - u, mid - v, b])
+        faces.extend([(k, k + 1, k + 2), (k, k + 2, k + 3), (k, k + 3, k + 4), (k, k + 4, k + 1), (k + 5, k + 2, k + 1), (k + 5, k + 3, k + 2), (k + 5, k + 4, k + 3), (k + 5, k + 1, k + 4)])
+
+    S = Vector(sz)
+    lich_v, lich_f = [], []
+    for pts, nrm in facets:
+        P = [Vector((q.x * S.x, q.y * S.y, q.z * S.z)) for q in pts]
+        n = Vector((nrm.x / S.x, nrm.y / S.y, nrm.z / S.z)).normalized()
+        c = Vector(np.mean(P, axis=0))
+        rad = max((q - c).length for q in P)
+        if rad < 0.12 or n.z < -0.2:
+            continue
+        lift = n * max(0.004, r * 0.6)
+        for _ in range(int(R.integers(0, 3)) if rad > 0.25 else 0):
+            # Riss: vom Rand zur Mitte hin, mit Knicken / crack: from the edge towards the middle, with kinks
+            i = int(R.integers(0, len(P)))
+            a = P[i].lerp(P[(i + 1) % len(P)], float(R.uniform(0.25, 0.75)))
+            a = a.lerp(c, 0.08)
+            d = (c - a).normalized()
+            seg = rad * float(R.uniform(0.14, 0.22))
+            w = r * 0.8
+            for k in range(int(R.integers(3, 6))):
+                tside = d.cross(n).normalized()
+                d = (d + tside * float(R.uniform(-0.7, 0.7))).normalized()
+                b = a + d * seg
+                if (b - c).length > rad * 0.85:
+                    break
+                prism(a + lift, b + lift, w)
+                if R.random() < 0.3:
+                    e = (d + tside * float(R.choice([-1.0, 1.0])) * 0.9).normalized()
+                    prism(b + lift, b + e * seg * 0.6 + lift, w * 0.7)
+                a, w = b, w * 0.85
+        if n.z > 0.35 and R.random() < detail.get('lichen', 0.6):
+            # Flechten: zwei bis vier Flecken / lichen: two to four patches
+            u = (P[0] - c).normalized()
+            v = n.cross(u).normalized()
+            for _ in range(int(R.integers(2, 5))):
+                o = c + u * float(R.uniform(-0.5, 0.5)) * rad + v * float(R.uniform(-0.5, 0.5)) * rad + n * max(0.006, r)
+                rr = rad * float(R.uniform(0.06, 0.13))
+                k = len(lich_v)
+                m = 9
+                lich_v.append(o)
+                for j in range(m):
+                    t = 2 * math.pi * j / m
+                    q = rr * float(R.uniform(0.6, 1.15))
+                    lich_v.append(o + u * (math.cos(t) * q) + v * (math.sin(t) * q * 0.8))
+                lich_f.extend([(k, k + 1 + j, k + 1 + (j + 1) % m) for j in range(m)])
+    if lich_v:
+        me = bpy.data.meshes.new('rock_lichen')
+        me.from_pydata([tuple(p) for p in lich_v], [], lich_f)
+        me.update()
+        me.materials.append(L.toon(shot, detail['lichen_col']))
+        ob = bpy.data.objects.new('rock_lichen', me)
+        shot.sc.collection.objects.link(ob)
+        ob.location = Vector(loc)
+        ob.rotation_euler = (0, 0, rot)
+        ob.visible_shadow = False
 
 
 # ---------- Gras / grass ----------
@@ -556,7 +654,7 @@ def finish_light(shot, sdir, haze=(16.0, 300.0, 0.8)):
 
 def sky(shot, cam):
     spec = sky_spec()
-    return A.cyclorama(shot, spec, (cam[0], cam[1], cam[2] - 30), radius=3800, name='sky_korvat_e1_k%d' % KV, painter=paint_sky_korvat)
+    return A.cyclorama(shot, spec, (cam[0], cam[1], cam[2] - 30), radius=3800, name='sky_korvat_e1_k%d' % SKYV, painter=paint_sky_korvat)
 
 
 # ---------- Gelaende / terrain ----------
@@ -583,12 +681,15 @@ def outcrop(shot, at, top):
     c2 = A.lin(A.cmix('rock400', 'sunDusk', 0.25))
     moss = A.lin(A.cmix('steppe500', 'rock400', 0.45))
     rocks = []
+    # gezeichnete Einzelheiten: Toene der Facetten, Risse, Flechten / drawn detail: facet tones, cracks, lichen
+    det = {'tones': (A.lin(A.cmix('rock400', 'sunDusk', 0.24)), A.lin(A.cmix('rock400', 'sky700', 0.26))), 'lichen': 0.7,
+           'lichen_col': A.lin(A.cmix('khaki500', 'yellow400', 0.35))}
     # Platte: der obere Schnitt liegt bei 0.78 der Groesse / slab: the top cut lies at 0.78 of the size
-    rocks.append(facet_rock(shot, (at[0], at[1], top - 0.78 * 1.05), (2.1, 1.7, 1.05), c1, seed=21, top=c2, rot=0.5))
+    rocks.append(facet_rock(shot, (at[0], at[1], top - 0.78 * 1.05), (2.1, 1.7, 1.05), c1, seed=21, top=c2, rot=0.5, detail=det))
     for i, (dx, dy, sz, sq) in enumerate(((1.9, 0.5, 1.1, 0.7), (-1.6, 1.0, 0.9, 0.8), (0.9, -1.7, 0.8, 0.6), (-0.9, -1.6, 1.25, 0.55), (2.6, -1.2, 0.6, 0.7), (-2.7, -0.4, 0.55, 0.8),
                                            (0.3, 2.2, 0.7, 0.6), (3.4, 1.4, 0.45, 0.8))):
         x, y = at[0] + dx, at[1] + dy
-        rocks.append(facet_rock(shot, (x, y, hz(x, y) + sz * sq * 0.18), (sz, sz * 0.85, sz * sq), c1 if i % 2 else A.lin(A.cmix('rock400', 'khaki500', 0.42)), seed=30 + i, top=moss if i % 3 == 0 else c2, rot=i * 1.3))
+        rocks.append(facet_rock(shot, (x, y, hz(x, y) + sz * sq * 0.18), (sz, sz * 0.85, sz * sq), c1 if i % 2 else A.lin(A.cmix('rock400', 'khaki500', 0.42)), seed=30 + i, top=moss if i % 3 == 0 else c2, rot=i * 1.3, detail=det))
     return rocks
 
 
@@ -611,7 +712,7 @@ class Army:
     SPEED = {'gallop': 7.2, 'trot': 3.6, 'walk': 1.7, 'march': 1.55, 'tank': 4.2}
     RATE = {'gallop': 2.1, 'trot': 1.5, 'walk': 0.9, 'march': 0.95}
 
-    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0, near_ref=NEAR, dust_from=0.0, mid_near=None):
+    def __init__(self, shot, plan, cam, seed=5, phases=10, dust=True, atlas=2048, far_from=80.0, near=24.0, cross=42.0, near_ref=NEAR, dust_from=0.0, mid_near=None, faces=3):
         # mid_near: bis zu dieser Entfernung eine Zwischenklasse (halbe Dreiecke, Linien fuer 15 m): fuer Reiter, die
         # auf die Kamera zukommen oder an ihr vorbeiziehen / up to this distance an in-between class (half the
         # triangles, lines for 15 m): for riders approaching or passing the camera
@@ -619,11 +720,27 @@ class Army:
         self.cross = cross
         R = random.Random(seed)
         self.items = []     # (root, s0, d, speed, baked or None)
+        self._tank_mats = None
         self.dust = []
         self.banners = []
         wind = F.Wind((0, 0, -1), strength=0.34, wave=0.1, speed=1.4)
         cav = {}
         AR.shrink_atlas(size=atlas)
+        # Gesichtsvarianten der Soldaten (Stufe H3): eigene Atlanten, eigener Zufallsstrom (die Aufstellung bleibt gleich)
+        # face variants of the soldiers (stage H3): own atlases, an own random stream (the formation stays the same)
+        RF = random.Random(seed * 7 + 1)
+        face_mats = []
+        for v in range(1, faces + 1):
+            AR.shrink_atlas('fig-korvat-army-f%d' % v, size=atlas)
+            face_mats.append(L.inked_mat(shot, 'fig-korvat-army-f%d' % v))
+
+        def face(bk, first):
+            # first = erstes Teil mit Soldat (Reiter: 1, das Pferd ist Teil 0) / first piece with a soldier (rider: 1, the horse is piece 0)
+            v = RF.randrange(len(face_mats) + 1) if face_mats else 0
+            if v:
+                for fill, _line in bk.parts[first:]:
+                    fill.material_slots[0].link = 'OBJECT'
+                    fill.material_slots[0].material = face_mats[v - 1]
 
         def bucket(s, d):
             # Linienbreite nach Entfernungsklasse (nah, mittel, fern) backen / bake the line width by distance class (near, mid, far)
@@ -681,6 +798,8 @@ class Army:
                         c = R.choice(AR.COATS)
                         if c is not None:
                             AR.coat(shot, bk, c[0], c[1])
+                        if bd < FAR:
+                            face(bk, 1)
                         self.items.append((bk.root, s, d, self.SPEED[gait] * R.uniform(0.97, 1.03), bk))
                         if is_bearer:
                             self._banner(bk, R)
@@ -698,6 +817,7 @@ class Army:
                         d = d0 + (j - (files - 1) / 2) * 1.15 + R.uniform(-0.06, 0.06)
                         x, y = road_xy(s, d)
                         bk = F.Baked(shot, inf[0], loc=(x, y, hz(x, y)), rot=UNIT_ROT + R.uniform(-2, 2), scale=inf[1] * R.uniform(0.97, 1.03), name='inf', offset=(i * 0.5) % 1.0 + R.uniform(-0.04, 0.04), rate=self.RATE['march'])
+                        face(bk, 0)
                         self.items.append((bk.root, s, d, self.SPEED['march'], bk))
             elif kind == 'tanks':
                 count, gap = blk[3], blk[4]
@@ -705,11 +825,19 @@ class Army:
                     s = s0 - i * gap + R.uniform(-0.6, 0.6)
                     d = d0 + R.uniform(-0.25, 0.25)
                     x, y = road_xy(s, d)
-                    ob = L.model(shot, 'hulk_tank_korvat', loc=(x, y, hz(x, y)), rot=UNIT_ROT + R.uniform(-2, 2), scale=0.66)
+                    # Filmfassung des Panzers (fv/korvat_tank.py) statt des Spielmodells, das aus der Naehe wie Spielzeug wirkt
+                    # the film version of the tank (fv/korvat_tank.py) instead of the game model, which looks like a toy close up
+                    if self._tank_mats is None:
+                        from . import world as W
+                        self._tank_mats = [W.arch_mat(shot)]
+                    from . import korvat_tank as KT
+                    ob = KT.build(shot, 'tank%d' % i, (x, y, hz(x, y)), math.atan2(RD[1], RD[0]) + math.radians(R.uniform(-2, 2)), self._tank_mats, cam, number=1 + i, seed=i)
                     self.items.append((ob, s, d, self.SPEED['tank'], None))
                     if dust:
-                        back = Vector((-RD[0], -RD[1], 0)) * 3.5
-                        self.dust.append((Dust(shot, 7, (x, y, hz(x, y)), spread=(1.2, 1.2), size=(0.5, 1.1), life=1.8, rise=0.6, back=back, seed=R.randrange(99)), s - 3.2, d, self.SPEED['tank']))
+                        # gezeichnete Staubfahnen hinter beiden Ketten statt heller Kugelscheiben (Stufe H3)
+                        # drawn dust trails behind both tracks instead of light ball discs (stage H3)
+                        for side_ in (-1.35, 1.35):
+                            self.dust.append((DrawnDust(shot, 'tank%d_dust%d' % (i, int(side_ > 0)), self.SPEED['tank'], seed=R.randrange(99)), s - 3.4, d + side_, self.SPEED['tank']))
                         self.dust.append((Dust(shot, 3, (x, y, hz(x, y)), spread=(0.15, 0.15), size=(0.3, 0.6), life=1.0, rise=1.3, back=back * 0.5, seed=R.randrange(99), color=A.lin(A.cmix('smoke700', 'char800', 0.4))), s - 2.1, d + 0.7, self.SPEED['tank'], 1.9))
 
     def _banner(self, bk, R):
@@ -752,6 +880,34 @@ class Army:
             pf.update(t)
         for b in self.banners:
             b.update(t)
+
+
+_DUST_ATLAS = {}
+
+
+class DrawnDust:
+    """
+    Gezeichnete Staubfahne hinter einer Panzerkette (Stufe H3): gemalte Wolkenkarten in Staubtoenen mit hellem Saum zur
+    Sonne (atmo.Trail), die am Boden liegen bleiben, waehrend das Fahrzeug weiterfaehrt (der Wind gleicht die Fahrt
+    aus), wachsen, steigen und vergehen. origin / update(t) wie Dust.
+    A drawn dust trail behind a tank track (stage H3): painted cloud cards in dust tones with a light edge towards the
+    sun (atmo.Trail) that stay on the ground while the vehicle drives on (the wind cancels the travel), grow, rise and
+    fade. origin / update(t) as Dust.
+    """
+
+    def __init__(self, shot, name, speed, seed=1, life=1.5, n=8, size=(0.35, 1.5), rise=0.8, alpha=0.62):
+        from . import atmo as AT
+        key = id(shot)
+        if key not in _DUST_ATLAS:
+            _DUST_ATLAS[key] = AT.puff_atlas('korvat_dust_k2', (5, 11, 17, 23), A.cmix(A.cmix('track500', 'dust300', 0.3), 'sunDusk', 0.1),
+                                             A.cmix('dust300', 'steppe300', 0.3), rim=A.cmix('dust300', 'sunDusk', 0.45), flat_base=True, size=(256, 160), n=7)
+        back = np.array([-RD[0], -RD[1]]) * speed * life * 0.92
+        self.trail = AT.Trail(shot, name, _DUST_ATLAS[key], n=n, size=size, wind=(float(back[0]), float(back[1])), rise=rise, life=life, alpha=alpha, seed=seed, jitter=0.35, fade=1.1, grow=0.6)
+        self.origin = Vector((0, 0, 0))
+
+    def update(self, t):
+        self.trail.origin = np.array(self.origin) + np.array([0.0, 0.0, 0.25])
+        self.trail.update(t + 5.0)
 
 
 class Dust:
