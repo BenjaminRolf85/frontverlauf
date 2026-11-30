@@ -47,8 +47,10 @@ def build():
     c = A.cmix
     s.cam.data.lens = 28
     s.cam.data.clip_start, s.cam.data.clip_end = 0.5, 20000.0
-    cam = Vector((10.0, -30.0, H(10.0, -30.0) + 2.0))
-    aim = Vector((-120.0, 2000.0, cam.z + 330.0))
+    # naeher am Lager und flacher: der Hirte steht gross im dunklen Vordergrund, der Feuerball hinter den Duenen
+    # closer to the camp and flatter: the shepherd stands large in the dark foreground, the fireball behind the dunes
+    cam = Vector((9.0, -25.0, H(9.0, -25.0) + 1.6))
+    aim = Vector((-140.0, 2000.0, cam.z + 190.0))
     s.look(cam, aim)
     hit = Vector((HIT.x, HIT.y, H(HIT.x, HIT.y)))
     d0 = (hit - cam)
@@ -84,7 +86,7 @@ def build():
     mb.build(s, 'd04_herd', [W.arch_mat(s, name='herd_mat')], ink=1.3, cam=cam)
     from ... import people as PE
     from ... import figure as F
-    sx, sy = CAMP[0] + 5.0, CAMP[1] - 9.0
+    sx, sy = CAMP[0] + 3.2, CAMP[1] - 12.5
     shep = PE.person(s, 'oldman', loc=(sx, sy, H(sx, sy)), rot=0.0, pose=WATCH)
     shep.track([(0.0, WATCH), (0.3, WATCH), (1.0, SHIELD, L.ease_io), (DUR, SHIELD)])
     shep.update(0.0)
@@ -105,7 +107,7 @@ def build():
     imp = FX.impact_frames(s, sky)
     W.haze(s, c('xeno600', 'fire400', 0.25), start=80.0, dist=3600.0, amount=0.85, hfloor=0.7, hscale=400.0, ink=0.6)
     # trockene Bueschel auf der nahen Duene / dry tufts on the near dune
-    A.grass(s, H, (10.0, -14.0), 20.0, 46, (c('ink800', 'desert500', 0.25), c('desert500', 'fire400', 0.2)), seed=13, blade=(0.25, 0.55),
+    A.grass(s, H, (10.0, -14.0), 20.0, 46, (tuple(c('ink800', 'desert500', 0.25)) + (1.0,), tuple(c('desert500', 'fire400', 0.2)) + (1.0,)), seed=13, blade=(0.25, 0.55),
             keep=lambda x, y: math.hypot(x - sx, y - sy) > 2.5 and math.hypot(x - CAMP[0], y - CAMP[1]) > 4.0)
     # Lichtsaum vom Feuerball auf Hirte und Lager / rim light from the fireball on the shepherd and the camp
     A.rim_units(s, d, A.lin(c('fire400', 'yellow400', 0.45)), width=0.7)

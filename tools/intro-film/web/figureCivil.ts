@@ -300,12 +300,7 @@ function closeDetail(p: Pen, M: ReturnType<typeof faceMap>, F: FaceSpec, ex: num
   wrinkle(p, M, [[ex - F.eye.w * 0.7, ey - F.eye.h - 0.05], [ex, ey - F.eye.h - 0.075], [ex + F.eye.w * 0.8, ey - F.eye.h - 0.05]], lw(0.95), true, { taper: 0.5, wobble: 0.5 });
   wrinkle(p, M, [[ex - F.eye.w * 0.3, ey - F.eye.h - 0.11], [ex + F.eye.w * 0.4, ey - F.eye.h - 0.13]], lw(0.8), true, { taper: 0.6, wobble: 0.5 });
   wrinkle(p, M, [[0.42, ny + 0.02], [0.46, ny - 0.1], [0.44, ny - 0.22]], lw(1.0), true, { taper: 0.5, wobble: 0.5 });
-  // Haarstraehnen unter dem Tuch hervor ueber die Schlaefe (gezeichnet, hell mit dunklem Rand) / strands from under the scarf over the temple
-  for (const [x0, ln, cv] of [[0.6, 0.26, -0.08], [0.66, 0.2, -0.04], [-0.64, 0.18, 0.06]] as [number, number, number][]) {
-    const pts = spline([P(x0, 0.78), P(x0 + cv * 0.4, 0.78 - ln * 0.45), P(x0 + cv, 0.78 - ln * 0.8), P(x0 + cv * 0.6, 0.78 - ln)], 6);
-    p.mark(pts, lw(3.0), F.brow.colour, 1, { taper: 0.6, wobble: 0.4 });
-    p.line(pts, lw(0.8), { taper: 0.6, wobble: 0.4 });
-  }
+  // (keine Haarstraehnen: vor der Stirn lasen sie sich als Stoecke / no hair strands: across the brow they read as sticks)
   // Altersflecken: wenige flache Tupfen auf Stirn und Schlaefe / age spots: a few flat dabs on the forehead and temple
   for (let i = 0; i < 7; i++) { const c = P((R() - 0.5) * 1.3, 0.3 + R() * 0.32); p.dab(c[0], c[1], M.u(0.012 + R() * 0.012), [0.86, 0.8, 0.74], 0.7); }
   // Bartstoppeln: kurze schraege Striche auf Wangen, Oberlippe und Kinn / stubble: short slanted strokes on cheeks, upper lip and chin

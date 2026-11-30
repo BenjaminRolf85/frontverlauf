@@ -47,16 +47,18 @@ def build():
     # cold moonlight from the upper left gives the upper shell form; the fire comes from the glowing plates and tongues
     rot, d = A.sun_rot(-120.0, 38.0)
     s.sunlight(rot=tuple(rot))
-    lights = (A.lin(c('sky900', 'xeno600', 0.5)), A.lin(c('xeno600', 'zyrrViolet', 0.55)), tuple(v * 1.1 for v in A.lin(c('alienSky300', 'alienMoon100', 0.45))[:3]) + (1,))
+    lights = (A.lin(c('sky900', 'xeno600', 0.5)), A.lin(c('xeno600', 'sky900', 0.3)), tuple(v * 0.95 for v in A.lin(c('zyrrViolet', 'alienMoon300', 0.45))[:3]) + (1,))
     s.toon.set_light(*lights)
     s.toon.t1.default_value, s.toon.t2.default_value = 0.12, 0.5
     sky, spec = SF.torn_sky(s, (cam0.x, cam0.y, 0.0), name='sky_d03', scale=SKY_SCALE, az=(-40.0, 110.0), el=(-40.0, 40.0), tear=((110.0, 34.0), (60.0, 18.0)), glow=0.6,
                             low=c('desert500', 'xeno600', 0.6))
-    ship, mats = SF.build_ship(s, cam0, ink=1.1, heat=(math.radians(112.0), math.radians(258.0)), wild=True)
+    ship, mats = SF.build_ship(s, cam0, ink=1.1, heat=(math.radians(112.0), math.radians(258.0)), wild=True, engines=False)
     ship.rotation_euler = ROT
     M = ship.matrix_world.copy()
     M = Matrix.Translation(ship.location) @ ROT.to_matrix().to_4x4()
-    rim = [M @ Vector((math.cos(a) * SF.RADIUS * 1.0, math.sin(a) * SF.RADIUS * 1.0, -8.0)) for a in np.linspace(math.radians(120), math.radians(250), 36)]
+    # Wurzeln der Flammen auf der Oberkante der Vorderseite: der Fahrtwind reisst sie ueber die Oberschale nach hinten
+    # roots of the flames on the upper edge of the front: the slipstream tears them back over the upper shell
+    rim = [M @ Vector((math.cos(a) * SF.RADIUS * 0.97, math.sin(a) * SF.RADIUS * 0.97, SF._up(0.97) + 2.0)) for a in np.linspace(math.radians(120), math.radians(250), 36)]
     under = [M @ Vector((math.cos(a) * SF.RADIUS * r, math.sin(a) * SF.RADIUS * r, -SF.H_LO * 0.8)) for a in np.linspace(math.radians(130), math.radians(240), 12) for r in (0.6, 0.8)]
     back = -VEL.normalized()
     # Flammenmantel: kurze breite Flammenstriche, die an der Vorderkante entstehen und nach hinten reissen
@@ -87,7 +89,7 @@ def build():
     # der Rauch als Band wirkt wie gestapelte Muenzen: aus; der Schweif und der gemalte Riss tragen die Bahn
     # the smoke as a band reads like stacked coins: off; the trail and the painted tear carry the path
     L.hide(smoke.ob, True)
-    shimmer = FX.Ribbon(s, 'd03_shimmer', (c('alienSky300', 'flash100', 0.6), A.hexc('flash100'), A.hexc('flash100')), kind='shimmer', add=True, alpha=0.5, seed=8, repeat=2.0, speed=3.2, keep=1.0, fade=0.6)
+    shimmer = FX.Ribbon(s, 'd03_shimmer', (c('alienSky300', 'flash100', 0.6), A.hexc('flash100'), A.hexc('flash100')), kind='shimmer', add=True, alpha=0.22, seed=8, repeat=2.0, speed=3.2, keep=1.0, fade=0.6)
     # abreissende Platten: Kisten im Plattenmaterial, je mit Startzeit, Drall und Flugbahn nach hinten
     # plates tearing off: boxes in the plate material, each with a start time, spin and a path backwards
     plates = []
@@ -116,13 +118,15 @@ def build():
     cl_s = R.uniform(100, 260, ncl)
     # Wueste tief unten: kommt naeher / the desert far below: coming closer
     cols = SF.night_cols()
+    # Nachtwueste tief unten: dunkel und kuehl, nur die Kaemme im Mondlicht / the night desert far below: dark and cool, only the crests moonlit
+    cols.update(sand=c('ink900', 'sky900', 0.45), light=c('sky900', 'xeno600', 0.45), dark=A.hexc('ink900'))
     far_area = (-8000.0, -6000.0, 8000.0, 10000.0)
-    moon = SF.moonlit_crests(1.5, moon=(-0.6, 0.5), lit=c('desert300', 'alienMoon300', 0.45), dark=c('sky900', 'xeno600', 0.4))
+    moon = SF.moonlit_crests(1.5, moon=(-0.6, 0.5), lit=c('xeno600', 'alienMoon300', 0.35), dark=A.hexc('ink900'))
     ground = S.ground(s, lambda x, y: SF.dunes(x, y) * 1.5, (16000.0, 16000.0), (160, 160), SF.paint_desert(far_area, 4096, SF.dunes, 0.0, cols, seed=21, ripples=False, crater=False, name='d03_ground',
                                                                                                             marks=(moon,)),
                       far_area, name='d03_ground', loc=(0.0, 2000.0, 0.0))
     wl_ob, wl = FX.wind_lines(s, 'd03_wind', 60, 0.4, direction=(0.85, 0.52), seed=5, color=c('alienSky300', 'flash100', 0.5), alpha=0.55)
-    W.haze(s, c('xeno600', 'zyrrViolet', 0.3), start=400.0, dist=6000.0, amount=0.6, hfloor=1.0, hscale=300.0, ink=0.7)
+    W.haze(s, c('sky900', 'xeno600', 0.4), start=400.0, dist=6000.0, amount=0.55, hfloor=1.0, hscale=300.0, ink=0.7)
 
     def update(t):
         # Boden naehert sich: von 3200 m auf 1900 m unter dem Schiff / the ground approaches

@@ -451,7 +451,10 @@ def impact_frames(shot, sky=None):
     lines = L.speed_lines(shot, n=72, dist=d0 * 1.05, seed=11, inner=0.22, color='ink')
     lines.visible_shadow = False
     hz = W.haze_group().nodes['color'].outputs[0]
-    state = {'hz': tuple(hz.default_value), 'lights': None}
+    # Dunstfarbe erst beim Umschalten merken: die Einstellungen setzen W.haze oft erst nach impact_frames (sonst blieb
+    # das Grau des Knotens stehen) / remember the haze colour only when switching: shots often call W.haze after
+    # impact_frames (otherwise the node's default grey stuck)
+    state = {'hz': None, 'lights': None}
 
     def set_(kind, lights):
         L.hide(white, kind != 'white')
@@ -460,12 +463,16 @@ def impact_frames(shot, sky=None):
             shot.toon.set_light((0, 0, 0, 1), (0, 0, 0, 1), (0, 0, 0, 1))
             if sky is not None:
                 AT.sky_tint(sky, (30, 30, 30))
+            if state['hz'] is None:
+                state['hz'] = tuple(hz.default_value)
             hz.default_value = (1, 1, 1, 1)
         else:
             shot.toon.set_light(*lights)
             if sky is not None:
                 AT.sky_tint(sky, (1, 1, 1))
-            hz.default_value = state['hz']
+            if state['hz'] is not None:
+                hz.default_value = state['hz']
+                state['hz'] = None
     return set_
 
 

@@ -63,7 +63,10 @@ def build():
     her = hull_point(M, *HER_L)
     # tiefe warme Morgensonne von der Seite hinter ihr: goldener Saum an Krone, Dornen und Schultern; Schatten kuehl violett
     # a low warm morning sun from the side behind her: a gold rim on crown, spikes and shoulders; shadows cool violet
-    d = LD.light(s, A.lin(c('zyrrViolet', 'xeno600', 0.45)), A.lin(c('zyrrViolet', 'alienSky300', 0.35)), tuple(v * 1.15 for v in A.lin(c('sunDawn', 'yellow400', 0.35))[:3]) + (1,), 72.0, 7.0)
+    # Werte getrennt: Schatten kuehl und dunkel, Mitte gedaempft violett, Licht warm golden von der tiefen Seitensonne
+    # values apart: shadow cool and dark, mid muted violet, light warm gold from the low side sun
+    _az = float(os.environ.get('FV_D08AZ', '125'))
+    d = LD.light(s, A.lin(c('sky800', 'xeno600', 0.4)), A.lin(c('xeno400', 'alienSky300', 0.2)), tuple(v * 1.3 for v in A.lin(c('sunDawn', 'yellow400', 0.45))[:3]) + (1,), _az, 9.0)
     s.toon.t1.default_value, s.toon.t2.default_value = 0.14, 0.5
     # Kamera tiefer auf der Schale, zur Kante hin, mit Blick hinauf zu ihr und zur Kathedrale / camera lower on the shell, looking up at her and the cathedral
     cam0 = hull_point(M, HER_L[0] + CAM_L[0], HER_L[1] + CAM_L[1], 0.3)
@@ -71,7 +74,7 @@ def build():
     cols = SF.morning_cols()
     mid_area = (-1700.0, -1000.0, 1700.0, 1400.0)
     S.ground(s, H, (3400.0, 2400.0), (340, 240), SF.paint_desert(mid_area, 4096, H, -52.0, cols, seed=5, ripples=False, name='d05_mid'), mid_area, name='d08_mid', loc=(0.0, 200.0, -0.3))
-    obs, mats = SF.build_wreck(s, cam0, at=STAND_AT, flat_at=FLAT_AT, tone=0.6)
+    obs, mats = SF.build_wreck(s, cam0, at=STAND_AT, flat_at=FLAT_AT, tone=float(os.environ.get('FV_D08TONE', '0.75')))
 
     # Ueberlebende in drei Gruppen in die Tiefe: nah links am Bruch, auf dem Rumpf rechts, ganz hinten am Grat ein
     # Dreibeiner der Zyrr; alle mit Lichtsaum / survivors in three groups in depth: near left at the breach, on the hull
@@ -81,7 +84,7 @@ def build():
                                          (9.0, -22.0, -20.0, 0.16), (11.5, -24.0, -5.0, 0.15), (7.0, -25.5, 10.0, 0.15),
                                          (-14.0, -40.0, 15.0, 0.16), (-11.0, -43.0, 0.0, 0.16), (-16.5, -44.0, 25.0, 0.15), (-12.5, -47.0, 5.0, 0.15))):
         p = hull_point(M, *off(dx, dy))
-        greys.append(L.unit(s, 'grey_zyrr', loc=tuple(p), rot=r + 180.0, scale=sc))
+        greys.append(L.unit(s, 'grey_zyrr', loc=tuple(p), rot=r + 180.0, scale=sc * 1.6))   # groesser: als Gruppen lesbar / larger: readable as groups
     tp = hull_point(M, *off(26.0, -70.0))
     L.unit(s, 'tripod_zyrr', loc=tuple(tp), rot=200.0, scale=0.9)
     # Bruch: abgehobene Schalenplatten um eine dunkle Oeffnung / breach: lifted shell plates around a dark opening

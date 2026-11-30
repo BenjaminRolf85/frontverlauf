@@ -28,16 +28,21 @@ LIGHT = (-96.0, 13.0)    # Lichtbaender von links / band light from the left
 H = SF.crater_height
 
 
+# Probe-Varianten ueber FV_D05 (x0,y0,x1,y1,Hoehe,Spaeher-x,Spaeher-y) / test variants via FV_D05
+_V = [float(v) for v in os.environ.get('FV_D05', '-16,-446,-13,-438,9,-8,-421').split(',')]
+
+
 def cam_pos(p):
-    # vom Hang hinter dem Kraterwall langsam auf den Kamm: der Krater oeffnet sich / from the slope behind the rim slowly onto the crest
-    x, y = -30.0 + 3.0 * p, -446.0 + 9.0 * p
-    return Vector((x, y, H(x, y) + 15.0 + 2.0 * p))
+    # tief am Hang hinter dem Kraterwall, langsam hinauf: die Spaeher stehen nah vor uns auf dem Wall, dahinter der Krater
+    # low on the slope behind the crater rim, slowly up: the scouts stand close in front of us on the rim, the crater beyond
+    x, y = _V[0] + (_V[2] - _V[0]) * p, _V[1] + (_V[3] - _V[1]) * p
+    return Vector((x, y, H(x, y) + _V[4] + 1.5 * p))
 
 
-AIM = Vector((-30.0, 60.0, 38.0))
-# Spaeher auf dem Duenenkamm vor dem Wall, naeher als zuvor (lesbar als Soldaten) / scouts on the dune crest before the rim
-SCOUTS = Vector((-44.0, -386.0, 0.0))
-JEEP = (SCOUTS.x + 7.0, SCOUTS.y - 12.0)
+AIM = Vector((-20.0, 60.0, 44.0))
+# Spaeher am Hang des Walls, etwa 22 m vor der Kamera (lesbar als Soldaten Verdans) / scouts on the rim's slope, about 22 m ahead
+SCOUTS = Vector((_V[5], _V[6], 0.0))
+JEEP = (SCOUTS.x + 13.0, SCOUTS.y + 4.0)   # rechts hinter den Spaehern, klein / right behind the scouts, small
 STAND_AT = (0.0, 60.0, -44.0)
 STAND_YAW = 40.0          # schraeg zur Kamera: wir sehen den Rumpf entlang / oblique: we look along the hull
 FLAT_AT = (-120.0, -150.0, -30.0)
@@ -62,7 +67,14 @@ def scouts(s, cam):
     crowd.build()
     jx, jy = JEEP
     jeep = L.unit(s, 'hulk_jeep_korvat', loc=(jx, jy, H(jx, jy)), rot=200.0, scale=0.5, tint=None)
-    flag = AT.Flag(s, (jx - 0.6, jy + 0.8, H(jx, jy) + 3.4), 1.1, 0.6, 'verdanRed', stripe=('verdanWhite', lambda u, v: 0.38 < v < 0.62), wind=(-1.0, 0.2), seed=3, amp=0.8, nx=10, ny=3)
+    # Wimpel Verdans an einer in den Sand gesteckten Stange bei den Spaehern / Verdan's pennant on a pole planted in the sand by the scouts
+    fx_, fy_ = SCOUTS.x + 3.2, SCOUTS.y + 2.4
+    fz = H(fx_, fy_)
+    pm = W.MeshB()
+    pm.ink = 0.6
+    pm.tube((fx_, fy_, fz - 0.3), (fx_, fy_, fz + 3.0), 0.035, c('timber600', 'ink700', 0.3), n=5)
+    pm.build(s, 'd05_pole', [W.arch_mat(s, name='d05_pole_mat')], ink=1.0, cam=cam)
+    flag = AT.Flag(s, (fx_, fy_, fz + 2.95), 1.1, 0.6, 'verdanRed', stripe=('verdanWhite', lambda u, v: 0.38 < v < 0.62), wind=(-1.0, 0.2), seed=3, amp=0.8, nx=10, ny=3)
     return crowd, flag
 
 
@@ -98,7 +110,8 @@ def near_marks(cv):
         for i in range(int(ln / 0.75)):
             sd = 0.14 if i % 2 else -0.14
             p = (x0 + d[0] * i * 0.75 - d[1] * sd, y0 + d[1] * i * 0.75 + d[0] * sd)
-            cv.disc(p, 0.13, dark, 0.65, squash=0.6)
+            cv.disc(p, 0.085, dark, 0.8, squash=1.9)
+            cv.disc((p[0] + 0.05, p[1] + d[1] * 0.2), 0.06, lip, 0.45, squash=1.6)
     # Ascheschlieren im Wind (von rechts nach links) / ash streaks in the wind
     x0, y0, x1, y1 = cv.area if hasattr(cv, 'area') else (jx - 150, jy - 80, jx + 250, jy + 120)
     for i in range(70):
@@ -148,7 +161,8 @@ def debris(s, cam, mats):
     ob = mb.build(s, 'd05_debris', mats, ink=1.3, cam=cam)
     # die grosse Platte ganz vorn rechts: eigene Linie, dicker / the big plate right at the front: its own mesh
     mb = W.MeshB()
-    for x, y, w_, d_, tilt, rot, th in ((-14.0, -431.0, 5.5, 3.2, 38.0, 70.0, 0.35), (-44.0, -432.0, 2.6, 1.4, 20.0, 10.0, 0.2)):
+    for x, y, w_, d_, tilt, rot, th in ((SCOUTS.x - 5.0, SCOUTS.y - 8.0, 4.2, 2.6, 52.0, 20.0, 0.3), (SCOUTS.x - 20.0, SCOUTS.y - 6.0, 2.6, 1.4, 24.0, 10.0, 0.2),
+                                         (SCOUTS.x + 3.0, SCOUTS.y - 12.0, 1.6, 0.9, 30.0, 140.0, 0.15)):
         mb.push(x, y, H(x, y) - 0.3, rot=rot)
         mb.stack[-1] = mb.stack[-1] @ Matrix.Rotation(math.radians(tilt), 4, 'X')
         SF.shard(mb, w_, d_, th, c('zyrrViolet', 'scorch900', 0.35), R)
@@ -162,7 +176,7 @@ def debris(s, cam, mats):
 def build():
     s = L.Shot(DUR)
     c = A.cmix
-    s.cam.data.lens = 25
+    s.cam.data.lens = float(os.environ.get('FV_D05LENS', '22'))
     s.cam.data.clip_start, s.cam.data.clip_end = 1.0, 16000.0
     cam0 = cam_pos(0.0)
     s.look(cam0, AIM)
@@ -179,8 +193,9 @@ def build():
              far_area, name='d05_far', loc=(0.0, 2000.0, 0.0))
     mid_area = (-1700.0, -1000.0, 1700.0, 1400.0)
     S.ground(s, H, (3400.0, 2400.0), (340, 240), SF.paint_desert(mid_area, 4096, H, SUN[0], cols, seed=5, ripples=False, name='d05_mid'), mid_area, name='d05_mid', loc=(0.0, 200.0, 0.2))
-    near_area = (cam0.x - 150.0, cam0.y - 20.0, cam0.x + 150.0, cam0.y + 62.0)
-    S.ground(s, lambda x, y: H(x, y) + 0.15, (300.0, 82.0), (300, 82), SF.paint_desert(near_area, 4096, H, SUN[0], cols, seed=7, ripples=True, crater=False, name='d05_near', lam=1.0,
+    # nah: 120 x 60 m bei 4096 Bildpunkten (etwa 34 je Meter, Fussspuren lesbar) / near: about 34 px per metre, footprints readable
+    near_area = (cam0.x - 60.0, cam0.y - 10.0, cam0.x + 60.0, cam0.y + 50.0)
+    S.ground(s, lambda x, y: H(x, y) + 0.12, (120.0, 60.0), (240, 120), SF.paint_desert(near_area, 4096, H, SUN[0], cols, seed=7, ripples=True, crater=False, name='d05_near', lam=1.0,
                                                                                       marks=(near_marks,)),
              near_area, name='d05_near', loc=((near_area[0] + near_area[2]) / 2, (near_area[1] + near_area[3]) / 2, 0.0))
     obs, mats = SF.build_wreck(s, cam0, at=STAND_AT, flat_at=FLAT_AT, stand_yaw=STAND_YAW, wild=True)

@@ -695,7 +695,7 @@ def build_wreck(shot, cam, mats=None, name='wreck', ink=1.1, flat=True, stand=Tr
     return obs, mats
 
 
-def build_ship(shot, cam, mats=None, name='ship', ink=1.2, heat=None, wild=False):
+def build_ship(shot, cam, mats=None, name='ship', ink=1.2, heat=None, wild=False, engines=True):
     """
     Das ganze Schiff (Sturz): beide Haelften, Triebwerke; heat = gluehende Vorderkante (Winkel von, bis); wild = Risse
     und ungleiche Dornen wie am Wrack. / the whole ship (the fall): both halves, engines; heat = a glowing leading edge;
@@ -709,7 +709,7 @@ def build_ship(shot, cam, mats=None, name='ship', ink=1.2, heat=None, wild=False
         hull.wild, hull.snapped = True, (3, 9, 15)
         hull.holes = [dict(c=(-60.0, 120.0), r=26.0, n=2, seed=13, ribs=3, flaps=6), dict(c=(110.0, -80.0), r=20.0, n=1, seed=15, ribs=2, flaps=4, depth=0.4),
                       dict(c=(-150.0, -60.0), r=16.0, n=1, seed=17, ribs=2, flaps=3, depth=0.4)]
-    Hull.__init__(hull, mb, seed=4, half=False, tower=True, engines=True, dens=0.45, nu=120, nv=24)
+    Hull.__init__(hull, mb, seed=4, half=False, tower=True, engines=engines, dens=0.45, nu=120, nv=24)
     return mb.build(shot, name, mats, ink=ink, cam=cam), mats
 
 

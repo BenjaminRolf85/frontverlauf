@@ -32,9 +32,9 @@ SUN = (5.0, 10.5)
 STAGE = Vector((0.0, 16.0, 2.24))      # Treppenkopf: Malachar / top of the steps: Malachar
 TOWER = Vector((11.0, 42.0, 0.0))
 # langsame Zufahrt auf Malachar: von unten zwischen den Knienden nach vorn, Brennweite waechst / slow push in on Malachar
-CAM0, CAM1 = Vector((-1.3, 2.4, 0.75)), Vector((-0.7, 7.2, 1.9))
-AIM0, AIM1 = Vector((1.4, 16.0, 5.0)), Vector((0.25, 16.0, 3.6))
-LENS0, LENS1 = 44.0, 52.0
+CAM0, CAM1 = Vector((-1.2, -0.8, 1.7)), Vector((-0.7, 7.2, 1.9))
+AIM0, AIM1 = Vector((1.6, 16.0, 4.4)), Vector((0.25, 16.0, 3.6))
+LENS0, LENS1 = 36.0, 52.0
 c = A.cmix
 
 
@@ -200,19 +200,27 @@ def village(s, cam, pal):
     for sx in (-1, 1):
         for sy in (-1, 1):
             rprism(mb, tx + sx * 2.55, ty + sy * 2.55, 1.1, 1.1, 7.1, 5.0, 0.3, 0.05, adobe, plain)
+    # Boegen als runde Wulst aus kurzen Rohrstuecken (kein Treppenrand), darueber ein Scheitelstein
+    # arches as a round moulding of short tube pieces (no stepped edge), a keystone on top
+    mb.ink = 0.8
     for side in range(4):
-        for k in range(11):
-            a0, a1 = math.pi * k / 11, math.pi * (k + 1) / 11
-            rr = 2.0
-            for a in ((a0 + a1) / 2,):
-                u = -math.cos(a) * rr
-                zc = 10.1 + math.sin(a) * rr
-                if side in (0, 1):
-                    px, py = tx + u, ty + (-2.55 if side == 0 else 2.55)
-                    mb.box(px - 0.3, py - 0.5, zc - 0.22, px + 0.3, py + 0.5, zc + 0.22, c(adobe2, dark, 0.1 * (k % 2)), 0)
-                else:
-                    px, py = tx + (-2.55 if side == 2 else 2.55), ty + u
-                    mb.box(px - 0.5, py - 0.3, zc - 0.22, px + 0.5, py + 0.3, zc + 0.22, c(adobe2, dark, 0.1 * (k % 2)), 0)
+        rr = 1.95
+        pts = []
+        for k in range(19):
+            a = math.pi * k / 18
+            u, zc = -math.cos(a) * rr, 10.1 + math.sin(a) * rr
+            if side in (0, 1):
+                pts.append(Vector((tx + u, ty + (-2.62 if side == 0 else 2.62), zc)))
+            else:
+                pts.append(Vector((tx + (-2.62 if side == 2 else 2.62), ty + u, zc)))
+        for k, (p0, p1) in enumerate(zip(pts[:-1], pts[1:])):
+            mb.tube(p0, p1, 0.26, c(adobe2, dark, 0.08 * (k % 2)), n=6)
+        kp = pts[9]
+        if side in (0, 1):
+            mb.box(kp.x - 0.22, kp.y - 0.36, kp.z - 0.1, kp.x + 0.22, kp.y + 0.36, kp.z + 0.42, c(adobe2, 'paper50', 0.08), 0)
+        else:
+            mb.box(kp.x - 0.36, kp.y - 0.22, kp.z - 0.1, kp.x + 0.36, kp.y + 0.22, kp.z + 0.42, c(adobe2, 'paper50', 0.08), 0)
+    mb.ink = 1.0
     # Glockenbalken quer durch die Stube / bell beam across the belfry
     mb.box(tx - 3.0, ty - 0.22, 11.95, tx + 3.0, ty + 0.22, 12.35, wood, 0)
     rprism(mb, tx, ty, 6.6, 6.6, 12.1, 0.8, 0.4, -0.14, adobe2, plain)
@@ -354,8 +362,8 @@ def build():
     em = W.sprite_mat('d06_eyes', attr_col=True, add=True, shape='disc', keep=1.0)
     eb = W.MeshB()
     for sx in (-1, 1):
-        eb.card((sx * 0.036, 0.0, 0.0), 0.06, 0.035, (0.0, -10.0, 0.0), c('yellow400', 'flash100', 0.5), mat=0, alpha=1.0)
-        eb.card((sx * 0.036, -0.002, 0.0), 0.2, 0.12, (0.0, -10.0, 0.0), c('fire400', 'yellow400', 0.4), mat=0, alpha=0.5)
+        eb.card((sx * 0.036, 0.0, 0.0), 0.07, 0.04, (0.0, -10.0, 0.0), A.hexc('flash100'), mat=0, alpha=1.0)
+        eb.card((sx * 0.036, -0.002, 0.0), 0.16, 0.09, (0.0, -10.0, 0.0), c('vesperEmber', 'red500', 0.3), mat=0, alpha=0.7)
     eyes_ob = eb.build(s, 'd06_eyes', [em], weld=False, shadow=False)
 
     def update(t):
@@ -364,7 +372,7 @@ def build():
         s.look(CAM0.lerp(CAM1, p), AIM0.lerp(AIM1, p))
         mal.update(t)
         e = mal.world('eyes')
-        eyes_ob.location = e + Vector((0.0, -0.13, 0.0))
+        eyes_ob.location = e + Vector((0.0, -0.2, 0.0))
         eyes_ob.rotation_euler = (0.0, 0.0, math.radians(-4.0))
         k_eye = L.clamp((t - 0.95) / 0.2)
         L.hide(eyes_ob, k_eye <= 0.0)
