@@ -579,11 +579,6 @@ class Hull:
             mb.tube(p - out * 4, p + out * 26, 22.0, self.metal[0], n=16, r2=19.0)
             mb.tube(p + out * 25, p + out * 27, 19.5, c('xeno600', 'ink900', 0.4), n=16)
             mb.tube(p + out * 26.5, p + out * 27.5, 8.0, c('xeno600', 'xenoGlow', 0.45), n=16, emit=0.7)
-            # Duesenleitbleche: Ring aus Rippen im Auslass / nozzle vanes: a ring of ribs in the outlet
-            for k in range(8):
-                a2 = k / 8 * 2 * math.pi
-                q = (Vector((-out.y, out.x, 0.0)) * math.cos(a2) + Vector((0.0, 0.0, 1.0)) * math.sin(a2)) * 15.0
-                mb.tube(p + out * 27.0, p + out * 27.0 + q, 1.0, self.metal[1], n=4)
 
     def _break(self):
         """
@@ -766,11 +761,11 @@ def moonlit_crests(scale_z=1.0, moon=(-0.5, 0.7), lit=None, dark=None):
         dot = -(gx * md[0] + gy * md[1])
         l_ = np.asarray(lit, np.float32)
         d_ = np.asarray(dark, np.float32)
-        band1 = (dot > 0.03)[..., None]
-        band2 = (dot > 0.12)[..., None]
+        band1 = (dot > 0.08)[..., None]
+        band2 = (dot > 0.18)[..., None]
         lee = (dot < -0.08)[..., None]
-        cv.img = np.where(band1, cv.img * 0.55 + l_ * 0.45, cv.img)
-        cv.img = np.where(band2, cv.img * 0.4 + l_ * 0.6, cv.img)
+        cv.img = np.where(band1, cv.img * 0.7 + l_ * 0.3, cv.img)
+        cv.img = np.where(band2, cv.img * 0.45 + l_ * 0.55, cv.img)
         cv.img = np.where(lee, cv.img * 0.6 + d_ * 0.4, cv.img).astype(np.float32)
     return m
 

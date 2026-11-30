@@ -30,13 +30,13 @@ H = SF.crater_height
 
 def cam_pos(p):
     # vom Hang hinter dem Kraterwall langsam auf den Kamm: der Krater oeffnet sich / from the slope behind the rim slowly onto the crest
-    x, y = -30.0 + 4.0 * p, -446.0 + 20.0 * p
+    x, y = -30.0 + 3.0 * p, -446.0 + 9.0 * p
     return Vector((x, y, H(x, y) + 15.0 + 2.0 * p))
 
 
-AIM = Vector((-30.0, 60.0, 50.0))
+AIM = Vector((-30.0, 60.0, 38.0))
 # Spaeher auf dem Duenenkamm vor dem Wall, naeher als zuvor (lesbar als Soldaten) / scouts on the dune crest before the rim
-SCOUTS = Vector((-50.0, -394.0, 0.0))
+SCOUTS = Vector((-44.0, -386.0, 0.0))
 JEEP = (SCOUTS.x + 7.0, SCOUTS.y - 12.0)
 STAND_AT = (0.0, 60.0, -44.0)
 STAND_YAW = 40.0          # schraeg zur Kamera: wir sehen den Rumpf entlang / oblique: we look along the hull
@@ -162,7 +162,7 @@ def debris(s, cam, mats):
 def build():
     s = L.Shot(DUR)
     c = A.cmix
-    s.cam.data.lens = 28
+    s.cam.data.lens = 25
     s.cam.data.clip_start, s.cam.data.clip_end = 1.0, 16000.0
     cam0 = cam_pos(0.0)
     s.look(cam0, AIM)
@@ -197,10 +197,10 @@ def build():
                         c('desert300', 'alienSky300', 0.4), mode='flake', seed=9, sway=0.5, alpha=0.7, shape='disc')
     embers = AT.Particles(s, 'd05_embers', 50, ((-100, -400, 10), (60, -360, 30)), (0.8, 0.4, 1.6), (0.08, 0.18), c('fire400', 'xenoGlow', 0.3), mode='ember', seed=3, sway=0.6)
     # Rauch aus den Breschen und der Bruchkante (dichte Saeulen, keine Ballenkette) / smoke from the breaches and the break
-    sm_d, sm_m, sm_l = c('xeno600', 'ink800', 0.3), c('zyrrViolet', 'xeno600', 0.45), c('alienSky300', 'sunDawn', 0.35)
+    sm_d, sm_m, sm_l = c('ink800', 'xeno600', 0.45), c('xeno600', 'zyrrViolet', 0.4), c('xeno600', 'zyrrViolet', 0.55)
     cols_ = []
     for k, (o, rise, wd, wind) in enumerate(((hw(-80.0, 150.0, 1.0, 6.0), 560.0, (14.0, 70.0), (-380.0, 60.0)), (hw(112.0, 160.0, 1.0, 4.0), 420.0, (9.0, 46.0), (-330.0, 40.0)),
-                                             (hw(-150.0, 20.0, 0.5), 260.0, (6.0, 30.0), (-220.0, 20.0)))):
+                                             )):
         cols_.append(FX.Plume(s, 'd05_col%d' % k, tuple(o), sm_d, sm_l, rim=c('alienSky300', 'sunDawn', 0.5), n=52, rise=rise, wind=wind, size=(wd[0] * 3.4, wd[1] * 3.0), seed=3 + 5 * k, alpha=0.9))
     # violette Glut aus den Breschen und am Fuss des Rumpfs (additiv) / violet glow from the breaches and at the hull's foot (additive)
     gm = W.sprite_mat('d05_glow', attr_col=True, add=True, shape='disc', keep=0.9)

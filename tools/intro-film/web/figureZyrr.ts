@@ -224,7 +224,7 @@ const NEUTRAL = moodArt('neutral', zyrr.side ?? -1);
 export const FACES: Record<string, MoodArt> = {
   neutral: NEUTRAL,
   // entschlossen: Brauenwulst innen tiefer, Lider etwas enger / resolute: brow ridge lower inside, lids slightly narrower
-  resolve: { ...NEUTRAL, browIn: () => -0.04, browOut: () => 0.01, upper: () => 0.12, lower: () => 0.1, frown: 0.7, smile: -0.01 },
+  resolve: { ...NEUTRAL, browIn: () => -0.07, browOut: () => 0.02, upper: () => 0.22, lower: () => 0.14, frown: 1.0, smile: -0.025 },
 };
 export const headAtlas = (face: string): string => (face === 'neutral' ? 'fig-zyrr-head' : `fig-zyrr-head-${face}`);
 const BODY_ATLAS = 'fig-zyrr-body', VEIL_ATLAS = 'fig-zyrr-veil';

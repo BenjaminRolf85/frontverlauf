@@ -53,6 +53,8 @@ def build():
         s.look((0, -12.0, 1.1), (0, 0, 0.75))
         return s
     sp = SFF.FIGS[WHO]
+    if KIND == 'all':
+        return all_sheets(sp, pose)
     if KIND in ('turn', 'sil'):
         for i, rot in enumerate((0, 50, 90, 180)):
             SFF.make(s, WHO, loc=((i - 1.5) * 1.6, 0, 0), rot=rot, pose=pose or sp['stand'], t=0.3)
@@ -77,4 +79,46 @@ def build():
     else:
         s.cam.data.lens = 60
         s.look((0.4, -8.4, 1.2), (0, 0, 1.2))
+    return s
+
+
+def all_sheets(sp, pose):
+    """
+    Alle Boegen in einem Lauf (eine Sperre): t = 0 vier Seiten, t = 1 Gesicht, t = 2 Hand, t = 3 Umrisse in Schwarz.
+    All sheets in one run (one lock hold): t = 0 four sides, t = 1 face, t = 2 hand, t = 3 black shapes.
+    """
+    s = stage(4.0)
+    figs = [SFF.make(s, WHO, loc=((i - 1.5) * 1.6, 0, 0), rot=rot, pose=pose or sp['stand'], t=0.3) for i, rot in enumerate((0, 50, 90, 180))]
+    hero = SFF.make(s, WHO, loc=(12.0, 0, 0), rot=float(os.environ.get('FV_ROT', str(sp.get('hero_rot', 0)))), pose=sp['hero'], t=0.3)
+    e = hero.world('eyes')
+    tip = hero.world('grip' + os.environ.get('FV_SIDE', 'L'))
+    ground = [ob for ob in s.sc.objects if ob.name.startswith('ground')]
+    state = {'black': False}
+
+    def update(t):
+        if t < 0.5:
+            s.cam.data.lens = 70
+            s.look((0, -14.5, 1.15), (0, 0, 1.02))
+        elif t < 1.5:
+            s.cam.data.lens = 85
+            s.look(e + Vector((0.15, -1.9, 0.0)), e + Vector((0, 0, -0.02)))
+        elif t < 2.5:
+            s.cam.data.lens = 85
+            s.look(tip + Vector((0.5, -1.9, 0.25)), tip)
+        else:
+            s.cam.data.lens = 70
+            s.look((0, -14.5, 1.15), (0, 0, 1.02))
+            if not state['black']:
+                state['black'] = True
+                m = L.flat('ink900', name='sil_black')
+                for ob in list(s.sc.objects):
+                    if ob.type != 'MESH':
+                        continue
+                    if ob in ground:
+                        L.hide(ob, True)
+                        continue
+                    for slot in ob.material_slots:
+                        slot.material = m
+                L.sky(s, [(-1, 'white'), (1, 'white')])
+    s.on(update)
     return s

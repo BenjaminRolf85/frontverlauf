@@ -29,7 +29,7 @@ DUR = 3.0
 SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 # Fahrt des Schiffs in seinem Rahmen: nach -x und unten / the ship's travel: towards -x and down
 VEL = Vector((-330.0, 40.0, -190.0))
-ROT = Euler((math.radians(-14.0), math.radians(22.0), math.radians(-6.0)))
+ROT = Euler((math.radians(-14.0), math.radians(-20.0), math.radians(-6.0)))   # Vorderkante (-x) unten, Oberseite zur Kamera / leading edge down, top towards the camera
 
 
 def build():
@@ -113,7 +113,7 @@ def build():
         uvl += [u0, v0, u1, v0, u1, v1, u0, v1]
     cme.uv_layers[0].data.foreach_set('uv', np.asarray(uvl, np.float32))
     cl_p = np.stack([R.uniform(-2600, 1800, ncl), R.uniform(200, 3200, ncl), R.uniform(-1600, 900, ncl)], 1)
-    cl_s = R.uniform(160, 420, ncl)
+    cl_s = R.uniform(100, 260, ncl)
     # Wueste tief unten: kommt naeher / the desert far below: coming closer
     cols = SF.night_cols()
     far_area = (-8000.0, -6000.0, 8000.0, 10000.0)
@@ -122,7 +122,7 @@ def build():
                                                                                                             marks=(moon,)),
                       far_area, name='d03_ground', loc=(0.0, 2000.0, 0.0))
     wl_ob, wl = FX.wind_lines(s, 'd03_wind', 60, 0.4, direction=(0.85, 0.52), seed=5, color=c('alienSky300', 'flash100', 0.5), alpha=0.55)
-    W.haze(s, c('xeno600', 'zyrrViolet', 0.3), start=400.0, dist=5000.0, amount=0.85, hfloor=1.0, hscale=300.0, ink=0.7)
+    W.haze(s, c('xeno600', 'zyrrViolet', 0.3), start=400.0, dist=6000.0, amount=0.6, hfloor=1.0, hscale=300.0, ink=0.7)
 
     def update(t):
         # Boden naehert sich: von 3200 m auf 1900 m unter dem Schiff / the ground approaches
