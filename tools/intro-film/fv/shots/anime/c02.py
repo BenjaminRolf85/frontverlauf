@@ -506,7 +506,10 @@ def build():
         L.hide(hand.root, st is None)
         if st is not None:
             k, g, closed, a = st
-            hand.set_pose(HOLD if closed else OPEN)
+            # Finger oeffnen sich in 0,14 s statt in einem Bild (kein Springen beim Loslassen)
+            # the fingers open over 0.14 s instead of in one frame (no pop on release)
+            opn = 0.0 if closed else L.ease_io(L.clamp((t - seq[k][2]) / 0.14))
+            hand.set_pose(F.blend(hand.rig, HOLD, OPEN, opn))
             hand.update(t)
             off = hand.world('gripR') - hand.root.location
             hand.root.location = g - off
