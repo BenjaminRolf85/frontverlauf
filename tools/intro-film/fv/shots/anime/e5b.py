@@ -83,7 +83,7 @@ def fleet():
     # die Flotte rechts der Bordwand ueber dem offenen Becken (Azimut 5 bis 18 Grad von der Kamera) / the fleet right of the ship's side over the open basin
     out = 200.0
     return [
-        ('flagship', 'flagship', tuple(ship), COURSE, 0.0, {'bob': 0.0, 'wake': False, 'flag': 0, 'wind': tuple((R @ Vector((-90.0, 6.0, 0.0)))[:2]), 'rise': 12.0, 'smoke_k': 0.55}),
+        ('flagship', 'flagship', tuple(ship), COURSE, 0.0, {'bob': 0.0, 'wake': False, 'flag': 0, 'wind': tuple((R @ Vector((-90.0, 6.0, 0.0)))[:2]), 'rise': 8.5, 'smoke_k': 0.42}),
         ('destroyer', 'dd1', (55.0, -180.0, 0.0), 252.0, 6.0),
         ('destroyer', 'dd2', (84.0, -404.0, 0.0), out, 6.0),
         ('privateer', 'pv1', (54.0, -311.0, 0.0), out + 6.0, 3.2),

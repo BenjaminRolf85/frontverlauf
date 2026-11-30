@@ -242,6 +242,50 @@ holt sich die gemeinsame Sperre am besten je ganzer Einstellung: kleine Abschnit
 Sperre gegen die anderen Stufen. In der Sperre nicht noch auf andere Prozesse warten (Verklemmung), und Warteschleifen
 mit `read -t N <> <(:)` statt `read -t N < /dev/null` (das kehrt sofort zurueck und frisst Rechenzeit).
 
+## Nacharbeit Akt V (Stufe H3)
+
+**E5b, die Nock als Schlachtschiff.** Planken lesen sich als Holzsteg. `steel_deck` zeichnet Stahlplatten in zwei Toenen
+mit versetzten Stoessen, dunklen Naehten und Nietreihen (heller Kopf, dunkler Schlagschatten), `coaming` die Stahlkante,
+`searchlight` einen Scheinwerfer auf Saeule (quer nach aussen gerichtet, damit er aus der Kamera vor der Nock im Profil
+steht; von vorn wirkte das Glas wie ein Gong hinter ihrem Kopf). `funnel(..., detail=True)` gibt dem Schornstein schwarze
+Kanten am Band, Mantelringe, Leiter und Pfeife, `cowl_vent` Hutzenluefter. Die Kamera steht einen Meter ueber der
+Plattform und ist sieben Grad nach innen gedreht, der Kurs (189) dreht mit, damit die Bank hinter ihr bleibt: links der
+Schornstein als Streifen, die Mannschaft (`e5b.crew`, jetzt Standard) in der Tiefe rechts von ihr. Das Steuerhaus liegt
+elf Meter innen neben ihr und kommt mit keiner Kamera, die sie gross zeigt und die Stadt hinter ihr behaelt, ins Bild.
+Rauch: der Wind der Rauchfahne ist die ganze Strecke ueber ihr Leben (`Ship(wind=...)`); 90 m achteraus und
+`rise` 12 bringen die Fahne ins Bild, `smoke_k` 0,55 haelt sie klein genug.
+
+**Segel aus der Naehe.** `square_sail` zeichnet Rahsegel mit Bahnen in zwei Toenen, Naehten, Bauch (unten tiefer als an
+der Rah), Bogen im Unterliek und Reffband; `privateer` setzt sie auf `AR.sailship(..., sails=False)`, dazu Besan,
+gewoelbte Vorsegel, Stage, Pardunen, Wanten mit Webeleinen, Brassen, Schoten und am Rumpf Barghoelzer, offene Pforten mit
+roten Deckeln, Rueste, Heckgalerie, Galionsfigur.
+
+**Gezeichnetes Wasser (E5a).** `DrawnWater`: Wellenkaemme als helle Striche mit breitem dunklem Tal, Ringe um die Tonne
+und ihr Spiegelbild als zitternde Farbbaender (ein Wasserpunkt in der Entfernung D liegt im Bild dort, wo der
+Spiegelpunkt der Hoehe h liegt, wenn D = D0 H / (h + H), H = Kamerahoehe). Zwei Lehren: (1) halb durchsichtige Flaechen
+sortiert Eevee nach dem Ursprung des Objekts; liegt er weiter weg als der des Wassers, deckt das Wasser die Striche zu.
+Der Ursprung von `DrawnWater` liegt deshalb bei der Kamera, und die Kielwellen (`kelvin`) gehoeren in dieses Netz (je
+Bild mit der Matrix des Schiffs mitgefuehrt), nicht an das Schiff. (2) Flach auf dem Wasser verkuerzt sich jeder Strich
+mit H / D: bei 140 m und 3 m Kamerahoehe auf ein Fuenfzigstel. Breiten mit der Entfernung wachsen lassen (`ws`).
+
+**E4a, die Pilgertreppe.** `_step_detail`: dunkle Kante unter jeder Nase, blaugraues Band auf der Setzstufe, abgetretene
+Laufspuren, Flecken, Kerzen, der blaue Laeufer mit Goldborte und Sternen ueber Tritt und Setzstufe; die Absaetze sind
+jetzt Steinplatten auf Hoehe der letzten Stufe (der gemalte Boden liegt im Treppenlauf 1,2 m tiefer, Truppen auf einem
+Absatz schwebten sonst). Kniende Gruppen auf der Treppe: Plan-Eintrag `('kneelat', x, y, Glieder, Rotten, Richtung,
+Blickpunkt x, y, Fahne)`.
+
+**E4b.** Kniende von vorn lesen sich wie Stehende: die Ehrenwache neben dem Laeufer kniet jetzt im Profil, zum Laeufer
+gewandt. Das Heranfahren (0,9 m) fuehrt die Neigung so nach, dass Fuesse und Schwertspitze auf derselben Bildzeile
+bleiben.
+
+**Korvat.** `DrawnDust`: Staubfahnen hinter beiden Ketten aus gemalten Wolkenkarten (`atmo.Trail`), deren Wind die Fahrt
+aufhebt, damit der Staub am Boden liegen bleibt. E1c: ein zweites Randlicht aus der tiefen Sonne (die Markierung
+`fv_rim` an den Materialien loeschen und `rim_units` noch einmal rufen).
+
+**Sperre.** Regel des Koordinators: hoechstens 24 Bilder je Haltung der gemeinsamen Sperre, ein Aufbau mit Standbildern
+ist eine Haltung, nach dem Freigeben 45 s warten (`read -t 45 <> <(:)`), dann erst wieder verlangen; `flock` ist nicht
+fair, eine Schlange, die sofort wieder verlangt, laesst die anderen verhungern.
+
 # English
 
 Film only (Blender side, `tools/intro-film/fv/`); the game is untouched. The places of acts I and II are built with
@@ -469,3 +513,46 @@ E5a 11.5, E5b 12, E5c 10; E1a 29, E1b 31, E1c 7. Build 55 s (Meridon) to 160 s (
 shared lock per whole shot: small chunks lose the race for the lock to the other stages every time. Inside the lock do
 not wait for other processes as well (deadlock), and wait in loops with `read -t N <> <(:)` instead of
 `read -t N < /dev/null` (which returns at once and burns CPU).
+
+## Act V polish (stage H3)
+
+**E5b, the wing as a battleship.** Planks read as a wooden dock. `steel_deck` draws steel plates in two tones with
+staggered butts, dark seams and rivet rows (light head, dark cast shadow), `coaming` the steel kerb, `searchlight` a
+searchlight on a pedestal (aimed outboard so that it stands in profile from the camera forward of the wing; seen from
+the front its glass looked like a gong behind her head). `funnel(..., detail=True)` gives the funnel black edges on the
+band, casing rings, a ladder and a whistle, `cowl_vent` cowl ventilators. The camera stands one metre above the platform
+turned seven degrees inboard, the course (189) turns with it so the bank stays behind her: on the left the funnel as a
+strip, the crew (`e5b.crew`, now default) in depth to her right. The wheelhouse lies eleven metres inboard beside her
+and comes into no camera that shows her large and keeps the city behind her. Smoke: a trail's wind is the whole
+distance over its life (`Ship(wind=...)`); 90 m astern and `rise` 12 bring the plume into the picture, `smoke_k` 0.55
+keeps it small enough.
+
+**Sails close up.** `square_sail` draws square sails with cloths in two tones, seams, a belly (deeper below than at the
+yard), a curved foot and a reef band; `privateer` sets them on `AR.sailship(..., sails=False)`, plus a spanker, curved
+headsails, stays, backstays, shrouds with ratlines, braces, sheets and on the hull wales, open ports with red lids,
+channels, a stern gallery and a figurehead.
+
+**Drawn water (E5a).** `DrawnWater`: wave crests as light strokes with a broad dark trough, rings around the buoy and its
+reflection as trembling colour bands (a water point at distance D lies in the picture where the mirror point of height
+h lies when D = D0 H / (h + H), H = camera height). Two lessons: (1) Eevee sorts semi-transparent surfaces by the
+object's origin; if it lies further away than the water's, the water covers the strokes. So the origin of
+`DrawnWater` lies at the camera, and the wakes (`kelvin`) belong in this mesh (carried with the ship's matrix every
+frame), not on the ship. (2) Flat on the water every stroke foreshortens by H / D: at 140 m and a 3 m camera height to a
+fiftieth. Let widths grow with the distance (`ws`).
+
+**E4a, the pilgrims' stair.** `_step_detail`: a dark line below every nose, a blue-grey band on the riser, worn tracks,
+blotches, candles, the blue runner with a gold border and stars over tread and riser; the landings are now stone slabs
+at the height of the last step (the painted ground lies 1.2 m lower inside the stair, troops on a landing floated
+otherwise). Kneeling groups on the stair: plan entry `('kneelat', x, y, ranks, files, heading, view point x, y,
+banner)`.
+
+**E4b.** Kneeling figures seen from the front read as standing: the guard of honour beside the runner now kneels in
+profile, facing it. The push-in (0.9 m) follows the tilt so that feet and sword tip stay on the same picture row.
+
+**Korvat.** `DrawnDust`: dust trails behind both tracks from painted cloud cards (`atmo.Trail`) whose wind cancels the
+travel so the dust stays on the ground. E1c: a second rim light from the low sun (delete the `fv_rim` marker on the
+materials and call `rim_units` again).
+
+**Lock.** Coordinator's rule: at most 24 frames per hold of the shared lock, a build with its stills is one hold, after
+releasing wait 45 s (`read -t 45 <> <(:)`) before requesting again; `flock` is not fair, a queue that asks again at
+once starves the others.

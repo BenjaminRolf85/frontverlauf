@@ -246,6 +246,20 @@ und Laeufer bleiben die Modelle des Spiels).
 - Nerezza: Stichblatt und Buegel des Entersaebels und die Hemdruesche sind seit 2ac2116 schlank und ruhig gezeichnet;
   aus der tiefen Kamera vor der Nock wirft die Hutkrempe keinen harten Schatten ins Gesicht.
 
+### 10. Gesichter der Soldaten (Stufe H3)
+
+- Jedes Volk hatte ein Gesicht fuer alle Soldaten. `web/figureFaces.ts` beschreibt drei Varianten (Veteran mit dicken
+  Brauen, Schnurrbart und Falten; Junger mit hellen hohen Brauen, runden blauen Augen und Laecheln; Harter mit Narbe,
+  Bartschatten als Tonstufe, schmalem Schnurrbart), `paintFeatures` zeichnet sie; Punkte (Stoppeln) sind verboten
+  (Rasterwirkung). Je Variante ein eigener Atlas mit gleicher Anordnung (`fig-<volk>-army-f1` .. `-f3`, nur die
+  Gesichtszelle anders), exportiert als `figatlas_<volk>_army_f<n>` (korvat, dravon, alvenia):
+  `node tools/intro-film/export-models.mjs --quality film --out tools/intro-film/.cache/anime/models --only figatlas_korvat_army_f1,...`
+- Blender: `T.Ranks(..., faces=3)` und `K.Army(..., faces=3)` geben jedem nahen Soldaten (Klassen 0 und 1) aus einem
+  eigenen Zufallsstrom ein Material des Variantenatlas (`link = 'OBJECT'`); die Aufstellung bleibt gleich. Kontrollbogen
+  `anime.h3faces` (`FV_PEOPLE`).
+- Die Dravon tragen Sturmhauben: nur Brauen, Augen und Narbe unterscheiden sich; ab etwa 30 m ist davon nichts mehr zu
+  sehen.
+
 ## English
 
 ### 1. How a figure is made
@@ -434,3 +448,15 @@ stay the game's models).
   the feet would slide.
 - Nerezza: the cutlass guard and knuckle bow and the shirt frill are slender and calm since 2ac2116; from the low camera
   forward of the bridge wing the hat brim casts no hard shadow across her face.
+
+### 10. Soldiers' faces (stage H3)
+
+- Every people had one face for all soldiers. `web/figureFaces.ts` describes three variants (veteran with thick brows,
+  moustache and lines; young one with fair high brows, round blue eyes and a smile; hard one with a scar, a beard shadow
+  as a tone band and a thin moustache), `paintFeatures` draws them; dots (stubble) are banned (they read as halftone).
+  One atlas per variant with the same layout (`fig-<people>-army-f1` .. `-f3`, only the face cell differs), exported as
+  `figatlas_<people>_army_f<n>` (korvat, dravon, alvenia), command as in the German part.
+- Blender: `T.Ranks(..., faces=3)` and `K.Army(..., faces=3)` give every near soldier (classes 0 and 1) a material of a
+  variant atlas from a random stream of its own (`link = 'OBJECT'`); the formation stays the same. Check sheet
+  `anime.h3faces` (`FV_PEOPLE`).
+- The Dravon wear balaclavas: only brows, eyes and scar differ; beyond about 30 m none of it shows.

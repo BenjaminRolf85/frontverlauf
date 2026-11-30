@@ -1013,12 +1013,16 @@ class DrawnWater:
         for ob, ln, bm in wakes:
             wm = W.MeshB()
             wm.push(-ln * 0.47, 0, 0)
-            # flach auf dem Wasser verkuerzen sich die Striche mit der Entfernung: Breite mit der Entfernung wachsen lassen
-            # flat on the water the strokes foreshorten with distance: let the width grow with the distance
+            # flach auf dem Wasser wird ein Strich der Breite w im Bild w * H / D hoch und das bei f / D Bildpunkten je Meter:
+            # fuer einige Bildpunkte muss w mit D * D wachsen (gedeckelt) / flat on the water a stroke of width w is w * H / D
+            # high in the picture, at f / D pixels per metre: for a few pixels w must grow with D * D (capped)
             dist = (Vector(ob.matrix_world.translation) - self.cam).length
-            kelvin(wm, ln * 3.2, bm, c('paper50', 'water100', 0.3), alpha=0.85, n=13, seed=len(self.wakes) + 1, z=0.1, ws=max(1.0, dist / 16.0))
+            ws = min(36.0, max(1.0, dist * dist / 1400.0))
+            kelvin(wm, ln * 3.2, bm, c('paper50', 'water100', 0.3), alpha=0.85, n=13, seed=len(self.wakes) + 1, z=0.1, ws=ws)
             wm.pop()
             self.wakes.append((ob, np.array(wm.v, np.float64), np.array(wm.c, np.float32)))
+            if os.environ.get('FV_DEBUG_WAKE'):
+                print('WAKE', ob.name, len(wm.v), 'dist %.0f ws %.1f' % (dist, ws), np.array(wm.v).min(0), np.array(wm.v).max(0), flush=True)
         nq = sum(28 if x.get('ring') else self.nseg * 2 for x in st) + len(self.bands) * self.nrefl * 3 * (1 if buoy is not None else 0) + sum(len(w[1]) // 4 for w in self.wakes)
         self.nq = nq
         me = bpy.data.meshes.new(name)

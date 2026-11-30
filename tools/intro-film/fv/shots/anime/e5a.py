@@ -86,4 +86,5 @@ def build():
         drawn.update(t, cam)
 
     update(0.0)
+    s.drawn = drawn
     return s
