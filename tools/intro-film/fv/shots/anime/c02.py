@@ -339,6 +339,10 @@ def build():
     rot, d = A.sun_rot(-118.0, 34.0)
     s.sunlight(rot=tuple(rot))
     s.sun.data.shadow_maximum_resolution = 0.002
+    # feine, leicht weiche Schatten: die langen Schatten der Figuren und des Fensterkreuzes zeigen sonst Treppen
+    # fine, slightly soft shadows: the long shadows of the pieces and the window cross show stair steps otherwise
+    s.sc.eevee.shadow_resolution_scale = 1.0
+    s.sun.data.shadow_filter_radius = 1.5
     s.toon.set_light(A.lin(c(c('sunDawn', 'timber', 0.55), 'flowerViolet', 0.35)), A.lin(c('sunDawn', 'timber', 0.38)), A.lin(c('paper50', 'sunDawn', 0.35)))
     s.toon.t1.default_value, s.toon.t2.default_value = 0.12, 0.4
     s.sc.world = bpy.data.worlds.new('dark')
@@ -475,10 +479,10 @@ def build():
         L.hide(tipdust.ob, not (DRAW[0] < t < DRAW[1] + 0.15))
         tipdust.update(t)
         motes.update(t)
-        cx = min(-0.08, max(-0.98, tip_x(t, path) + 0.2))
-        cy = float(np.interp(cx, path[:, 0], path[:, 1])) + 0.2
+        cx = min(-0.1, max(-0.96, tip_x(t, path) + 0.12))
+        cy = float(np.interp(cx, path[:, 0], path[:, 1])) + 0.14
         aim = Vector((cx, cy, 0.0))
-        s.look(aim + Vector((0.03, -0.5, 0.86)), aim)
+        s.look(aim + Vector((0.03, -0.56, 0.98)), aim)
         W.clock(t)
         st = hand_state(t)
         for k, (fig, wm) in enumerate(flags):

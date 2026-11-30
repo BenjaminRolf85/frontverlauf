@@ -215,7 +215,8 @@ def build():
     ch.pop()
     # Baeume um die Kirche, Hecken / trees round the church, hedges
     pts = [(gx + R.uniform(-70, 70), gy + R.uniform(-40, 60)) for _ in range(30)]
-    pts = [p for p in pts if math.hypot(p[0] - gx, p[1] - gy) > 30]
+    # rechts der Kirche frei: dort sieht man ueber das Feld auf den Fluss und den Frachter / clear right of the church: there one sees across the field to the river and the freighter
+    pts = [p for p in pts if math.hypot(p[0] - gx, p[1] - gy) > 30 and p[0] < gx + 34.0]
     V.trees(ch, R, pts, size=(6.0, 11.0), height=hz3)
     # Baumreihen am Feldrand, ferne Hoefe / tree rows at the field's edge, far farmsteads
     row = [(x, 105.0 + R.uniform(-4, 4)) for x in np.arange(-200.0, -80.0, 9.0)] + [(x, 118.0 + R.uniform(-4, 4)) for x in np.arange(95.0, 160.0, 10.0)]
