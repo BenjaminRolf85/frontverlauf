@@ -103,6 +103,8 @@ interface FaceSpec {
   rim?: number;
   /** Farbe des Glanzpunkts bei aufgerissenen Augen / colour of the highlight with eyes wide open */
   glint?: ColorLike;
+  /** Nahaufnahme (Stufe D2): mehr gezeichnete Falten, Bartstoppeln als Striche, Altersflecken / close-up: more drawn wrinkles, stubble as strokes, age spots */
+  detail?: number;
 }
 interface HairSpec {
   colour: THREE.Color;
@@ -186,7 +188,7 @@ const FACE_SHEPHERD: FaceSpec = {
   skin: shade(mix(SKIN, mat.wood, 0.42), 0.96), iris: shade(mat.wood, 0.62),
   eye: { ...FACE_OLD.eye, w: 0.17, h: 0.084, upper: 0.26, crease: 0.05, bag: 0.9, irisR: 0.074 },
   brow: { thick: 0.12, colour: HAIR_GREY, arch: 0.02, wild: 0.8, strands: 4, slope: -0.01 },
-  age: 0.85, gaunt: 0.7, stubble: 1, glint: C.alienMoon100,
+  age: 0.85, gaunt: 0.7, stubble: 1, glint: C.alienMoon100, detail: 1,
 };
 const HAIR_SHORT: HairSpec = { colour: HAIR_DARK, front: 99, side: 74, nape: 78, lift: 0.14, jag: [9, 4], soft: true };
 const PEOPLE: Record<string, Person> = {
@@ -262,6 +264,7 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
     if (age > 0.8) { wrinkle(p, M, [[0.2, my - 0.1], [0.24, my - 0.24]], lw(1.2)); wrinkle(p, M, [[0.04, ey + 0.2], [0.05, ey + 0.32]], lw(1.2)); }
   }
   if (wide > 0.4) for (const [y, w] of [[0.52, 0.3], [0.61, 0.24]] as [number, number][]) p.line(spline([P(-w, y), P(0, y + 0.03), P(w, y)], 6), lw(1.3), { taper: 0.45, wobble: 0.4 });
+  if (F.detail) closeDetail(p, M, F, ex, ey, ny, my, lw);
   if (F.moustache) {
     // Schnurrbart: zwei Fluegel unter der Nase / moustache: two wings below the nose
     const m = F.moustache, y0 = ny - 0.13, dr = m.droop ?? 0;
@@ -272,6 +275,46 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
       p.line(wing, lw(1.5), { closed: true, wobble: 0.3 });
       for (let i = 0; i < 4; i++) p.line([P(s * m.w * (0.15 + i * 0.2), y0 + 0.005), P(s * m.w * (0.26 + i * 0.2), y0 - 0.055 - dr * (i / 3))], lw(1), { taper: 0.4 });
     }
+  }
+}
+
+/**
+ * Gezeichnete Einzelheiten fuer die Nahaufnahme (Stufe D2): Stirnfalten in drei gebrochenen Linien, Kraehenfuesse als
+ * Faecher, Linien unter den Traenensaecken, Wangenfurchen, Altersflecken und Bartstoppeln als kurze Striche (keine
+ * Punkte, kein Raster). / drawn details for the close-up: forehead lines in three broken strokes, crow's feet as fans,
+ * lines under the eye bags, cheek furrows, age spots and stubble as short strokes (no dots, no halftone).
+ */
+function closeDetail(p: Pen, M: ReturnType<typeof faceMap>, F: FaceSpec, ex: number, ey: number, ny: number, my: number, lw: (n: number) => number): void {
+  const P = M.P, R = rng(71), k = F.detail ?? 1;
+  // Stirn: drei lange, gebrochene Falten / forehead: three long broken lines
+  for (const [y, w] of [[0.44, 0.42], [0.53, 0.38], [0.62, 0.3]] as [number, number][]) {
+    for (const [a, b] of [[-w, -w * 0.12], [w * 0.05, w]] as [number, number][]) {
+      p.line(spline([P(a, y + 0.01 * Math.sin(a * 9)), P((a + b) / 2, y + 0.018), P(b, y - 0.006)], 6), lw(1.0 + 0.3 * k), { taper: 0.5, wobble: 0.6 });
+    }
+  }
+  // Kraehenfuesse: vier Linien je Auge als Faecher / crow's feet: four lines per eye as a fan
+  for (const [dy, len] of [[0.05, 0.1], [0.015, 0.12], [-0.025, 0.11], [-0.065, 0.09]] as [number, number][]) {
+    wrinkle(p, M, [[ex + F.eye.w + 0.02, ey + dy * 0.4], [ex + F.eye.w + 0.02 + len, ey + dy * 1.4]], lw(0.95), true, { taper: 0.6, wobble: 0.4 });
+  }
+  // unter den Traenensaecken, Wangenfurche / below the eye bags, cheek furrow
+  wrinkle(p, M, [[ex - F.eye.w * 0.7, ey - F.eye.h - 0.05], [ex, ey - F.eye.h - 0.075], [ex + F.eye.w * 0.8, ey - F.eye.h - 0.05]], lw(0.95), true, { taper: 0.5, wobble: 0.5 });
+  wrinkle(p, M, [[ex - F.eye.w * 0.3, ey - F.eye.h - 0.11], [ex + F.eye.w * 0.4, ey - F.eye.h - 0.13]], lw(0.8), true, { taper: 0.6, wobble: 0.5 });
+  wrinkle(p, M, [[0.42, ny + 0.02], [0.46, ny - 0.1], [0.44, ny - 0.22]], lw(1.0), true, { taper: 0.5, wobble: 0.5 });
+  // Haarstraehnen unter dem Tuch hervor ueber die Schlaefe (gezeichnet, hell mit dunklem Rand) / strands from under the scarf over the temple
+  for (const [x0, ln, cv] of [[0.6, 0.26, -0.08], [0.66, 0.2, -0.04], [-0.64, 0.18, 0.06]] as [number, number, number][]) {
+    const pts = spline([P(x0, 0.78), P(x0 + cv * 0.4, 0.78 - ln * 0.45), P(x0 + cv, 0.78 - ln * 0.8), P(x0 + cv * 0.6, 0.78 - ln)], 6);
+    p.mark(pts, lw(3.0), F.brow.colour, 1, { taper: 0.6, wobble: 0.4 });
+    p.line(pts, lw(0.8), { taper: 0.6, wobble: 0.4 });
+  }
+  // Altersflecken: wenige flache Tupfen auf Stirn und Schlaefe / age spots: a few flat dabs on the forehead and temple
+  for (let i = 0; i < 7; i++) { const c = P((R() - 0.5) * 1.3, 0.3 + R() * 0.32); p.dab(c[0], c[1], M.u(0.012 + R() * 0.012), [0.86, 0.8, 0.74], 0.7); }
+  // Bartstoppeln: kurze schraege Striche auf Wangen, Oberlippe und Kinn / stubble: short slanted strokes on cheeks, upper lip and chin
+  for (let i = 0; i < 260 * k; i++) {
+    const x = (R() - 0.5) * 1.1, y = -0.32 - R() * 0.62;
+    // nur im Bartfeld (unterhalb der Wangenlinie, nicht auf den Lippen) / only in the beard field
+    if (Math.abs(x) > 0.56 - 0.25 * Math.max(0, -(y + 0.75)) || (Math.abs(x) < 0.2 && Math.abs(y - my) < 0.05) || y > -0.3 - 0.25 * (1 - Math.abs(x) / 0.56)) continue;
+    const a = P(x, y), b = P(x + 0.008 * Math.sign(x || 1), y - 0.022);
+    p.line([a, b], lw(0.7), { taper: 0.5 });
   }
 }
 
@@ -480,6 +523,19 @@ function paintScarf(p: Pen): void {
   // Bordure / border
   p.band([[0, H * 0.9], [W, H * 0.9]], H * 0.035, mix(mat.paper, mat.sand, 0.4), lw(0.9));
 }
+/** Kopftuch der Nahaufnahme: mehr und tiefere Falten, Webkante, abgewetzte Stellen / the close-up's headscarf: more and deeper folds, a selvage, worn spots */
+function paintScarfClose(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 0.9), R = rng(5);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.08, 0.84);
+  for (let i = 0; i < 16; i++) {
+    const x = W * ((i + 0.5) / 16), x2 = x + (R() - 0.5) * 10;
+    fold(p, spline([[x, H * (0.12 + R() * 0.25)], [x + (R() - 0.5) * 6, H * 0.6], [x2, H * 0.98]], 4), lw(i % 3 ? 1.0 : 1.4), 5, 0.74, i % 2 ? 1 : -1);
+  }
+  // Querfalten am Rand (wo das Tuch sich staucht) / cross folds at the edge (where the cloth bunches)
+  for (let i = 0; i < 7; i++) { const y = H * (0.72 + 0.03 * i), x = W * R(); p.line(spline([[x, y], [x + W * 0.06, y + 3], [x + W * 0.12, y - 1]], 4), lw(0.9), { taper: 0.5, wobble: 0.5 }); }
+  p.band([[0, H * 0.9], [W, H * 0.9]], H * 0.035, mix(mat.paper, mat.sand, 0.4), lw(0.9));
+  for (let i = 0; i < 5; i++) p.dab(W * R(), H * (0.3 + 0.5 * R()), W * 0.03, [0.92, 0.9, 0.86], 0.7);
+}
 function paintHelmet(p: Pen): void {
   const W = p.w, H = p.h, lw = lineScale(W / 0.8);
   p.gradient(0, 0, W, H, [0, 0], [0, H], 0.86, 1.1);
@@ -591,7 +647,7 @@ function headLayout(name: string, mood: Mood): AtlasLayout {
       { name: 'ear', w: 72, h: 108, design: [24, 36], paint: paintEar },
       { name: 'hair', w: 232, h: 152, design: [128, 80], paint: paintHair },
       { name: 'cap', w: 216, h: 104, design: [120, 56], paint: paintCap }, { name: 'hat', w: 216, h: 160, design: [120, 88], paint: paintHat },
-      { name: 'scarf', w: 216, h: 144, design: [120, 80], paint: paintScarf }, { name: 'helmet', w: 216, h: 104, design: [120, 56], paint: paintHelmet },
+      { name: 'scarf', w: 216, h: 144, design: [120, 80], paint: name === 'shepherd' ? paintScarfClose : paintScarf }, { name: 'helmet', w: 216, h: 104, design: [120, 56], paint: paintHelmet },
       { name: 'lensA', w: 160, h: 160, paint: (p) => paintLens(p, 1) }, { name: 'lensB', w: 160, h: 160, paint: (p) => paintLens(p, 0.4) }, { name: 'lensC', w: 160, h: 160, paint: (p) => paintLens(p, 0) },
     ], { hero: true });
   }

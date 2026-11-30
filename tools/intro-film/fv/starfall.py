@@ -188,6 +188,8 @@ class Hull:
     def __init__(self, mb, seed=1, half=True, jag=1.0, tower=True, engines=False, dens=0.35, scorch=0.0, nu=96, nv=26, spines=None, spine_k=1.0, cell=(12.0, 7.0), ring=False):
         self.mb, self.R = mb, np.random.default_rng(seed)
         self.cell = cell
+        # Loecher in der Oberschale (vor dem Bau gesetzt): je dict(c=(x, y), r=Radius, n=Decks, seed) / holes in the upper shell
+        self.holes = [dict(h, jag=np.random.default_rng(h.get('seed', 1)).uniform(0.0, 1.0, (h.get('n', 1) + 1, 40))) for h in getattr(self, 'holes', [])]
         if spines:
             self.spine_n = spines
         self.spine_k = spine_k
@@ -202,8 +204,13 @@ class Hull:
         violet = [c('zyrrViolet', 'xeno600', 0.25), c('zyrrViolet', 'xeno400', 0.18), c('zyrrViolet', 'xeno600', 0.45)]
         if scorch:
             violet = [c(v, 'scorch900', scorch * (0.6 + 0.4 * (i % 2))) for i, v in enumerate(violet)]
-        self.violet = violet
         self.metal = [c('ink700', 'xeno600', 0.55), c('ink500', 'xeno400', 0.4), c('ink700', 'xeno600', 0.3)]
+        # tone > 0: dunkler und kuehler (Hintergrund hinter einer hellen Figur) / darker and cooler (background behind a bright figure)
+        tk = getattr(self, 'tone', 0.0)
+        if tk:
+            violet = [c(v, 'sky900', tk) for v in violet]
+            self.metal = [c(v, 'sky900', tk) for v in self.metal]
+        self.violet = violet
         mb.dens = dens
         self._shell(nu, nv, upper=True)
         self._shell(nu, nv // 2, upper=False)
@@ -218,13 +225,133 @@ class Hull:
             self._window_ring()
         if half:
             self._break()
+        for h in self.holes:
+            self._hole(h)
         mb.dens = 0.5
+
+    def _heat(self, x, y, upper, k):
+        """
+        Gluehende Platten an der Vorderkante (Sturz): heat = (Winkel von, bis); unten breit, oben nur am Rand; in
+        Streifen. / glowing plates at the leading edge (the fall): heat = (angle from, to); wide below, only at the rim
+        on top; in stripes.
+        """
+        hz = getattr(self, 'heat', None)
+        if not hz:
+            return 0.0
+        a = math.atan2(y, x) % (2 * math.pi)
+        if not (hz[0] <= a <= hz[1]):
+            return 0.0
+        r = math.hypot(x, y) / RADIUS
+        mid = 1.0 - abs((a - hz[0]) / (hz[1] - hz[0]) * 2 - 1)
+        lim = (0.92 if upper else 0.55) + (0.0 if upper else 0.25 * (1 - mid))
+        if r < lim:
+            return 0.0
+        return 1.0 if (k % 3) else 0.45
 
     # Oberflaechenpunkt bei (x, y) / surface point at (x, y)
     def pt(self, x, y, upper=True, lift=0.0):
         r = math.hypot(x, y) / RADIUS
         z = _up(min(r, 1.0)) if upper else _lo(min(r, 1.0))
         return (x, y, z + (lift if upper else -lift))
+
+    # ---------- Loecher: Bresche mit Deckterrassen / holes: a breach with deck terraces ----------
+    def hole_r(self, h, k, ang):
+        """Gezackter Lochradius der Lage k beim Winkel ang / jagged hole radius of layer k at angle ang"""
+        j = h['jag'][min(k, len(h['jag']) - 1)]
+        f = (ang / (2 * math.pi)) % 1.0 * 40
+        i0 = int(f) % 40
+        a = j[i0] * (1 - (f - int(f))) + j[(i0 + 1) % 40] * (f - int(f))
+        spike = 0.22 if i0 % 3 == 0 else 0.0
+        return h['r'] * (1.0 - 0.16 * k) * (0.72 + 0.28 * a + spike * j[(i0 * 7) % 40])
+
+    def in_hole(self, x, y, margin=0.0):
+        for h in self.holes:
+            dx, dy = x - h['c'][0], y - h['c'][1]
+            d = math.hypot(dx, dy)
+            if d < h['r'] * 1.25 and d < self.hole_r(h, 0, math.atan2(dy, dx)) + margin:
+                return True
+        return False
+
+    def _hole(self, h):
+        """
+        Bresche in der Oberschale: zerrissener Plattenrand (nach aussen gebogene Lappen), darunter Deck um Deck als
+        Terrassen, deren Waende Fensterbaender tragen (Kammern, die violett gluehen), unten der gluehende Kern;
+        Spanten quer ueber das Loch, einige gebrochen.
+        A breach in the upper shell: a torn plate rim (flaps bent outwards), below it deck after deck as terraces whose
+        walls carry window bands (chambers glowing violet), at the bottom the glowing core; frames across the hole, some
+        broken.
+        """
+        mb, rng = self.mb, np.random.default_rng(h.get('seed', 1) + 99)
+        cx, cy = h['c']
+        n = h.get('n', 1)
+        na = 40
+        depth = h.get('depth', 0.9)
+
+        def P(k, r_k, ang, layer):
+            x, y = cx + math.cos(ang) * r_k, cy + math.sin(ang) * r_k
+            z = self.pt(x, y)[2]
+            return Vector((x, y, z * (1.0 - depth * layer / max(n, 1)) + (0.7 if layer == 0 else 0.0)))
+        angs = [2 * math.pi * i / na for i in range(na + 1)]
+        # Rand: zerrissener Plattenring ueber der Schale / rim: a torn plate ring above the shell
+        for i in range(na):
+            t0, t1 = angs[i], angs[i + 1]
+            r0a, r0b = self.hole_r(h, 0, t0), self.hole_r(h, 0, t1)
+            ka, kb = 1.16 + 0.08 * h['jag'][0][(i * 3) % 40], 1.16 + 0.08 * h['jag'][0][(i * 3 + 1) % 40]
+            q = [P(0, r0a, t0, 0), P(0, r0a * ka, t0, 0), P(0, r0b * kb, t1, 0), P(0, r0b, t1, 0)]
+            mb.face(q, self.violet[(i // 3) % 3], SH_PLATE, [(p.x / self.cell[0], p.y / self.cell[1]) for p in q])
+        # Terrassen: Wand bei r_(k-1) von Lage k-1 bis k, Boden der Lage k von r_k bis r_(k-1) / terraces
+        for k in range(1, n + 1):
+            wall_col = c('ink800', 'xeno600', 0.25 + 0.1 * (k % 2))
+            floor_col = c('ink700', 'xeno600', 0.4) if k < n else c('xeno600', 'ink800', 0.2)
+            mb.dens = min(0.95, 0.55 + 0.12 * k)
+            for i in range(na):
+                t0, t1 = angs[i], angs[i + 1]
+                ra0, ra1 = self.hole_r(h, k - 1, t0), self.hole_r(h, k - 1, t1)
+                hi0, hi1 = P(k, ra0, t0, k - 1), P(k, ra1, t1, k - 1)
+                lo0, lo1 = P(k, ra0, t0, k), P(k, ra1, t1, k)
+                arc0, arc1 = t0 * ra0 / 9.0, t1 * ra1 / 9.0
+                zz = (hi0.z - lo0.z) / 7.0
+                mb.face([lo1, lo0, hi0, hi1], wall_col, SH_DECK, [(arc1, 0), (arc0, 0), (arc0, zz), (arc1, zz)])
+                if k < n:
+                    rb0, rb1 = self.hole_r(h, k, t0), self.hole_r(h, k, t1)
+                    q = [P(k, rb0, t0, k), lo0, lo1, P(k, rb1, t1, k)]
+                    mb.face(q, floor_col, SH_DECK, [(p.x / 14.0, p.y / 14.0) for p in q], dens=0.3)
+            mb.dens = 0.35
+        # gluehender Grund / glowing floor
+        ctr = P(n, 0.0, 0.0, n)
+        for i in range(na):
+            t0, t1 = angs[i], angs[i + 1]
+            a0 = P(n, self.hole_r(h, n - 1, t0) * 1.01, t0, n)
+            a1 = P(n, self.hole_r(h, n - 1, t1) * 1.01, t1, n)
+            mb.face([ctr, a0, a1], c('xenoGlow', 'zyrrViolet', 0.35 if i % 2 else 0.15), SH_PLAIN, emit=1.0)
+        # Lappen: nach aussen gebogene Plattenfetzen / flaps: plate rags bent outwards
+        for i in range(int(h.get('flaps', 7))):
+            t = rng.uniform(0, 2 * math.pi)
+            w = rng.uniform(0.12, 0.22)
+            r_ = self.hole_r(h, 0, t)
+            a, b = P(0, r_ * 1.02, t - w, 0), P(0, r_ * 1.02, t + w, 0)
+            mid = P(0, r_ * rng.uniform(0.86, 1.0), t, 0)
+            tip = mid + Vector((math.cos(t), math.sin(t), 0)) * rng.uniform(-4, 6) + Vector((0, 0, rng.uniform(6, 16) * h['r'] / 60))
+            mb.face([a, b, tip], self.violet[i % 3], SH_PLATE, [(0, 0), (1.2, 0), (0.6, 1.4)])
+            mb.face([b, a, tip], self.metal[1], SH_METAL, [(0, 0), (1.2, 0), (0.6, 1.4)])
+        # Spanten quer ueber das Loch zwischen Lage 0 und 1, manche gebrochen / frames across the hole, some broken
+        mb.ink = 0.6
+        for i in range(int(h.get('ribs', 5))):
+            t = math.pi * (i + 0.5) / h.get('ribs', 5) + rng.uniform(-0.15, 0.15)
+            ra, rb = self.hole_r(h, 0, t), self.hole_r(h, 0, t + math.pi)
+            lay = rng.uniform(0.2, 0.7)
+            a = P(0, ra * 0.98, t, lay)
+            b = P(0, rb * 0.98, t + math.pi, lay)
+            col = c('ink500', 'xeno400', 0.35)
+            if rng.random() < 0.45:
+                # gebrochen: endet in der Luft mit geknickter Spitze / broken: ends in the air with a bent tip
+                m = a + (b - a) * rng.uniform(0.35, 0.6)
+                bend = m + (b - a).normalized() * rng.uniform(4, 9) + Vector((0, 0, rng.uniform(-8, 6)))
+                mb.tube(a, m, 1.6 * h['r'] / 60, col, n=6)
+                mb.tube(m, bend, 1.3 * h['r'] / 60, col, n=6, r2=0.4)
+            else:
+                mb.tube(a, b, 1.5 * h['r'] / 60, col, n=6)
+        mb.ink = 1.0
 
     def _grid(self, nu, nv):
         R = RADIUS
@@ -248,6 +375,8 @@ class Hull:
         for j in range(nv):
             for i in range(nu):
                 a, b, cc, d = g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]
+                if upper and self.in_hole((a[0] + cc[0]) / 2, (a[1] + cc[1]) / 2):
+                    continue
                 pts = [self.pt(*a, upper), self.pt(*b, upper), self.pt(*cc, upper), self.pt(*d, upper)]
                 if not upper:
                     pts = pts[::-1]
@@ -257,7 +386,10 @@ class Hull:
                     uvs = uvs[::-1]
                 ring = int(math.hypot((a[0] + cc[0]) / 2, (a[1] + cc[1]) / 2) / 22.0)
                 col = (self.violet if upper else self.metal)[(ring + (i // 9)) % 3]
-                mb.face(pts, col, SH_PLATE if upper else SH_METAL, uvs)
+                em = self._heat((a[0] + cc[0]) / 2, (a[1] + cc[1]) / 2, upper, ring + i)
+                if em:
+                    col = c('fire400', 'red700', 0.25 + 0.35 * ((ring + i // 5) % 2)) if em > 0.6 else c(col, 'red700', 0.5)
+                mb.face(pts, col, SH_PLATE if upper else SH_METAL, uvs, emit=em)
 
     def _rim(self, nu):
         """Randwulst: Ring von der Ober- zur Unterschale mit Bullaugenband / rim bulge: a ring from the upper to the lower shell with a porthole band"""
@@ -273,7 +405,11 @@ class Hull:
                      (math.cos(t1) * R * r1, math.sin(t1) * R * r1, z1), (math.cos(t0) * R * r1, math.sin(t0) * R * r1, z1)]
                 p = p[::-1]
                 arc0, arc1 = t0 * R / 12.0, t1 * R / 12.0
-                if j == 1:
+                hz = getattr(self, 'heat', None)
+                tm = (t0 + t1) / 2 % (2 * math.pi)
+                if hz and hz[0] <= tm <= hz[1] and j >= 1:
+                    mb.face(p, c('fire400', 'yellow400', 0.3) if j == 2 else c('fire400', 'red700', 0.3), SH_PLAIN, emit=1.0)
+                elif j == 1:
                     # Bullaugenband: Plattenzelle mit Fenster (dichter beleuchtet) / porthole band
                     mb.face(p, self.violet[k % 2], SH_PLATE, [(arc1, 1.0), (arc0, 1.0), (arc0, 0.38), (arc1, 0.38)], dens=0.75)
                 else:
@@ -297,6 +433,8 @@ class Hull:
                  (math.cos(t0) * R * r, math.sin(t0) * R * r, z1), (math.cos(t1) * R * r, math.sin(t1) * R * r, z1)]
             if self.half and min(p[0][1], p[1][1]) < self.cutf(p[0][0]) + 8:
                 continue
+            if self.in_hole(p[0][0], p[0][1], 4.0) or self.in_hole(p[1][0], p[1][1], 4.0):
+                continue
             u0, u1 = t0 * R * r / 8.0, t1 * R * r / 8.0
             mb.face(p, c('ink800', 'xeno600', 0.35), SH_DECK, [(u1, 0), (u0, 0), (u0, 1.4), (u1, 1.4)])
         mb.dens = 0.35
@@ -310,7 +448,7 @@ class Hull:
         """
         mb, R = self.mb, RADIUS
         rose = getattr(self, 'rose', False)
-        w = 2.4 if rose else 0.9
+        w = getattr(self, 'seam_w', 2.4 if rose else 0.9)
         n = 18 if rose else 14
         span = math.pi if self.half else 2 * math.pi
 
@@ -323,20 +461,30 @@ class Hull:
                 mb.face([Vector(p) - d, Vector(q) - d, Vector(q) + d, Vector(p) + d], col, SH_PLAIN, emit=1.0 if glow else 0.0)
         for k in range(n):
             a = (k + 0.5) / n * span
-            glow = rose or k % 3 == 1
+            glow = (k % 3 == 0) if getattr(self, 'wild', False) else (rose or k % 3 == 1)
             pts = []
             for t in np.linspace(0.12 if rose else 0.63, 0.94 if rose else 0.9, 16):
                 x, y = math.cos(a) * R * t, math.sin(a) * R * t
                 if self.half and y < self.cutf(x) + 6:
                     continue
+                if self.in_hole(x, y, 6.0):
+                    if len(pts) > 1:
+                        strip(pts, glow, c('xenoGlow', 'zyrrViolet', 0.25 if k % 2 else 0.0) if glow else c('zyrrViolet', 'ink800', 0.5))
+                    pts = []
+                    continue
                 pts.append(self.pt(x, y, True, 0.3))
             strip(pts, glow, c('xenoGlow', 'zyrrViolet', 0.25 if k % 2 else 0.0) if glow else c('zyrrViolet', 'ink800', 0.5))
         if rose:
-            for rr in (0.3, 0.75, 0.9):
+            for rr in ((0.3, 0.75) if getattr(self, 'wild', False) else (0.3, 0.75, 0.9)):
                 pts = []
                 for a in np.linspace(0.02, span - 0.02, 90):
                     x, y = math.cos(a) * R * rr, math.sin(a) * R * rr
                     if self.half and y < self.cutf(x) + 6:
+                        continue
+                    if self.in_hole(x, y, 6.0):
+                        if len(pts) > 1:
+                            strip(pts, True, c('xenoGlow', 'alienMoon100', 0.2))
+                        pts = []
                         continue
                     pts.append(self.pt(x, y, True, 0.35))
                 strip(pts, True, c('xenoGlow', 'alienMoon100', 0.2))
@@ -357,18 +505,27 @@ class Hull:
             out = Vector((math.cos(a), math.sin(a), 0.0))
             h = (26.0 + 16.0 * (k % 2) + self.R.uniform(0, 10)) * (1.0 if k % 4 else 1.35) * hk
             axis = (out * 0.6 + Vector((0, 0, 1.0))).normalized()
-            self.cone(base, axis, 5.5 * min(1.6, hk ** 0.5), h, c('rock600', 'xeno600', 0.45), SH_CHITIN, seg=7, curl=out * 0.18)
+            cut = 1.0
+            if getattr(self, 'wild', False):
+                # verschieden lang und geneigt, einige abgebrochen / different lengths and tilts, some snapped off
+                rr = np.random.default_rng(200 + k)
+                h *= rr.uniform(0.45, 1.5)
+                side = Vector((-math.sin(a), math.cos(a), 0.0))
+                axis = (out * rr.uniform(0.25, 1.2) + side * rr.uniform(-0.45, 0.45) + Vector((0, 0, 1.0))).normalized()
+                if k in getattr(self, 'snapped', ()):
+                    cut = rr.uniform(0.3, 0.5)
+            self.cone(base, axis, 5.5 * min(1.6, hk ** 0.5), h, c('rock600', 'xeno600', 0.45), SH_CHITIN, seg=7, curl=out * 0.18, cut=cut)
         mb.ink = 1.0
 
-    def cone(self, base, axis, r0, h, col, mat, seg=7, curl=None, rings=6):
-        """Gebogener Kegel (Dorn) / curved cone (spine)"""
+    def cone(self, base, axis, r0, h, col, mat, seg=7, curl=None, rings=6, cut=1.0):
+        """Gebogener Kegel (Dorn); cut < 1: abgebrochen mit gezackter Bruchflaeche / curved cone (spine); cut < 1: snapped with a jagged break"""
         mb = self.mb
         axis = Vector(axis).normalized()
         side = axis.cross(Vector((0, 0, 1)) if abs(axis.z) < 0.95 else Vector((1, 0, 0))).normalized()
         up = side.cross(axis).normalized()
         cen = []
         for j in range(rings + 1):
-            t = j / rings
+            t = j / rings * cut
             p = Vector(base) + axis * h * t + (curl or Vector()) * h * t * t
             cen.append((p, r0 * (1 - t) ** 1.1 + 0.15))
         for j in range(rings):
@@ -378,6 +535,15 @@ class Hull:
                 q = [p0 + (side * math.cos(t0) + up * math.sin(t0)) * ra, p0 + (side * math.cos(t1) + up * math.sin(t1)) * ra,
                      p1 + (side * math.cos(t1) + up * math.sin(t1)) * rb, p1 + (side * math.cos(t0) + up * math.sin(t0)) * rb]
                 mb.face(q, col, mat, [(i * 0.5, j * 0.4), ((i + 1) * 0.5, j * 0.4), ((i + 1) * 0.5, (j + 1) * 0.4), (i * 0.5, (j + 1) * 0.4)], smooth=True)
+        if cut < 1.0:
+            p1, rb = cen[-1]
+            # schraege Bruchflaeche mit einem stehengebliebenen Zahn / a slanted break face with one tooth left standing
+            tip = p1 + axis * rb * 0.35 + side * rb * 0.4
+            for i in range(seg):
+                t0, t1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+                q0 = p1 + (side * math.cos(t0) + up * math.sin(t0)) * rb
+                q1 = p1 + (side * math.cos(t1) + up * math.sin(t1)) * rb
+                mb.face([q0, q1, tip + axis * (rb * 1.6 if i == 2 else 0.0)], c(col, 'ink800', 0.45), SH_PLAIN)
 
     def _tower(self):
         """Kommandoturm auf der Deckstufe: Trommel, Fensterband, Kuppel, Ring, geknickter Mast / command tower"""
@@ -412,7 +578,12 @@ class Hull:
             out = Vector((math.cos(a), math.sin(a), 0))
             mb.tube(p - out * 4, p + out * 26, 22.0, self.metal[0], n=16, r2=19.0)
             mb.tube(p + out * 25, p + out * 27, 19.5, c('xeno600', 'ink900', 0.4), n=16)
-            mb.tube(p + out * 26.5, p + out * 27.5, 12.0, c('xenoGlow', 'zyrrViolet', 0.3), n=16, emit=1.0)
+            mb.tube(p + out * 26.5, p + out * 27.5, 8.0, c('xeno600', 'xenoGlow', 0.45), n=16, emit=0.7)
+            # Duesenleitbleche: Ring aus Rippen im Auslass / nozzle vanes: a ring of ribs in the outlet
+            for k in range(8):
+                a2 = k / 8 * 2 * math.pi
+                q = (Vector((-out.y, out.x, 0.0)) * math.cos(a2) + Vector((0.0, 0.0, 1.0)) * math.sin(a2)) * 15.0
+                mb.tube(p + out * 27.0, p + out * 27.0 + q, 1.0, self.metal[1], n=4)
 
     def _break(self):
         """
@@ -492,32 +663,58 @@ def pose_matrix(kind, at=(0.0, 0.0, 0.0), yaw=0.0):
     return T
 
 
-def build_wreck(shot, cam, mats=None, name='wreck', ink=1.1, flat=True, stand=True, at=(0.0, 0.0, 0.0), yaw=0.0, flat_at=(0.0, -150.0, 0.0)):
-    """Das Wrack: stehende und liegende Haelfte als je ein Netz / the wreck: standing and lying half, one mesh each"""
+# Breschen der stehenden Haelfte (im Rahmen der Haelfte): die grosse links mit vier Decks, eine kleinere rechts, Risse
+# mit freiliegenden Spanten / breaches of the standing half (in the half's frame): the big one on the left with four
+# decks, a smaller one on the right, tears with exposed frames
+WRECK_HOLES = [dict(c=(-80.0, 95.0), r=62.0, n=4, seed=3, ribs=6, flaps=10), dict(c=(112.0, 138.0), r=30.0, n=3, seed=5, ribs=3, flaps=6),
+               dict(c=(-22.0, 182.0), r=17.0, n=1, seed=7, ribs=3, flaps=4, depth=0.35), dict(c=(-172.0, 72.0), r=16.0, n=1, seed=9, ribs=2, flaps=4, depth=0.4),
+               dict(c=(168.0, 58.0), r=14.0, n=1, seed=11, ribs=2, flaps=3, depth=0.4)]
+
+
+def build_wreck(shot, cam, mats=None, name='wreck', ink=1.1, flat=True, stand=True, at=(0.0, 0.0, 0.0), yaw=0.0, flat_at=(0.0, -150.0, 0.0), stand_yaw=None, wild=False, tone=0.0):
+    """
+    Das Wrack: stehende und liegende Haelfte als je ein Netz. wild = Breschen, Risse, ungleiche und gebrochene Dornen,
+    schmalere Fugen (D05, F02). / the wreck: standing and lying half, one mesh each. wild = breaches, tears, uneven and
+    snapped spines, narrower seams (D05, F02).
+    """
     mats = mats or ship_mats(shot)
     obs = {}
     if stand:
         mb = W.MeshB()
-        mb.stack.append(pose_matrix('stand', at, yaw))
+        mb.stack.append(pose_matrix('stand', at, yaw if stand_yaw is None else stand_yaw))
         hull = Hull.__new__(Hull)
-        hull.rose = True
-        Hull.__init__(hull, mb, seed=4, half=True, jag=1.0, scorch=0.25, spines=17, spine_k=1.7, cell=(22.0, 13.0), ring=True, dens=0.3)
+        hull.rose, hull.tone = True, tone
+        if wild:
+            hull.wild, hull.seam_w, hull.holes, hull.snapped = True, 1.1, WRECK_HOLES, (2, 6, 10, 14)
+        Hull.__init__(hull, mb, seed=4, half=True, jag=1.0, scorch=0.25, spines=17, spine_k=1.7, cell=(22.0, 13.0), ring=True, dens=0.3, tower=not wild)
         obs['stand'] = mb.build(shot, name + '_stand', mats, ink=ink, cam=cam)
         obs['stand_hull'] = hull
     if flat:
         mb = W.MeshB()
         mb.stack.append(pose_matrix('flat', flat_at, yaw))
-        hull = Hull(mb, seed=9, half=True, jag=1.3, tower=False, scorch=0.4, dens=0.18)
+        hull = Hull.__new__(Hull)
+        hull.tone = tone
+        Hull.__init__(hull, mb, seed=9, half=True, jag=1.3, tower=False, scorch=0.4, dens=0.18)
         obs['flat'] = mb.build(shot, name + '_flat', mats, ink=ink, cam=cam)
         obs['flat_hull'] = hull
     return obs, mats
 
 
-def build_ship(shot, cam, mats=None, name='ship', ink=1.2):
-    """Das ganze Schiff (Sturz): beide Haelften, Triebwerke / the whole ship (the fall)"""
+def build_ship(shot, cam, mats=None, name='ship', ink=1.2, heat=None, wild=False):
+    """
+    Das ganze Schiff (Sturz): beide Haelften, Triebwerke; heat = gluehende Vorderkante (Winkel von, bis); wild = Risse
+    und ungleiche Dornen wie am Wrack. / the whole ship (the fall): both halves, engines; heat = a glowing leading edge;
+    wild = tears and uneven spines as on the wreck.
+    """
     mats = mats or ship_mats(shot)
     mb = W.MeshB()
-    Hull(mb, seed=4, half=False, tower=True, engines=True, dens=0.45, nu=120, nv=24)
+    hull = Hull.__new__(Hull)
+    hull.heat = heat
+    if wild:
+        hull.wild, hull.snapped = True, (3, 9, 15)
+        hull.holes = [dict(c=(-60.0, 120.0), r=26.0, n=2, seed=13, ribs=3, flaps=6), dict(c=(110.0, -80.0), r=20.0, n=1, seed=15, ribs=2, flaps=4, depth=0.4),
+                      dict(c=(-150.0, -60.0), r=16.0, n=1, seed=17, ribs=2, flaps=3, depth=0.4)]
+    Hull.__init__(hull, mb, seed=4, half=False, tower=True, engines=True, dens=0.45, nu=120, nv=24)
     return mb.build(shot, name, mats, ink=ink, cam=cam), mats
 
 
@@ -537,13 +734,57 @@ def dunes(x, y, seed=0):
     return h
 
 
+def dunes_np(x, y, seed=0):
+    """dunes() fuer Felder (numpy) / dunes() for arrays (numpy)"""
+    w = x * 0.94 + y * 0.34
+    v = -x * 0.34 + y * 0.94
+    h = np.zeros_like(x, dtype=np.float64)
+    for k, (lam, amp, ph) in enumerate(((310.0, 16.0, 0.3), (170.0, 7.0, 1.7), (95.0, 3.0, 4.1))):
+        s_ = (w + 40.0 * np.sin(v / (260.0 + 90 * k) + ph + seed)) / lam
+        f = s_ - np.floor(s_)
+        prof = np.where(f < 0.78, f / 0.78, 1.0 - (f - 0.78) / 0.22)
+        prof = prof * prof * (3 - 2 * prof)
+        h += amp * prof * (0.7 + 0.3 * np.sin(v / (400.0 + 70 * k) + ph * 2))
+    return h
+
+
+def moonlit_crests(scale_z=1.0, moon=(-0.5, 0.7), lit=None, dark=None):
+    """
+    Markierung fuer paint_desert: Mondlicht auf den Duenen als harte Tonstufen (Luvhang hell, Kamm-Saum heller, Lee
+    dunkel). / a mark for paint_desert: moonlight on the dunes as hard tone steps (windward slope light, crest fringe
+    lighter, lee dark).
+    """
+    def m(cv):
+        x0, y0, x1, y1 = cv.area
+        yy, xx = np.mgrid[0:cv.h, 0:cv.w].astype(np.float64)
+        wx = x0 + (xx + 0.5) / cv.sx
+        wy = y1 - (yy + 0.5) / cv.sy
+        hgt = dunes_np(wx, wy) * scale_z
+        gy, gx = np.gradient(hgt, -1.0 / cv.sy, 1.0 / cv.sx)
+        md = np.array(moon, np.float64)
+        md /= np.linalg.norm(md)
+        dot = -(gx * md[0] + gy * md[1])
+        l_ = np.asarray(lit, np.float32)
+        d_ = np.asarray(dark, np.float32)
+        band1 = (dot > 0.03)[..., None]
+        band2 = (dot > 0.12)[..., None]
+        lee = (dot < -0.08)[..., None]
+        cv.img = np.where(band1, cv.img * 0.55 + l_ * 0.45, cv.img)
+        cv.img = np.where(band2, cv.img * 0.4 + l_ * 0.6, cv.img)
+        cv.img = np.where(lee, cv.img * 0.6 + d_ * 0.4, cv.img).astype(np.float32)
+    return m
+
+
 def crater_height(x, y):
     """Duenen mit Krater (Schuessel, aufgeworfener Wall) und Pflugfurche von rechts / dunes with a crater and a plough furrow from the right"""
     dx, dy = x - CRATER[0], y - CRATER[1]
     r = math.hypot(dx * 0.92, dy * 1.06)
     d = dunes(x, y)
     bowl = -46.0 * max(0.0, 1.0 - (r / CRATER_R) ** 2) ** 1.2
-    wall = 18.0 * math.exp(-((r - CRATER_R * 1.02) / 70.0) ** 2) + 6.0 * math.exp(-((r - CRATER_R * 1.25) / 110.0) ** 2)
+    # aufgeworfene Sandbaenke: der Wall wechselt in Buckeln die Hoehe / thrown-up sand banks: the rim rises and falls in humps
+    ang = math.atan2(dy, dx)
+    lump = 1.0 + 0.4 * math.sin(ang * 9.0 + 1.3) * math.sin(ang * 4.0 + 0.4) + 0.22 * math.sin(ang * 17.0 + 2.0)
+    wall = 18.0 * lump * math.exp(-((r - CRATER_R * 1.02) / 70.0) ** 2) + 6.0 * math.exp(-((r - CRATER_R * 1.25) / 110.0) ** 2)
     k = L.clamp((r - CRATER_R * 0.75) / (CRATER_R * 0.5))
     # Furche: von rechts hinten (x > 0) in den Krater, Waelle zu beiden Seiten / furrow from the back right into the crater
     fy = 120.0 + (x - 300.0) * 0.12
@@ -607,6 +848,17 @@ def paint_desert(area, res, h, sun_az, cols, seed=1, ripples=True, crater=True, 
         for i in range(14):
             yv = cy + R.uniform(-CRATER_R * 0.8, CRATER_R * 0.8)
             cv.line((cx - CRATER_R * 0.6, yv), (cx - CRATER_R * R.uniform(1.6, 2.8), yv + R.uniform(-120, 120)), R.uniform(6, 22), cols['ash'], 0.45)
+        # Auswurfstrahlen: helle und dunkle Sandzungen strahlen vom Wall nach aussen / ejecta rays: light and dark sand tongues
+        for i in range(48):
+            a = R.uniform(0, 6.28)
+            r0, r1 = CRATER_R * R.uniform(0.95, 1.08), CRATER_R * R.uniform(1.35, 2.3)
+            w0 = R.uniform(14, 46)
+            col = cols['light'] if i % 3 else cols['dark']
+            p0 = (cx + math.cos(a) * r0, cy + math.sin(a) * r0)
+            pm = (cx + math.cos(a + 0.02) * (r0 + r1) / 2, cy + math.sin(a + 0.02) * (r0 + r1) / 2)
+            p1 = (cx + math.cos(a + 0.03) * r1, cy + math.sin(a + 0.03) * r1)
+            cv.line(p0, pm, w0, col, 0.4, soft=6.0)
+            cv.line(pm, p1, w0 * 0.45, col, 0.3, soft=6.0)
         # Furche: Brandspur von rechts / furrow: a burn track from the right
         cv.line((CRATER_R * 0.7, 140.0), (3000.0, 470.0), 120.0, cols['scorch'], 0.7, soft=30.0)
         cv.line((CRATER_R * 0.7, 140.0), (3000.0, 470.0), 46.0, cols['glass'], 0.5, soft=8.0)
@@ -616,7 +868,7 @@ def paint_desert(area, res, h, sun_az, cols, seed=1, ripples=True, crater=True, 
 
 
 # ---------- Himmel / skies ----------
-def violet_morning(shot, centre, name='sky_d05', scale=1.0, az=(-80.0, 70.0), el=(-8.0, 44.0), sun=(-52.0, 2.2), trail=True):
+def violet_morning(shot, centre, name='sky_d05', scale=1.0, az=(-80.0, 70.0), el=(-8.0, 44.0), sun=(-52.0, 2.2), trail=True, dawn=False):
     """
     Violetter Morgen nach dem Absturz: tiefe warme Daemmerung links, violett nach oben, zerrissene Wolkenbaender mit
     Morgensaum, die Einflugspur des Schiffs als verwehter Rauchstreif quer ueber den Himmel, blasser Mond.
@@ -660,9 +912,13 @@ def violet_morning(shot, centre, name='sky_d05', scale=1.0, az=(-80.0, 70.0), el
         mk = np.clip((1.3 - dm) * 6.0, 0, 1)
         img = img + (c('alienMoon300', 'alienMoon100', 0.4) - img) * (mk * 0.75)[..., None]
         return img
-    return AT.sky(shot, name, centre, radius=7000.0, bands=bands, w=w, h=int(w * 0.42), az=az, el=el, sun=sun, post=post,
-                  grad=[(el[0], c('alienSky300', 'sunDawn', 0.5)), (0.0, c('sunDawn', 'flash100', 0.35)), (2.5, c('sunDawn', 'alienSky300', 0.35)), (6.0, c('alienSky300', 'zyrrViolet', 0.35)),
-                        (12.0, c('zyrrViolet', 'alienSky300', 0.35)), (22.0, vio), (34.0, deep), (el[1], c('sky900', 'skyMid', 0.4))],
+    grad = [(el[0], c('alienSky300', 'sunDawn', 0.5)), (0.0, c('sunDawn', 'flash100', 0.35)), (2.5, c('sunDawn', 'alienSky300', 0.35)), (6.0, c('alienSky300', 'zyrrViolet', 0.35)),
+            (12.0, c('zyrrViolet', 'alienSky300', 0.35)), (22.0, vio), (34.0, deep), (el[1], c('sky900', 'skyMid', 0.4))]
+    if dawn:
+        # Daemmerungsverlauf: Gold am Horizont, Rosa, dann Violett, oben tiefblau / dawn gradient: gold at the horizon, pink, violet, deep blue on top
+        grad = [(el[0], c('sunDawn', 'flash100', 0.3)), (0.0, c('sunDawn', 'yellow400', 0.3)), (5.0, c('sunDawn', 'alienSky300', 0.3)), (12.0, c('alienSky300', 'sunDawn', 0.25)),
+                (22.0, c('alienSky300', 'zyrrViolet', 0.45)), (34.0, c('zyrrViolet', 'skyMid', 0.4)), (50.0, c('skyMid', 'sky900', 0.35)), (el[1], c('sky900', 'space900', 0.3))]
+    return AT.sky(shot, name, centre, radius=7000.0, bands=bands, w=w, h=int(w * 0.42), az=az, el=el, sun=sun, post=post, grad=grad,
                   glow=(c('sunDawn', 'flash100', 0.3), A.hexc('flash100')), rays=0.35, seed=21,
                   clouds=[{'at': (-58, 1.8), 'w': 40, 'h': 3.6, 'size': 1.5, 'tone': -0.4}, {'at': (38, 2.0), 'w': 44, 'h': 4.0, 'size': 1.8, 'tone': -0.2}],
                   cloud_cols=(c('xeno600', 'zyrrViolet', 0.4), c('zyrrViolet', 'alienSky300', 0.4), c('alienSky300', 'sunDawn', 0.5), c('sunDawn', 'flash100', 0.5)),
@@ -766,6 +1022,56 @@ def camp(shot, at, h, cam, rot=0.0, fire=True):
     mb.pop()
     ob = mb.build(shot, 'camp', [W.arch_mat(shot, name='camp_mat')], ink=1.2, cam=cam)
     return ob, Vector((x0 + 2.2 * math.cos(math.radians(rot)) + 3.2 * math.sin(math.radians(rot)), y0 + 2.2 * math.sin(math.radians(rot)) - 3.2 * math.cos(math.radians(rot)), z0 + 0.25))
+
+
+def beast(mb, kind, x, y, z, rot, col, dark, rng):
+    """
+    Ziege oder Esel aus Grundformen (Leib liegend gedreht, Beine, Hals, Kopf, Hoerner oder lange Ohren, Schwanz; der
+    Esel mit Packsattel), fuer Umrisse vor dem Feuerball. / a goat or a donkey from basic forms (body turned lying,
+    legs, neck, head, horns or long ears, tail; the donkey with a pack saddle), for silhouettes against the fireball.
+    """
+    big = kind == 'donkey'
+    L_, r0, leg = (1.35, 0.3, 0.72) if big else (0.95, 0.2, 0.5)
+    mb.push(x, y, z, rot)
+    # Leib: Rotationskoerper laengs der x-Achse / body: a solid of revolution along the x axis
+    mb.stack[-1] = mb.stack[-1] @ Matrix.Translation((0.0, 0.0, leg + r0 * 0.9)) @ Matrix.Rotation(math.radians(90.0), 4, 'Y')
+    prof = [(0.02, -L_ / 2), (r0 * 0.7, -L_ / 2 + 0.06), (r0, -L_ * 0.2), (r0 * 1.04, L_ * 0.12), (r0 * 0.85, L_ / 2 - 0.05), (0.02, L_ / 2)]
+    mb.revolve(0, 0, [(r, zz) for r, zz in prof], col, n=12)
+    mb.pop()
+    mb.push(x, y, z, rot)
+    hb = leg + r0 * 0.9
+    mb.ink = 0.6
+    for lx, ly in ((L_ * 0.36, 0.12 if not big else 0.16), (L_ * 0.36, -0.12 if not big else -0.16), (-L_ * 0.34, 0.12 if not big else 0.16), (-L_ * 0.34, -0.12 if not big else -0.16)):
+        kn = rng.uniform(-0.04, 0.04)
+        mb.tube((lx, ly, hb - r0 * 0.5), (lx + kn, ly, leg * 0.45), 0.055 if not big else 0.075, col, n=5, r2=0.035 if not big else 0.05)
+        mb.tube((lx + kn, ly, leg * 0.45), (lx, ly, 0.0), 0.03 if not big else 0.045, dark, n=5)
+    # Hals und Kopf / neck and head
+    nb = (L_ * 0.42, 0.0, hb + r0 * 0.3)
+    nt = (L_ * 0.62, 0.0, hb + r0 * (1.6 if not big else 1.3))
+    mb.tube(nb, nt, r0 * 0.42, col, n=6, r2=r0 * 0.3)
+    hd = (nt[0] + (0.22 if not big else 0.34), 0.0, nt[2] - (0.08 if not big else 0.18))
+    mb.tube(nt, hd, r0 * 0.34, col, n=6, r2=r0 * 0.2)
+    if big:
+        for sy in (-1, 1):
+            mb.tube((nt[0] + 0.02, sy * 0.05, nt[2] + 0.08), (nt[0] - 0.06, sy * 0.12, nt[2] + 0.42), 0.035, col, n=4, r2=0.015)
+        # Packsattel mit Saecken / pack saddle with sacks
+        mb.ink = 1.0
+        mb.cbox(0.0, 0.0, hb + r0 * 0.7, 0.62, 0.7, 0.22, dark)
+        for sy in (-1, 1):
+            mb.cbox(0.0, sy * 0.38, hb - 0.12, 0.5, 0.24, 0.42, c(dark, col, 0.4))
+        mb.ink = 0.6
+    else:
+        # Hoerner nach hinten gebogen, Bart / horns curved back, beard
+        for sy in (-1, 1):
+            h0 = Vector((nt[0] + 0.04, sy * 0.05, nt[2] + 0.05))
+            h1 = h0 + Vector((-0.12, sy * 0.05, 0.14))
+            h2 = h1 + Vector((-0.12, sy * 0.02, -0.02))
+            mb.tube(h0, h1, 0.03, dark, n=4, r2=0.02)
+            mb.tube(h1, h2, 0.02, dark, n=4, r2=0.008)
+        mb.tube((hd[0] - 0.04, 0.0, hd[2] - 0.05), (hd[0] - 0.06, 0.0, hd[2] - 0.16), 0.025, dark, n=4, r2=0.008)
+    mb.tube((-L_ / 2, 0.0, hb + r0 * 0.4), (-L_ / 2 - 0.12, 0.0, hb + r0 * (0.9 if not big else -0.2)), 0.03, col, n=4, r2=0.012)
+    mb.ink = 1.0
+    mb.pop()
 
 
 def shard(mb, w, d, th, col, rng, mat=SH_PLATE, edge=None):

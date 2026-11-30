@@ -68,6 +68,7 @@ FIGURES.fig_cult_kneel = () => buildCultist();
 FIGURES.fig_cult_kneel_c = () => withLod(CROWD, () => buildCultist());
 FIGURES.fig_zyrr_body = () => buildZyrr('body');
 FIGURES.fig_zyrr_head = () => buildZyrr('head');
+FIGURES.fig_zyrr_veil = () => buildZyrr('veil');
 for (const face of Object.keys(ZYRR_FACES)) if (face !== 'neutral') FIGURES[`figatlas_zyrr_head_${face}`] = () => zyrrFaceAtlas(face);
 FIGURES.fig_nexus_body = () => buildNexus('body');
 FIGURES.fig_nexus_head = () => buildNexus('head');

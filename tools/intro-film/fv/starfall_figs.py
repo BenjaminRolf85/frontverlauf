@@ -18,9 +18,10 @@ FIGS = {
         'collide': {'fig_vesper_robe': LD.LEGS + LD.BODY},
     },
     'zyrr': {
-        'pieces': ['fig_zyrr_body', 'fig_zyrr_head'], 'head': 'fig_zyrr_head', 'cloth': [],
+        'pieces': ['fig_zyrr_body', 'fig_zyrr_head', 'fig_zyrr_veil'], 'head': 'fig_zyrr_head', 'cloth': ['fig_zyrr_veil'],
         'faces': {'neutral': 'fig-zyrr-head', 'resolve': 'fig-zyrr-head-resolve'},
-        'height': 2.15, 'wind': dict(direction=(-0.8, 0, -0.6), strength=0.12, wave=0.04, speed=0.7), 'stand': PS.XYL_STAND, 'hero': PS.XYL_REACH, 'hero_rot': 10,
+        'height': 2.15, 'wind': dict(direction=(-0.8, 0, -0.6), strength=0.3, wave=0.09, speed=0.9), 'stand': PS.XYL_STAND, 'hero': PS.XYL_REACH, 'hero_rot': 10,
+        'collide': {'fig_zyrr_veil': LD.LEGS + LD.BODY},
     },
     'nexus': {
         'pieces': ['fig_nexus_body', 'fig_nexus_head', 'fig_nexus_eye'], 'head': 'fig_nexus_head', 'cloth': [],

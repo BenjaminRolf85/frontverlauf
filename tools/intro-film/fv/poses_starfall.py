@@ -65,20 +65,24 @@ CULT_PRAY = {
 }
 
 # ---------- Xyl'Tharra ----------
-# Aufrecht, das Kinn erhoben, die langen Arme leicht vom Koerper, Finger gespreizt; Gewicht auf dem linken Bein
-# upright, chin raised, the long arms slightly away from the body, fingers spread; weight on the left leg
+# Kontrapost: Gewicht auf dem linken Standbein, die Huefte rechts gesenkt, Schultern gegengleich; der Kopf leicht
+# gesenkt (sie sieht auf das Land herab), die Linke locker vom Koerper mit gespreizten Fingern, die Rechte schon halb
+# zum Boden / contrapposto: weight on the left standing leg, the right hip lowered, the shoulders counter-tilted; the
+# head slightly lowered (she looks down on the land), the left hand loose away from the body with spread fingers, the
+# right already halfway to the ground
 XYL_STAND = {
-    **STAND, 'root': [0, 0, 0], 'spine': [-3, 0, 2], 'chest': [-5, 0, 3], 'neck': [-2, 0, -2], 'head': [-6, 0, -4],
-    'clavL': [2, -4], 'armL': [-4, 16, -10], 'elbowL': [18], 'handL': [8, 0, -10], 'fingersL': 'open',
-    'clavR': [2, -4], 'armR': [-4, 14, -10], 'elbowR': [22], 'handR': [10, 0, -10], 'fingersR': 'relaxed',
-    'legL': [-2, 6, 6], 'kneeL': [6], 'footL': 'flat:10', 'legR': [8, 9, 14], 'kneeR': [12], 'footR': 'flat:16',
+    **STAND, 'root': [-1, 4, 5], 'spine': [-3, -3, -2], 'chest': [-5, -5, -4], 'neck': [4, 2, 2], 'head': [9, 3, 4],
+    'clavL': [0, -4], 'armL': [-6, 12, -10], 'elbowL': [32], 'handL': [8, -8, -18], 'fingersL': 'open',
+    'clavR': [-2, 4], 'armR': [22, 14, -16], 'elbowR': [18], 'handR': [-24, 0, -50], 'fingersR': 'open',
+    'legL': [-2, 2, 6], 'kneeL': [3], 'footL': 'flat:8', 'legR': [12, 13, 20], 'kneeR': [18], 'footR': 'flat:20',
 }
 # Die Hand senkt sich zum Boden: der rechte Arm streckt sich schraeg nach vorn unten, die Handflaeche zum Boden, der
-# Blick folgt ihr / the hand lowers to the ground: the right arm reaches forward and down, palm to the ground, the eyes follow
+# Oberkoerper neigt sich mit, der Blick folgt der Hand / the hand lowers to the ground: the right arm reaches forward
+# and down, palm to the ground, the upper body leans with it, the eyes follow the hand
 XYL_REACH = {
-    **XYL_STAND, 'spine': [4, 0, -2], 'chest': [6, 0, -6], 'neck': [6, 0, -6], 'head': [12, 0, -10],
-    'clavR': [8, 6], 'armR': [38, 22, -20], 'elbowR': [8], 'handR': [-30, 4, -70], 'fingersR': 'open',
-    'clavL': [0, -6], 'armL': [-10, 24, -14], 'elbowL': [24],
+    **XYL_STAND, 'root': [3, 4, 5], 'spine': [7, -3, -4], 'chest': [10, -4, -8], 'neck': [8, 2, -4], 'head': [16, 2, -8],
+    'clavR': [8, 10], 'armR': [58, 12, -20], 'elbowR': [10], 'handR': [-50, 0, -80], 'fingersR': 'open',
+    'clavL': [0, -4], 'armL': [-6, 12, -10], 'elbowL': [36], 'handL': [10, -8, -20],
 }
 
 # ---------- Android / android ----------

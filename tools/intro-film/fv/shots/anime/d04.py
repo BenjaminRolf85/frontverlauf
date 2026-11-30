@@ -29,6 +29,17 @@ H = SF.dunes
 HIT = Vector((-300.0, 5200.0, 0.0))
 T_HIT = 0.0
 RING_V = 2200.0
+# Lager des Hirten auf der nahen Duene (vorn links), Hirte und Tiere / the shepherd's camp on the near dune (front left)
+CAMP = (2.0, -4.0)
+# Hirte: erst zum Blitz gewandt, dann dreht er sich weg und schuetzt den Kopf mit dem Arm
+# shepherd: first turned to the flash, then he turns away and shields his head with his arm
+WATCH = {'root': [0, 180, 0], 'spine': [-4, 0, 0], 'chest': [-6, 0, 0], 'neck': [-6, 0, 0], 'head': [-10, 0, 0],
+         'armL': [30, 20, -10], 'elbowL': [60], 'fingersL': 'open', 'armR': [10, 10, -8], 'elbowR': [30], 'fingersR': 'grip',
+         'legL': [4, 6, 8], 'kneeL': [6], 'footL': 'flat', 'legR': [-6, 6, 8], 'kneeR': [4], 'footR': 'flat'}
+SHIELD = {'root': [8, 20, 0], 'spine': [16, 6, 14], 'chest': [12, 4, 16], 'neck': [14, 0, 10], 'head': [18, 0, 14],
+          'clavL': [20, 10], 'armL': [120, 40, 30], 'elbowL': [118], 'handL': [10, 0, 20], 'fingersL': 'open',
+          'armR': [20, 14, -10], 'elbowR': [40], 'fingersR': 'grip',
+          'legL': [26, 8, 8], 'kneeL': [34], 'footL': 'flat', 'legR': [-12, 8, 10], 'kneeR': [16], 'footR': 'flat'}
 
 
 def build():
@@ -57,9 +68,27 @@ def build():
     far_area = (-7000.0, 2400.0, 7000.0, 14000.0)
     S.ground(s, lambda x, y: H(x, y) * 1.2 - 1.0, (14000.0, 11600.0), (140, 120), SF.paint_desert(far_area, 2048, H, 0.0, cols, seed=33, ripples=False, crater=False, name='d04_far'),
              far_area, name='d04_far', loc=(0.0, 8200.0, 0.0))
-    camp, fire_at = SF.camp(s, (34.0, 18.0), H, cam, rot=200.0)
+    camp, fire_at = SF.camp(s, CAMP, H, cam, rot=150.0)
     fire = PR.Fire(s, 'd04_fire', tuple(fire_at), width=0.9, height=1.1, n=7, seed=4)
-    ball = FX.Fireball(s, 'd04_ball', hit + Vector((0, 0, 60.0)), T_HIT + 0.06, radius=520.0, n=40, seed=5, rise=700.0)
+    # Feuerschein des Lagers (additiv) / the camp's firelight (additive)
+    hm = W.sprite_mat('d04_camphalo', attr_col=True, add=True, shape='disc', keep=1.0)
+    hb = W.MeshB()
+    hb.card(tuple(fire_at + Vector((0, 0, 0.6))), 7.0, 4.0, tuple(cam), c('fire400', 'sunDusk', 0.4), mat=0, alpha=0.5)
+    hb.build(s, 'd04_camphalo', [hm], weld=False, shadow=False)
+    # Ziegen und ein Esel, die sich vor dem Blitz ducken / goats and a donkey cowering before the flash
+    R = np.random.default_rng(41)
+    mb = W.MeshB()
+    goat_c, dark_c = c('ink800', 'desert500', 0.35), c('ink900', 'xeno600', 0.2)
+    for kind, x, y, rot_ in (('goat', -3.0, -9.0, 40.0), ('goat', 12.0, -6.0, 70.0), ('goat', 15.5, -10.0, 10.0), ('goat', 18.0, -4.0, 120.0), ('goat', 9.0, -1.0, 200.0), ('donkey', -1.0, -13.5, 160.0)):
+        SF.beast(mb, kind, x, y, H(x, y) - 0.05, rot_, c(goat_c, 'rust600', 0.2 * R.random()), dark_c, R)
+    mb.build(s, 'd04_herd', [W.arch_mat(s, name='herd_mat')], ink=1.3, cam=cam)
+    from ... import people as PE
+    from ... import figure as F
+    sx, sy = CAMP[0] + 5.0, CAMP[1] - 9.0
+    shep = PE.person(s, 'oldman', loc=(sx, sy, H(sx, sy)), rot=0.0, pose=WATCH)
+    shep.track([(0.0, WATCH), (0.3, WATCH), (1.0, SHIELD, L.ease_io), (DUR, SHIELD)])
+    shep.update(0.0)
+    ball = FX.Fireball(s, 'd04_ball', hit + Vector((0, 0, 60.0)), T_HIT + 0.06, radius=520.0, n=48, seed=5, rise=700.0, core=True)
     # Lichtglocke des Einschlags (additiv) / light dome of the impact (additive)
     gm = W.sprite_mat('d04_dome', attr_col=True, add=True, shape='disc', keep=1.0)
     gl = W.MeshB()
@@ -75,6 +104,11 @@ def build():
                         c('desert300', 'fire400', 0.25), mode='flake', seed=11, sway=0.4, alpha=0.9)
     imp = FX.impact_frames(s, sky)
     W.haze(s, c('xeno600', 'fire400', 0.25), start=80.0, dist=3600.0, amount=0.85, hfloor=0.7, hscale=400.0, ink=0.6)
+    # trockene Bueschel auf der nahen Duene / dry tufts on the near dune
+    A.grass(s, H, (10.0, -14.0), 20.0, 46, (c('ink800', 'desert500', 0.25), c('desert500', 'fire400', 0.2)), seed=13, blade=(0.25, 0.55),
+            keep=lambda x, y: math.hypot(x - sx, y - sy) > 2.5 and math.hypot(x - CAMP[0], y - CAMP[1]) > 4.0)
+    # Lichtsaum vom Feuerball auf Hirte und Lager / rim light from the fireball on the shepherd and the camp
+    A.rim_units(s, d, A.lin(c('fire400', 'yellow400', 0.45)), width=0.7)
 
     def update(t):
         fr = int(round(t * L.FPS))
@@ -95,6 +129,7 @@ def build():
         debris.update(t)
         gust.update(t * (1.0 + 3.0 * L.seg(t, t_arr - 0.2, t_arr + 0.3)))
         fire.update(t)
+        shep.update(t)
         W.clock(t)
     s.on(update)
     return s

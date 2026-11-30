@@ -44,7 +44,8 @@ def build():
     key_v, dv = A.sun_rot(-176.0, 24.0)
     s.sunlight(rot=tuple(key_f))
     fire_l = (A.lin(c('sky800', 'rust600', 0.3)), A.lin(c('rust600', 'sunDusk', 0.55)), tuple(v * 1.05 for v in A.lin(c('sunDusk', 'paper50', 0.45))[:3]) + (1,))
-    flash_l = (A.lin(c('xeno600', 'sky800', 0.4)), A.lin(c('alienMoon300', 'zyrrViolet', 0.3)), tuple(v * 1.1 for v in A.lin(c('alienMoon100', 'flash100', 0.5))[:3]) + (1,))
+    # das fallende Licht: violettes Weiss (zyrrViolet / flash100), Schatten tief violett / the falling light: violet white, shadows deep violet
+    flash_l = (A.lin(c('xeno600', 'zyrrViolet', 0.45)), A.lin(c('alienMoon300', 'zyrrViolet', 0.45)), tuple(v * 1.25 for v in A.lin(c('zyrrViolet', 'flash100', 0.72))[:3]) + (1,))
     s.toon.set_light(*fire_l)
     s.toon.t1.default_value, s.toon.t2.default_value = 0.02, 0.3
     # Nachthimmel: schmaler Ausschnitt, damit die Sterne scharf bleiben / night sky: a narrow range so the stars stay sharp

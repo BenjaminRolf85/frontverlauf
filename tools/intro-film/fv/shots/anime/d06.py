@@ -31,6 +31,11 @@ SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 SUN = (5.0, 10.5)
 STAGE = Vector((0.0, 16.0, 2.24))      # Treppenkopf: Malachar / top of the steps: Malachar
 TOWER = Vector((11.0, 42.0, 0.0))
+# langsame Zufahrt auf Malachar: von unten zwischen den Knienden nach vorn, Brennweite waechst / slow push in on Malachar
+CAM0, CAM1 = Vector((-1.3, 2.4, 0.75)), Vector((-0.7, 7.2, 1.9))
+AIM0, AIM1 = Vector((1.4, 16.0, 5.0)), Vector((0.25, 16.0, 3.6))
+LENS0, LENS1 = 44.0, 52.0
+c = A.cmix
 
 
 def red_sky(s, centre):
@@ -69,38 +74,172 @@ def red_sky(s, centre):
                         {'el': 0.25, 'amp': 0.8, 'waves': 7, 'seed': 8, 'col': c('ink900', 'vesperBlood', 0.4), 'rim': c('red500', 'fire400', 0.4)}])
 
 
+def rprism(mb, x, y, w, d, z0, h, r, batter, color, mat, cap=None, seg=3, bay=2.6, floor=3.0):
+    """
+    Lehmkoerper: Grundriss als Rechteck mit runden Ecken, Waende leicht geboescht (oben um batter eingerueckt), Deckel.
+    An adobe body: footprint a rectangle with round corners, walls slightly battered (inset by batter at the top), a lid.
+    """
+    def ring(inset, z):
+        pts = []
+        hw, hd, rr = w / 2 - inset, d / 2 - inset, max(0.05, r - inset * 0.5)
+        for cx, cy, a0 in ((hw - rr, -hd + rr, -90.0), (hw - rr, hd - rr, 0.0), (-hw + rr, hd - rr, 90.0), (-hw + rr, -hd + rr, 180.0)):
+            for k in range(seg + 1):
+                a = math.radians(a0 + 90.0 * k / seg)
+                pts.append((x + cx + math.cos(a) * rr, y + cy + math.sin(a) * rr, z))
+        return pts
+    lo, hi = ring(0.0, z0), ring(batter, z0 + h)
+    n = len(lo)
+    u = 0.0
+    for k in range(n):
+        a, b, c_, d_ = lo[k], lo[(k + 1) % n], hi[(k + 1) % n], hi[k]
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        mb.face([a, b, c_, d_], color, mat, [(u / bay, z0 / floor), ((u + ln) / bay, z0 / floor), ((u + ln) / bay, (z0 + h) / floor), (u / bay, (z0 + h) / floor)])
+        u += ln
+    if cap is not False:
+        mb.face(hi, cap if cap is not None else color, 0)
+    return hi
+
+
+def adobe_house(mb, x, y, w, d, h, cols, R, stairs=0, awning=True, niche=True, mat=0):
+    """
+    Lehmhaus: runde Kanten, geboeschte Waende, Bruestung mit gerundeter Krone, Deckenbalken ragen aus der Front, dunkle
+    Tuer mit Bogen und Sturz, eine Nische mit Kerzen, ein Sonnensegel auf zwei Stangen, eine Aussentreppe aufs Dach.
+    Die Front zeigt nach -y. Rueckgabe: Kerzenorte. / an adobe house: round edges, battered walls, a parapet with a
+    rounded crown, ceiling beams sticking out of the front, a dark door with an arch and a lintel, a niche with candles,
+    a sun sail on two poles, an outside stair onto the roof. The front faces -y. Returns candle places.
+    """
+    adobe, dark, wood, cloth, cloth2 = cols
+    rprism(mb, x, y, w, d, 0.0, h, 0.6, 0.16, adobe, mat, cap=c(adobe, dark, 0.25))
+    # Bruestung mit gerundeter Krone / parapet with a rounded crown
+    rprism(mb, x, y, w - 0.3, d - 0.3, h, 0.45, 0.5, 0.04, c(adobe, dark, 0.06), mat, cap=False)
+    rprism(mb, x, y, w - 0.38, d - 0.38, h + 0.45, 0.14, 0.46, 0.12, c(adobe, 'paper50', 0.08), 0, cap=c(adobe, dark, 0.3))
+    y0 = y - d / 2
+    mb.ink = 0.45
+    for k in range(int(w / 1.3)):
+        bx = x - w / 2 + 0.7 + k * 1.3
+        mb.tube((bx, y0 + 0.4, h - 0.45), (bx, y0 - 0.65 - 0.15 * (k % 2), h - 0.5), 0.11, wood, n=5)
+    mb.ink = 1.0
+    # Tuer: dunkle Flaeche mit Bogen, Holzsturz / door: a dark face with an arch, a wooden lintel
+    dx = x + R.uniform(-0.25, 0.25) * w
+    door = [(dx - 0.55, y0 - 0.03, 0.0), (dx + 0.55, y0 - 0.03, 0.0)] + [(dx + 0.55 * math.cos(math.radians(a)), y0 - 0.03, 1.75 + 0.45 * math.sin(math.radians(a))) for a in range(0, 181, 30)]
+    mb.face(door, dark, 0)
+    mb.box(dx - 0.8, y0 - 0.16, 2.25, dx + 0.8, y0 + 0.05, 2.42, wood, 0)
+    candles = []
+    if niche:
+        nx = dx + (1.3 if dx < x else -1.3)
+        if abs(nx - x) < w / 2 - 0.6:
+            pts = [(nx - 0.28, y0 - 0.03, 1.25), (nx + 0.28, y0 - 0.03, 1.25)] + [(nx + 0.28 * math.cos(math.radians(a)), y0 - 0.03, 1.7 + 0.28 * math.sin(math.radians(a))) for a in range(0, 181, 45)]
+            mb.face(pts, c(dark, 'vesperBlood', 0.2), 0)
+            for k, cxo in enumerate((-0.13, 0.0, 0.13)):
+                hgt = 0.1 + 0.05 * (k % 2)
+                mb.box(nx + cxo - 0.025, y0 - 0.1, 1.25, nx + cxo + 0.025, y0 - 0.05, 1.25 + hgt, c('paper200', 'desert300', 0.3), 0)
+                candles.append((nx + cxo, y0 - 0.075, 1.25 + hgt + 0.04))
+    if awning:
+        # Sonnensegel: Bahnen in zwei Farben, durchhaengend / sun sail: lanes in two colours, sagging
+        ax = x + (R.uniform(0.1, 0.3) if dx < x else -R.uniform(0.1, 0.3)) * w
+        aw, out = R.uniform(2.2, 3.2), R.uniform(1.4, 2.0)
+        n = 6
+        for k in range(n):
+            u0, u1 = k / n, (k + 1) / n
+            sag = lambda u: -0.14 * math.sin(math.pi * u)
+            pts = [(ax - aw / 2 + aw * u0, y0 - 0.05, 2.6), (ax - aw / 2 + aw * u1, y0 - 0.05, 2.6), (ax - aw / 2 + aw * u1, y0 - out, 2.15 + sag(u1)), (ax - aw / 2 + aw * u0, y0 - out, 2.15 + sag(u0))]
+            mb.face(pts, cloth if k % 2 else cloth2, 0)
+        mb.ink = 0.4
+        for sx in (-1, 1):
+            mb.tube((ax + sx * aw / 2, y0 - out, 0.0), (ax + sx * aw / 2, y0 - out, 2.25), 0.04, wood, n=4)
+        mb.ink = 1.0
+    if stairs:
+        # Aussentreppe an der Seitenwand aufs Dach / outside stair on the side wall onto the roof
+        sx = x + stairs * (w / 2 + 0.45)
+        nst = int(h / 0.32)
+        for k in range(nst):
+            yy = y + d / 2 - 0.6 - k * 0.34
+            mb.box(sx - 0.45, yy - 0.34, 0.0, sx + 0.45, yy, (k + 1) * 0.32, c(adobe, dark, 0.12 * (k % 2)), 0)
+    return candles
+
+
 def village(s, cam, pal):
     """
-    Pilgerdorf: Glockenturm aus Lehm mit offener Glockenstube, Treppe mit Plattform, flache Lehmhaeuser mit dunklen Tueren,
-    Stoffbahnen, Stangen. / pilgrim village: an adobe bell tower with an open belfry, steps with a platform, flat adobe
-    houses with dark doors, cloth awnings, poles.
+    Pilgerdorf: Glockenturm aus Lehm (Sockel, geboeschter Schaft mit Strebepfeilern, Balkenkranz, Glockenstube mit
+    Boegen auf vier Pfeilern, Glockenbalken, Rippenkuppel, Laterne, Spitze mit dem Glutzeichen), Treppe mit Plattform,
+    Lehmhaeuser mit runden Kanten, Balken, Tueren, Nischen mit Kerzen, Sonnensegeln und Aussentreppen.
+    Pilgrim village: an adobe bell tower (plinth, battered shaft with buttresses, a ring of beams, a belfry with arches
+    on four piers, a bell beam, a ribbed dome, a lantern, a spire with the ember sign), steps with a platform, adobe
+    houses with round edges, beams, doors, niches with candles, sun sails and outside stairs.
     """
     c = A.cmix
     R = np.random.default_rng(7)
     mats = S.facade_mats(s, glass=c('ink900', 'vesperBlood', 0.3), win_cols=('fire400', 'yellow400', 'fire400', 'sunDusk', 'fire400'))
     mb = W.MeshB()
     adobe, adobe2, dark, wood = pal
+    plain = S.MAT['plain']
     # Treppe und Plattform / steps and platform
     for i in range(8):
         w_ = 8.0 - i * 0.4
-        mb.box(STAGE.x - w_ / 2, STAGE.y - 4.6 + i * 0.5, 0.0, STAGE.x + w_ / 2, STAGE.y + 4.0, 0.28 * (i + 1), c(adobe, dark, 0.08 * (i % 2)), S.MAT['plain'], bay=2.0, floor=1.0)
-    # Glockenturm: Schaft, Gesims, Glockenstube mit Bogen (Saeulen an den Ecken), Kuppel, Spitze / bell tower
+        mb.box(STAGE.x - w_ / 2, STAGE.y - 4.6 + i * 0.5, 0.0, STAGE.x + w_ / 2, STAGE.y + 4.0, 0.28 * (i + 1), c(adobe, dark, 0.08 * (i % 2)), plain, bay=2.0, floor=1.0)
     tx, ty = TOWER.x, TOWER.y
-    mb.box(tx - 2.8, ty - 2.8, 0.0, tx + 2.8, ty + 2.8, 6.5, adobe, S.MAT['slit'], bay=2.8, floor=3.2)
-    mb.box(tx - 3.1, ty - 3.1, 6.5, tx + 3.1, ty + 3.1, 7.1, adobe2, 0)
+    # Sockel, Schaft, Strebepfeiler / plinth, shaft, buttresses
+    rprism(mb, tx, ty, 7.4, 7.4, 0.0, 1.0, 0.5, 0.1, c(adobe2, dark, 0.15), plain)
+    rprism(mb, tx, ty, 5.8, 5.8, 1.0, 5.5, 0.5, 0.3, adobe, S.MAT['slit'], bay=2.8, floor=3.2)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            mb.box(tx + sx * 2.9 - 0.45, ty + sy * 2.9 - 0.45, 7.1, tx + sx * 2.9 + 0.45, ty + sy * 2.9 + 0.45, 12.1, adobe, 0)
-    mb.box(tx - 3.1, ty - 3.1, 12.1, tx + 3.1, ty + 3.1, 12.9, adobe2, 0)
-    mb.revolve(tx, ty, [(3.0, 12.9), (2.8, 14.1), (2.2, 15.3), (1.2, 16.3), (0.01, 16.9)], c(adobe, 'vesperBlood', 0.25), n=16)
+            mb.push(tx + sx * 2.7, ty + sy * 2.7, 1.0)
+            mb.frustum(-0.7, -0.7, 0.7, 0.7, 0.0, 4.6, 0.45, c(adobe, dark, 0.1))
+            mb.pop()
+    # Balkenkranz und Gesims / ring of beams and cornice
+    rprism(mb, tx, ty, 6.4, 6.4, 6.5, 0.6, 0.4, -0.12, adobe2, plain)
+    mb.ink = 0.45
+    for k in range(5):
+        for sx, sy, ax_ in ((0, -1, 'x'), (0, 1, 'x'), (-1, 0, 'y'), (1, 0, 'y')):
+            o = -2.4 + k * 1.2
+            px, py = (tx + o, ty + sy * 3.2) if ax_ == 'x' else (tx + sx * 3.2, ty + o)
+            dx_, dy_ = (0, sy * 0.8) if ax_ == 'x' else (sx * 0.8, 0)
+            mb.tube((px - dx_ * 0.6, py - dy_ * 0.6, 6.75), (px + dx_, py + dy_, 6.75), 0.11, wood, n=5)
+    mb.ink = 1.0
+    # Glockenstube: vier Pfeiler, Boegen aus Keilsteinen / belfry: four piers, arches of voussoirs
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            rprism(mb, tx + sx * 2.55, ty + sy * 2.55, 1.1, 1.1, 7.1, 5.0, 0.3, 0.05, adobe, plain)
+    for side in range(4):
+        for k in range(11):
+            a0, a1 = math.pi * k / 11, math.pi * (k + 1) / 11
+            rr = 2.0
+            for a in ((a0 + a1) / 2,):
+                u = -math.cos(a) * rr
+                zc = 10.1 + math.sin(a) * rr
+                if side in (0, 1):
+                    px, py = tx + u, ty + (-2.55 if side == 0 else 2.55)
+                    mb.box(px - 0.3, py - 0.5, zc - 0.22, px + 0.3, py + 0.5, zc + 0.22, c(adobe2, dark, 0.1 * (k % 2)), 0)
+                else:
+                    px, py = tx + (-2.55 if side == 2 else 2.55), ty + u
+                    mb.box(px - 0.5, py - 0.3, zc - 0.22, px + 0.5, py + 0.3, zc + 0.22, c(adobe2, dark, 0.1 * (k % 2)), 0)
+    # Glockenbalken quer durch die Stube / bell beam across the belfry
+    mb.box(tx - 3.0, ty - 0.22, 11.95, tx + 3.0, ty + 0.22, 12.35, wood, 0)
+    rprism(mb, tx, ty, 6.6, 6.6, 12.1, 0.8, 0.4, -0.14, adobe2, plain)
+    # Rippenkuppel, Laterne, Spitze / ribbed dome, lantern, spire
+    dome = [(3.0, 12.9), (2.85, 13.9), (2.4, 14.9), (1.6, 15.8), (0.7, 16.4), (0.01, 16.6)]
+    mb.revolve(tx, ty, dome, c(adobe, 'vesperBlood', 0.25), n=24)
     mb.ink = 0.5
-    mb.tube((tx, ty, 16.9), (tx, ty, 20.0), 0.08, c('brass400', 'ink700', 0.3), n=6)
+    for k in range(8):
+        a = k / 8 * 2 * math.pi
+        pts = [Vector((tx + math.cos(a) * (r_ + 0.06), ty + math.sin(a) * (r_ + 0.06), z_)) for r_, z_ in dome[:-1]]
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            mb.tube(p0, p1, 0.1, c(adobe2, 'fire400', 0.15), n=4)
+    mb.ink = 1.0
+    for k in range(6):
+        a = k / 6 * 2 * math.pi
+        mb.tube((tx + math.cos(a) * 0.55, ty + math.sin(a) * 0.55, 16.4), (tx + math.cos(a) * 0.55, ty + math.sin(a) * 0.55, 17.4), 0.07, adobe2, n=4)
+    mb.revolve(tx, ty, [(0.75, 17.4), (0.6, 17.8), (0.01, 18.1)], c(adobe, 'vesperBlood', 0.35), n=12)
+    mb.ink = 0.5
+    mb.tube((tx, ty, 18.0), (tx, ty, 20.0), 0.08, c('brass400', 'ink700', 0.3), n=6)
     mb.ink = 1.0
     # Ring mit Zacken (Zeichen der Glut) an der Spitze / ring with points (the ember sign) on the spire
     for k in range(8):
         a = k / 8 * 2 * math.pi
         mb.tube((tx + math.cos(a) * 0.5, ty, 19.4 + math.sin(a) * 0.5), (tx + math.cos(a) * 0.9, ty, 19.4 + math.sin(a) * 0.9), 0.06, c('brass400', 'fire400', 0.3), n=4)
     # Haeuser links und rechts in zwei Reihen / houses left and right in two rows
+    cloth = (c('red700', 'vesperBlood', 0.2), c('desert300', 'fire400', 0.25))
+    candles = []
     for row, (y0, n_) in enumerate(((22.0, 5), (38.0, 7))):
         for i in range(n_):
             for side in (-1, 1):
@@ -110,17 +249,15 @@ def village(s, cam, pal):
                 if abs(x - TOWER.x) < 7.5 and abs(y - TOWER.y) < 7.5:
                     continue
                 col = adobe if (i + row) % 2 else adobe2
-                mb.box(x - w_ / 2, y - d_ / 2, 0.0, x + w_ / 2, y + d_ / 2, h_, col, S.MAT['res'] if i % 3 else S.MAT['plain'], bay=2.6, floor=3.0, top=c(col, dark, 0.2))
-                mb.dens = 0.3
-                # Bruestung auf dem Dach, Holzbalken ragen heraus / parapet on the roof, wooden beams stick out
-                mb.box(x - w_ / 2, y - d_ / 2, h_, x + w_ / 2, y - d_ / 2 + 0.3, h_ + 0.5, c(col, dark, 0.1), 0)
-                mb.ink = 0.4
-                for k in range(3):
-                    bx = x - w_ / 2 + w_ * (k + 0.5) / 3
-                    mb.tube((bx, y - d_ / 2 + 0.2, h_ - 0.5), (bx, y - d_ / 2 - 0.6, h_ - 0.5), 0.12, wood, n=4)
-                mb.ink = 1.0
+                candles += adobe_house(mb, x, y, w_, d_, h_, (col, dark, wood, cloth[(i + side) % 2], cloth[(i + side + 1) % 2]), R, stairs=(side if (i + row) % 2 == 0 else 0), mat=plain,
+                                       awning=row == 0 or i < 2)
     ob = mb.build(s, 'd06_village', mats, ink=1.2, cam=cam)
-    return ob
+    # Kerzenflammen in den Nischen (leuchtend, eigenes Netz ohne Tusche) / candle flames in the niches
+    fm = W.MeshB()
+    for p in candles:
+        fm.revolve(p[0], p[1], [(0.01, p[2] - 0.03), (0.03, p[2] + 0.02), (0.01, p[2] + 0.09)], c('yellow400', 'flash100', 0.4), n=6, emit=1.0)
+    fm.build(s, 'd06_candles', [W.arch_mat(s, name='candle_mat')], ink=None)
+    return ob, candles
 
 
 class Bell:
@@ -165,7 +302,7 @@ def build():
     for x, y in ((-7.0, 6.0), (6.5, 9.0)):
         cv.disc((x, y), 1.4, c('ash600', 'ink800', 0.4), 0.9, soft=0.5)
     S.ground(s, lambda x, y: 0.0, (160.0, 132.0), (4, 4), cv.image('d06_ground'), area, name='d06_ground', loc=(0.0, 54.0, 0.0))
-    village(s, cam, pal)
+    village_ob, candles = village(s, cam, pal)
     bell = Bell(s, cam)
     # Malachar auf der Plattform / Malachar on the platform
     mal = SFF.make(s, 'vesper', loc=tuple(STAGE), rot=-4.0, pose=PS.MALACHAR_LIFT, t=0.0)
@@ -178,7 +315,9 @@ def build():
     for r, (y, n, gap) in enumerate(rows):
         for i in range(n):
             x = (i - (n - 1) / 2) * gap + R.uniform(-0.3, 0.3) + (0.6 if r % 2 else 0.0)
-            if (abs(x - cam.x) < 1.0 and y < 5.0) or (r == 0 and x > -0.8) or (r == 1 and x > 0.8):
+            # frei fuer die Zufahrt: niemand nahe der Kamerabahn / clear for the push: nobody near the camera path
+            cx_ = CAM0.x + (CAM1.x - CAM0.x) * L.clamp((y - CAM0.y) / (CAM1.y - CAM0.y))
+            if (abs(x - cx_) < 1.7 and y < CAM1.y + 1.6) or (r == 0 and x > -0.8) or (r == 1 and x > 0.8):
                 continue
             ph = R.uniform(0, 1)
             f = SFF.cultist(s, loc=(x, y + R.uniform(-0.3, 0.3), 0.0), rot=math.degrees(math.atan2(-x, -(STAGE.y - y))) + R.uniform(-8, 8), pose=PS.CULT_BOW,
@@ -189,6 +328,13 @@ def build():
         rot_ = (62.0 if x < 0 else -62.0) + (i % 2) * 8.0
         f = SFF.cultist(s, loc=(x, y, 0.0), rot=rot_, pose=PS.CULT_UP if i % 2 else PS.CULT_PRAY, crowd=False, height=1.74, name='side%d' % i)
         cult.append((f, 0.3 * i, 2))
+    # zwei Akolythen knien auf den Stufen zu beiden Seiten, der Menge (und der Kamera) zugewandt: die Knochenmasken im
+    # Fackellicht / two acolytes kneel on the steps at both sides, facing the crowd (and the camera): the bone masks
+    for i, (x, y, dr) in enumerate(((-2.7, 12.95, 18.0), (2.6, 12.95, -18.0))):
+        z = 0.28 * 4
+        rot_ = math.degrees(math.atan2(CAM1.x - x, -(CAM1.y - y))) + dr
+        f = SFF.cultist(s, loc=(x, y, z), rot=rot_, pose=PS.CULT_UP, crowd=False, height=1.74, name='turn%d' % i)
+        cult.append((f, 0.55 + 0.3 * i, 1))
     # Fackeln an Stangen beiderseits der Treppe / torches on poles on both sides of the steps
     torches = []
     tm = W.MeshB()
@@ -204,9 +350,24 @@ def build():
     LD.finish(s, sdir, LD.lin('red700', 'fire400', 0.3), LD.lin('fire400', 'yellow400', 0.4), LD.lin('vesperBlood', 'fire400', 0.3), haze_range=(20.0, 260.0, 0.6), rim_width=0.45, bounce_amount=0.2)
     W.haze(s, c('red700', 'fire400', 0.35), start=30.0, dist=420.0, amount=0.8, hfloor=0.6, hscale=40.0, ink=0.7)
 
+    # gluehende Augen: zwei additive Punkte, die dem Kopf folgen / glowing eyes: two additive dots following the head
+    em = W.sprite_mat('d06_eyes', attr_col=True, add=True, shape='disc', keep=1.0)
+    eb = W.MeshB()
+    for sx in (-1, 1):
+        eb.card((sx * 0.036, 0.0, 0.0), 0.06, 0.035, (0.0, -10.0, 0.0), c('yellow400', 'flash100', 0.5), mat=0, alpha=1.0)
+        eb.card((sx * 0.036, -0.002, 0.0), 0.2, 0.12, (0.0, -10.0, 0.0), c('fire400', 'yellow400', 0.4), mat=0, alpha=0.5)
+    eyes_ob = eb.build(s, 'd06_eyes', [em], weld=False, shadow=False)
+
     def update(t):
-        s.look(cam + Vector((0.0, 0.25 * L.ease_io(t / DUR), 0.04 * L.ease_io(t / DUR))), aim)
+        p = L.ease_io(L.clamp(t / DUR))
+        s.cam.data.lens = LENS0 + (LENS1 - LENS0) * p
+        s.look(CAM0.lerp(CAM1, p), AIM0.lerp(AIM1, p))
         mal.update(t)
+        e = mal.world('eyes')
+        eyes_ob.location = e + Vector((0.0, -0.13, 0.0))
+        eyes_ob.rotation_euler = (0.0, 0.0, math.radians(-4.0))
+        k_eye = L.clamp((t - 0.95) / 0.2)
+        L.hide(eyes_ob, k_eye <= 0.0)
         bell.update(t)
         for f, ph, r in cult:
             # Wellen des Jubels: niederwerfen und Arme heben, versetzt je Reihe / waves of rejoicing: prostrate and raise the arms, offset per row

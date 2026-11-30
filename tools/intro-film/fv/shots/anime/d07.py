@@ -28,7 +28,7 @@ from ... import world as W
 DUR = 3.0
 T_EYE, T_HEAD0, T_HEAD1, T_SCREEN = 0.35, 0.7, 1.7, 1.55
 HERO = Vector((0.0, 0.0, 0.0))
-SCREEN = Vector((0.0, 12.0, 5.0))
+SCREEN = Vector((-4.5, 12.0, 4.6))      # links hinter dem Helden, ganz im Bild / left behind the hero, wholly in frame
 
 
 def hall(s, cam):
@@ -69,7 +69,7 @@ def hall(s, cam):
     mb.ink = 1.0
     # Rechenkerne: hohe Zylinder mit leuchtenden Ringen zwischen den Schraenken, Rohre an den Waenden
     # computing cores: tall cylinders with glowing rings between the cabinets, pipes along the walls
-    cores = [(side * 8.6, 3.8 + k * 7.2) for side in (-1, 1) for k in range(5)] + [(-3.0, 7.5), (3.2, 8.4), (-2.4, 16.0), (2.6, 17.0)]
+    cores = [(side * 8.6, 3.8 + k * 7.2) for side in (-1, 1) for k in range(5)] + [(3.2, 8.4)]
     for k, (cx, cy) in enumerate(cores):
         mb.revolve(cx, cy, [(1.1, 0.0), (1.1, 0.6), (0.9, 0.8), (0.9, 8.4), (1.1, 8.6), (1.1, 9.6)], steel, n=16, smooth=False)
         for z in np.arange(1.4, 8.2, 1.1):
@@ -82,8 +82,36 @@ def hall(s, cam):
     mb.ink = 1.0
     # Decke und Rueckwand mit Schirmrahmen / ceiling and back wall with the screen frame
     mb.box(-10.0, -6.0, 10.0, 10.0, 36.0, 10.4, dark, 0)
-    mb.box(-10.0, SCREEN.y + 0.6, 0.0, 10.0, SCREEN.y + 1.0, 10.0, dark, S.MAT['plain'], bay=2.0, floor=2.0)
+    # Rueckwand nur hinter dem Schirm; rechts geht die Halle weiter bis zur Stirnwand / back wall only behind the screen; on the right the hall goes on
+    mb.box(-10.0, SCREEN.y + 0.6, 0.0, -1.2, SCREEN.y + 1.0, 10.0, dark, S.MAT['plain'], bay=2.0, floor=2.0)
+    mb.dens = 0.4
+    mb.box(-10.0, 35.0, 0.0, 10.0, 35.4, 10.0, steel, S.MAT['slit'], bay=0.9, floor=1.2)
+    mb.dens = 0.5
     mb.box(SCREEN.x - 2.8, SCREEN.y + 0.3, SCREEN.z - 1.8, SCREEN.x + 2.8, SCREEN.y + 0.6, SCREEN.z + 1.8, edge, 0)
+    # Kabel am Boden: von den Kernen zum Helden und zu den Nischen, einige mit Leuchtader / cables on the floor
+    mb.ink = 0.5
+    for i, (a, b) in enumerate((((3.2, 8.4), (0.25, 0.1)), ((-8.6, 3.8), (-0.3, -0.1)), ((8.6, 11.0), (0.4, 0.3)), ((-8.6, 11.0), (-4.3, 9.2)), ((8.6, 3.8), (4.3, 5.6)),
+                                  ((3.2, 8.4), (4.3, 16.4)), ((-8.6, 18.2), (-4.3, 16.4)), ((-1.0, 12.4), (0.0, 0.2)))):
+        pts = []
+        for u in np.linspace(0, 1, 12):
+            x = a[0] + (b[0] - a[0]) * u + 0.6 * math.sin(u * 6.0 + i) * math.sin(math.pi * u)
+            y = a[1] + (b[1] - a[1]) * u + 0.4 * math.cos(u * 5.0 + i * 2) * math.sin(math.pi * u)
+            pts.append(Vector((x, y, 0.07 + 0.03 * (i % 3))))
+        for k, (p0, p1) in enumerate(zip(pts[:-1], pts[1:])):
+            mb.tube(p0, p1, 0.07 if i % 2 else 0.05, dark, n=6)
+        if i % 3 == 0:
+            for p0, p1 in zip(pts[:-1], pts[1:]):
+                mb.tube(p0 + Vector((0, 0, 0.06)), p1 + Vector((0, 0, 0.06)), 0.012, 'nexusGlow', n=4, emit=1.0)
+    # Gestelle mit Ersatzteilen an der rechten Wand hinten / racks with spare parts at the back right
+    mb.ink = 0.4
+    for k in range(3):
+        y = 20.0 + k * 3.0
+        for z in (0.0, 1.6, 3.2, 4.8):
+            mb.box(4.4, y - 1.2, z, 5.6, y + 1.2, z + 0.12, edge, 0)
+        for dy in (-1.2, 1.2):
+            mb.tube((4.45, y + dy, 0.0), (4.45, y + dy, 5.0), 0.05, edge, n=4)
+            mb.tube((5.55, y + dy, 0.0), (5.55, y + dy, 5.0), 0.05, edge, n=4)
+    mb.ink = 1.0
     ob = mb.build(s, 'd07_hall', mats, ink=0.9, cam=cam)
     # Boden: Platten mit Fugen, Glanz der Lichter / floor: plates with joints, gleam of the lights
     area = (-12.0, -8.0, 12.0, 38.0)
@@ -95,6 +123,14 @@ def hall(s, cam):
     cv.line((0.0, -8.0), (0.0, 38.0), 0.12, c('nexusSteel', 'nexusGlow', 0.4), 0.8)
     for side in (-1, 1):
         cv.line((side * 4.6, -8.0), (side * 4.6, 38.0), 0.6, c('nexusSteel', 'ink800', 0.5), 0.5, soft=0.3)
+    # gemalte Spiegelungen auf dem glatten Boden: Lichtstreifen von jedem Leuchtring und vom Schirm zur Kamera hin
+    # painted reflections on the polished floor: light streaks from every glowing ring and from the screen towards the camera
+    refl = c('nexusGlow', 'ink800', 0.45)
+    for cx, cy in [(side * 8.6, 3.8 + k * 7.2) for side in (-1, 1) for k in range(5)] + [(3.2, 8.4)]:
+        for dx in (-0.55, 0.0, 0.55):
+            cv.line((cx + dx, cy - 0.9), (cx + dx * 1.4, cy - 4.5), 0.16 if dx else 0.28, refl, 0.65, soft=0.12)
+    for dx in np.linspace(-2.4, 2.4, 9):
+        cv.line((SCREEN.x + dx, SCREEN.y - 0.2), (SCREEN.x + dx * 1.15, SCREEN.y - 7.5), 0.22, c('nexusGlow', 'ink800', 0.3), 0.55, soft=0.15)
     S.ground(s, lambda x, y: 0.0, (24.0, 46.0), (4, 4), cv.image('d07_floor'), area, name='d07_floor', loc=(0.0, 15.0, 0.0))
     return ob
 
@@ -124,14 +160,20 @@ def build():
     proto = SFF.make(s, 'nexus', loc=(0.0, -50.0, 0.0), rot=0.0, pose=PS.NEXUS_SLEEP, t=0.0)
     frames = [proto.bake(ink_px=(s.px(9.0), s.px_out(9.0)))]
     proto.hide(True)
+    # Titan im Hintergrund rechts, abgeschaltet / a titan at the back right, switched off
+    titan = L.unit(s, 'titan_nexus', loc=(2.6, 24.0, 0.0), rot=195.0, scale=1.3)
     rows = []
     for side in (-1, 1):
         for k in range(8):
             y = 2.0 + k * 3.6
             rows.append(F.Baked(s, frames, loc=(side * 4.3, y, 0.0), rot=-side * 90.0 + 180.0 * 0, scale=proto.scale, name='andro%d_%d' % (side, k)))
     # Lichtkegel von der Decke (additiv), Staub im Licht / light cones from the ceiling (additive), dust in the light
-    AT.shafts(s, [((0.0, 1.0, 10.0), (0.0, 0.5, 0.0), 0.6, 3.2), ((-4.3, 9.2, 10.0), (-4.3, 9.2, 0.0), 0.4, 2.2), ((4.3, 16.4, 10.0), (4.3, 16.4, 0.0), 0.4, 2.2)],
-              c('nexusSteel', 'nexusGlow', 0.3), alpha=0.12, name='d07_shafts')
+    AT.shafts(s, [((0.0, 1.0, 10.0), (0.0, 0.5, 0.0), 0.6, 3.2), ((-4.3, 9.2, 10.0), (-4.3, 9.2, 0.0), 0.4, 2.2), ((4.3, 16.4, 10.0), (4.3, 16.4, 0.0), 0.4, 2.2),
+                  ((-2.0, 5.0, 10.0), (-1.2, 6.2, 0.0), 0.5, 2.6), ((2.4, 11.0, 10.0), (3.0, 12.0, 0.0), 0.5, 2.8), ((-1.0, 20.0, 10.0), (-0.4, 21.0, 0.0), 0.6, 3.0)],
+              c('nexusSteel', 'nexusGlow', 0.45), alpha=0.24, name='d07_shafts')
+    # kalter Dunst zwischen den Tiefenschichten / cold haze between the depth layers
+    for y, a in ((6.0, 0.12), (11.0, 0.14), (19.0, 0.18)):
+        AT.haze_bank(s, (-10.0, y), (10.0, y), 0.0, 6.0, c('nexusSteel', 'ink900', 0.35), alpha=a, name='d07_bank')
     dust = AT.Particles(s, 'd07_dust', 120, ((-2.5, -1.5, 0.2), (2.5, 3.0, 6.0)), (0.05, 0.02, 0.04), (0.006, 0.014), c('nexusIce', 'nexusSteel', 0.4), mode='flake', seed=5, sway=0.2, alpha=0.6, shape='disc')
     LD.finish(s, sdir, LD.lin('ink900', 'nexusSteel', 0.15), LD.lin('nexusGlow', 'nexusIce', 0.3), LD.lin('nexusSteel', 'ink900', 0.4), haze_range=(6.0, 60.0, 0.75), rim_width=0.4, bounce_amount=0.2)
     W.haze(s, c('ink900', 'nexusSteel', 0.2), start=4.0, dist=30.0, amount=0.85, hfloor=1.0, hscale=20.0, ink=0.5)
@@ -146,8 +188,8 @@ def build():
             L.hide(ob, k != on)
         e = hero.world('eyes')
         p = L.ease_io(L.seg(t, 0.2, DUR))
-        pos = cam0.lerp(e + Vector((0.25, -1.35, -0.05)), p)
-        tgt = Vector((0.0, 0.0, 1.25)).lerp(e + Vector((0.0, 0.0, 0.02)), p)
+        pos = cam0.lerp(e + Vector((0.3, -1.45, -0.08)), p)
+        tgt = Vector((0.0, 0.0, 1.25)).lerp(e + Vector((-0.42, 0.0, 0.14)), p)
         s.look(pos, tgt)
         dust.update(t)
         W.clock(t)

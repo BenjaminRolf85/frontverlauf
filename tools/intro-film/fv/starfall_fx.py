@@ -116,6 +116,110 @@ class Streaks:
         self.hme.update()
 
 
+def flame_atlas(name, cols, n=6, size=(160, 512), seed=3):
+    """
+    Gezeichnete Flammenzungen, n Varianten nebeneinander: Umriss mit gewellten Raendern und zwei bis drei Spitzen, drei
+    flache Toene (aussen rot, Mitte orange, Kern gelb-weiss), dunkle Tuschekante aussen; Fuss unten (v = 0), Spitze oben.
+    Rueckgabe (Bild, UV-Rechtecke). / drawn flame tongues, n variants side by side: an outline with wavy edges and two to
+    three tips, three flat tones (red outside, orange middle, yellow-white core), a dark ink edge outside; the root at the
+    bottom (v = 0), the tip on top. Returns (picture, uv rectangles).
+    """
+    w, h = size
+    R = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    V_ = 1.0 - (yy + 0.5) / h          # 0 Fuss, 1 Spitze / 0 root, 1 tip
+    U = ((xx + 0.5) / w - 0.5) * w / h * 3.2   # quer in Laengeneinheiten (Karte 1 : 3.2) / across in length units
+
+    def tongue(u, v, ln, wd, ph, sway):
+        """Zunge: Fuss bei v = 0, Spitze bei v = ln; Bauch tief, gewellte Raender / tongue: root at v = 0, tip at v = ln"""
+        t = np.clip(v / ln, 0, 1)
+        half = wd * (1 - t) ** 0.85 * (0.55 + 0.45 * np.sin(math.pi * np.clip(t * 1.7, 0, 1))) + 0.06 * wd * np.sin(t * 11.0 + ph) * t
+        cx = sway * np.sin(t * 3.6 + ph) * t ** 1.4
+        return (v >= 0) & (v <= ln) & (np.abs(u - cx) < half)
+    tiles = []
+    for k in range(n):
+        ph, sw = R.uniform(0, 6.28), R.uniform(0.08, 0.16)
+        licks = [(R.uniform(0.2, 0.5), R.choice([-1, 1]) * R.uniform(0.25, 0.5), R.uniform(0.3, 0.45)) for _ in range(int(R.integers(1, 4)))]
+
+        def shape(sc_l, sc_w):
+            m = tongue(U, V_, 0.98 * sc_l, 0.42 * sc_w, ph, sw)
+            for vr, ang, ln in licks:
+                # Nebenzunge: am Rand abzweigend, schraeg nach aussen / a side tongue branching off the edge, slanted outwards
+                ca, sa = math.cos(ang), math.sin(ang)
+                u0 = 0.2 * np.sign(ang) * sc_w
+                du, dv = U - u0, V_ - vr
+                ur, vv = du * ca - dv * sa, du * sa + dv * ca
+                m |= tongue(ur, vv, ln * sc_l, 0.16 * sc_w, ph + 1.0, 0.05)
+            return m
+        a = shape(1.0, 1.0)
+        inner = shape(0.95, 0.86)
+        mid = shape(0.74, 0.66)
+        core = tongue(U, V_, 0.46, 0.2, ph, sw * 0.6)
+        img = np.zeros((h, w, 4), np.float32)
+        img[a, :3] = np.asarray(cols[0]) * 0.5
+        img[inner, :3] = cols[0]
+        img[mid, :3] = cols[1]
+        img[core, :3] = cols[2]
+        img[..., 3] = a.astype(np.float32)
+        tiles.append(img)
+    img = np.concatenate(tiles, 1)
+    return W.image(name, img), [(i / n + 0.002, 0.0, (i + 1) / n - 0.002, 1.0) for i in range(n)]
+
+
+class FlameTongues:
+    """
+    Flammenmantel aus gezeichneten Zungen: je Zunge eine Karte, am Fuss an einem Punkt der Vorderkante, laengs nach
+    hinten (Fahrtwind), quer zur Kamera gedreht; Laenge flackert, das Bild wechselt alle zwei Bilder (auf Zweien wie im
+    Anime). / a flame sheath of drawn tongues: one card per tongue, rooted at a point of the leading edge, lengthwise
+    backwards (slipstream), turned across to the camera; the length flickers, the drawing changes every two frames (on
+    twos as in anime).
+    """
+
+    def __init__(self, shot, name, origins, direction, length, width, cols, n=40, seed=3, add=False, alpha=1.0, jitter=0.12):
+        R = np.random.default_rng(seed)
+        img, self.uvs = flame_atlas(name, cols, seed=seed)
+        mat = W.sprite_mat(name, tex=img, attr_col=True, add=add, keep=1.0)
+        self.me, self.ob = _quads(shot, name, n, mat)
+        self.shot, self.n = shot, n
+        o = np.array(origins, np.float64)
+        self.p0 = o[R.integers(0, len(o), n)] if n != len(o) else o
+        d = np.array(direction, np.float64)
+        d /= np.linalg.norm(d)
+        self.dirs = d[None, :] + R.normal(0, jitter, (n, 3))
+        self.dirs /= np.linalg.norm(self.dirs, axis=1, keepdims=True)
+        self.len = R.uniform(*length, n)
+        self.wid = R.uniform(*width, n)
+        self.ph = R.uniform(0, 6.28, n)
+        self.cell = R.integers(0, len(self.uvs), n)
+        col = np.ones((4 * n, 4), np.float32)
+        col[:, 3] = alpha
+        self.me.color_attributes['Col'].data.foreach_set('color', col.ravel())
+
+    def update(self, t):
+        n = self.n
+        cam = np.array(self.shot.cam.matrix_world.translation)
+        step = int(t * L.FPS) // 2
+        fl = 0.78 + 0.22 * np.sin(step * 2.3 + self.ph) * np.sin(step * 0.9 + self.ph * 2)
+        root = self.p0
+        tip = root + self.dirs * (self.len * fl)[:, None]
+        mid = (root + tip) * 0.5
+        side = np.cross(self.dirs, mid - cam)
+        side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
+        w = self.wid[:, None] * 0.5
+        v = np.empty((n, 4, 3))
+        v[:, 0] = root - side * w
+        v[:, 1] = root + side * w
+        v[:, 2] = tip + side * w
+        v[:, 3] = tip - side * w
+        self.me.vertices.foreach_set('co', v.ravel())
+        uvl = np.empty((n, 8), np.float32)
+        for i in range(n):
+            u0, v0, u1, v1 = self.uvs[int((self.cell[i] + step) % len(self.uvs))]
+            uvl[i] = (u0, v0, u1, v0, u1, v1, u0, v1)
+        self.me.uv_layers[0].data.foreach_set('uv', uvl.ravel())
+        self.me.update()
+
+
 def _band_tex(seed, cols, size=(256, 1024), lumps=16, kind='fire'):
     """
     Gemaltes Band (kachelt laengs): Feuer = Zungen in drei Toenen mit hellem Kern, Rauch = Ballen in drei Toenen.
@@ -230,15 +334,18 @@ class Fireball:
     grows fast, then slowly, rises as a mushroom. Cards facing the camera.
     """
 
-    def __init__(self, shot, name, origin, t0, radius=120.0, n=26, seed=5, rise=260.0):
+    def __init__(self, shot, name, origin, t0, radius=120.0, n=26, seed=5, rise=260.0, core=False):
         R = np.random.default_rng(seed)
         self.shot, self.t0, self.r, self.n, self.rise = shot, t0, radius, n, rise
         self.origin = np.array(origin, np.float64)
         self.layers = []
-        for k, (dk, lt, rim, cnt, sc, up, lag) in enumerate((
-                (c('fire400', 'red700', 0.5), c('yellow400', 'flash100', 0.5), A.hexc('flash100'), n // 2, 1.0, 0.35, 0.0),
+        spec = [(c('fire400', 'red700', 0.5), c('yellow400', 'flash100', 0.5), A.hexc('flash100'), n // 2, 1.0, 0.35, 0.0),
                 (c('red700', 'xeno600', 0.35), c('fire400', 'red500', 0.35), c('yellow400', 'fire400', 0.4), n // 2, 1.0, 0.9, 0.15),
-                (c('ink800', 'xeno600', 0.45), c('xeno600', 'zyrrViolet', 0.45), c('zyrrViolet', 'fire400', 0.35), n // 3, 1.05, 1.6, 0.35))):
+                (c('ink800', 'xeno600', 0.45), c('xeno600', 'zyrrViolet', 0.45), c('zyrrViolet', 'fire400', 0.35), n // 3, 1.05, 1.6, 0.35)]
+        if core:
+            # gezeichneter Kern: helle Ballen vor der Glut, zur Kamera versetzt (innere Schicht sichtbar) / a drawn core: bright lumps before the embers
+            spec.append((c('yellow400', 'fire400', 0.35), c('yellow400', 'flash100', 0.6), A.hexc('flash100'), n // 3, 0.55, 0.3, 0.05))
+        for k, (dk, lt, rim, cnt, sc, up, lag) in enumerate(spec):
             img, uvs = padded_puffs('%s_%d' % (name, k), (3 + k * 5, 7 + k * 5, 11 + k * 5), dk, lt, rim)
             mat = W.sprite_mat('%s_%d' % (name, k), tex=img, attr_col=True, keep=0.95 - 0.3 * k)
             me, ob = _quads(shot, '%s_%d' % (name, k), cnt, mat)
@@ -250,7 +357,10 @@ class Fireball:
             a = R.uniform(0, 2 * math.pi, cnt)
             el = R.uniform(-0.1, 1.0, cnt)
             dirs = np.stack([np.cos(a) * (1 - 0.5 * el), np.sin(a) * (1 - 0.5 * el), el + up], 1)
-            self.layers.append(dict(me=me, ob=ob, dirs=dirs, var=R.uniform(0.6, 1.2, cnt), sc=sc, lag=lag * 2.0, col=np.ones((4 * cnt, 4), np.float32), up=up, zoff=(0.0, 0.45, 0.9)[k]))
+            if k == 3:
+                dirs = dirs * 0.45
+            self.layers.append(dict(me=me, ob=ob, dirs=dirs, var=R.uniform(0.6, 1.2, cnt), sc=sc, lag=lag * 2.0, col=np.ones((4 * cnt, 4), np.float32), up=up, zoff=(0.0, 0.45, 0.9, 0.25)[k],
+                                    toward=0.55 if k == 3 else 0.0))
 
     def update(self, t):
         M = self.shot.cam.matrix_world
@@ -260,8 +370,11 @@ class Fireball:
             on = t >= self.t0 + ly['lag']
             g = 1 - math.exp(-age * 2.6) + 0.12 * age
             pos = self.origin + ly['dirs'] * (self.r * g * ly['var'])[:, None] + np.array([0, 0, self.rise * (age ** 1.3) * 0.18 * ly['up'] + self.r * ly['zoff'] * g])
+            if ly['toward']:
+                tc = np.array(M.translation) - self.origin
+                pos = pos + tc / np.linalg.norm(tc) * self.r * ly['toward'] * g
             sz = self.r * ly['sc'] * (0.35 + 0.6 * g) * ly['var'] * on
-            fade = math.exp(-max(0.0, age - 0.6) * 0.5) if ly['lag'] == 0.0 else 1.0
+            fade = math.exp(-max(0.0, age - 0.6) * 0.5) if ly['lag'] < 0.2 else 1.0
             n = len(ly['var'])
             v = np.empty((n, 4, 3))
             rv, uv_ = np.outer(sz, right), np.outer(sz, upv)
@@ -456,41 +569,130 @@ def growth_map(size, seed, centre=(0.5, 0.5), tendrils=9, aniso=(1.0, 1.0)):
 
 
 # ---------- KERN-0 ----------
-def kern_face(size=(640, 400), state='on'):
+def _rrect(X, Y, x0, y0, x1, y1, r):
+    """Maske eines Rechtecks mit runden Ecken (Bildkoordinaten in Pixeln) / mask of a rounded rectangle (pixels)"""
+    cx, cy = np.clip(X, x0 + r, x1 - r), np.clip(Y, y0 + r, y1 - r)
+    return (X - cx) ** 2 + (Y - cy) ** 2 <= r * r
+
+
+def _seg_d(X, Y, a, b):
+    """Abstand zu einer Strecke / distance to a segment"""
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    t = np.clip(((X - ax) * dx + (Y - ay) * dy) / max(1e-6, dx * dx + dy * dy), 0, 1)
+    return np.hypot(X - ax - t * dx, Y - ay - t * dy)
+
+
+def _hex(X, Y, cx, cy, r):
+    dx, dy = np.abs(X - cx), np.abs(Y - cy)
+    return (dy < r * 0.866) & (dx * 0.866 + dy * 0.5 < r * 0.866)
+
+
+def kern_face(size=(1024, 640), state='on'):
     """
-    Das Gesicht von KERN-0 auf dem Schirm (nach dem Portraet): dunkles Glas, zwei quadratische cyane Augen mit hellem
-    Kern, ein Strich als Mund, ein Hof um die Augen, feine Zeilen; 'boot' = nur die Zeilen und ein Strich.
-    KERN-0's face on the screen (after the portrait): dark glass, two square cyan eyes with a bright core, a stroke as the
-    mouth, a halo around the eyes, fine scan rows; 'boot' = only the rows and one stroke.
+    KERN-0 auf dem grossen Schirm, nach dem Portraet des Spiels gezeichnet: vor einem dunkelblauen Grund mit cyanen
+    Leiterbahnen der Kopf aus Stahl (abgerundeter Kasten, Fasen in drei Toenen, Fugen, Nieten), oben drei Sechseck-
+    leuchten, seitlich Ohrmodule mit Leuchtbalken, zwei Antennen mit Leuchtkugeln, vorn der dunkle Bildschirm mit Zeilen;
+    darauf zwei quadratische Augen mit hellem Kern und Hof und ein Strich als Mund; Tuschelinien um alle Formen; unten
+    der Kragen mit dem Sechseckkern. 'boot' = Kopf dunkel, nur eine Startzeile auf dem Bildschirm.
+    KERN-0 on the big screen, drawn after the game's portrait: against a dark blue ground with cyan circuit traces the
+    steel head (a rounded box, bevels in three tones, joints, rivets), three hexagon lights on top, ear modules with light
+    bars at the sides, two antennas with glowing balls, the dark screen with scan rows at the front; on it two square eyes
+    with a bright core and halo and a stroke as the mouth; ink lines around every shape; below the collar with the
+    hexagon core. 'boot' = the head dark, only a boot line on the screen.
     """
     w, h = size
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    X, Y = (xx + 0.5) / w, (yy + 0.5) / h
-    glass, glow, core, halo = c('ink900', 'nexusSteel', 0.12), A.hexc('nexusGlow'), c('nexusGlow', 'nexusIce', 0.6), c('ink900', 'nexusGlow', 0.25)
+    X, Y = xx + 0.5, yy + 0.5
+    ink = c('ink900', 'nexusSteel', 0.05)
+    bg, trace = c('ink900', 'nexusGlow', 0.12), c('nexusGlow', 'ink900', 0.35)
+    steel, steel_l, steel_d = c('nexusIce', 'nexusSteel', 0.45), c('nexusIce', 'paper50', 0.3), c('nexusSteel', 'ink800', 0.45)
+    glass, glow, core = c('ink900', 'nexusSteel', 0.1), A.hexc('nexusGlow'), c('nexusGlow', 'nexusIce', 0.6)
+    on = state == 'on'
+    k = 1.0 if on else 0.45
     img = np.empty((h, w, 3), np.float32)
-    img[:] = glass
-    rows = (np.floor(yy / 4) % 2 == 0)
-    img[rows] = img[rows] * 0.85
-    if state == 'boot':
-        k = np.abs(Y - 0.5) < 0.012
-        img[k] = glow
+    img[:] = bg
+    # Leiterbahnen im Grund: rechtwinklige Zuege mit Endpunkten / circuit traces: right-angled runs with end dots
+    R = np.random.default_rng(5)
+    for i in range(26):
+        x0, y0 = R.uniform(0, w), R.uniform(0, h)
+        x1 = x0 + R.choice([-1, 1]) * R.uniform(40, 180)
+        y1 = y0 + R.choice([-1, 1]) * R.uniform(30, 140)
+        for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1))):
+            m = _seg_d(X, Y, a, b) < 1.6
+            img[m] = img[m] * 0.4 + np.asarray(trace) * 0.6 * k
+        m = np.hypot(X - x1, Y - y1) < 4.5
+        img[m] = np.asarray(glow) * k + img[m] * (1 - k)
+    # Kragen mit Sechseckkern / collar with the hexagon core
+    col_m = _rrect(X, Y, w * 0.22, h * 0.86, w * 0.78, h * 1.2, 30)
+    img[col_m] = steel_d
+    img[_rrect(X, Y, w * 0.3, h * 0.88, w * 0.7, h * 1.2, 24)] = steel
+    hx = _hex(X, Y, w * 0.5, h * 0.96, h * 0.06)
+    img[hx] = steel_d
+    img[_hex(X, Y, w * 0.5, h * 0.96, h * 0.04)] = glow if on else steel_d
+    # Antennen / antennas
+    for sx in (-1, 1):
+        a, b = (w * (0.5 + sx * 0.16), h * 0.2), (w * (0.5 + sx * 0.22), h * 0.02)
+        d = _seg_d(X, Y, a, b)
+        img[d < 7] = ink
+        img[d < 4.5] = steel_d
+        dd = np.hypot(X - b[0], Y - b[1])
+        img[dd < 15] = ink
+        img[dd < 12] = glow if on else steel_d
+        img[(dd < 5) & on] = core
+    # Ohrmodule / ear modules
+    for sx in (-1, 1):
+        x0, x1 = (w * 0.205, w * 0.25) if sx < 0 else (w * 0.75, w * 0.795)
+        m = _rrect(X, Y, x0 - 4, h * 0.3 - 4, x1 + 4, h * 0.66 + 4, 12)
+        img[m] = ink
+        img[_rrect(X, Y, x0, h * 0.3, x1, h * 0.66, 10)] = steel_d
+        img[_rrect(X, Y, (x0 + x1) / 2 - 4, h * 0.36, (x0 + x1) / 2 + 4, h * 0.6, 3)] = glow if on else steel_d
+    # Kopfkasten: Tusche, Stahl, Fase hell oben, dunkel unten / head box: ink, steel, bevel light on top, dark below
+    hx0, hy0, hx1, hy1 = w * 0.25, h * 0.17, w * 0.75, h * 0.86
+    img[_rrect(X, Y, hx0 - 6, hy0 - 6, hx1 + 6, hy1 + 6, 46)] = ink
+    head = _rrect(X, Y, hx0, hy0, hx1, hy1, 40)
+    img[head] = steel_d
+    img[_rrect(X, Y, hx0 + 8, hy0 + 6, hx1 - 8, hy1 - 14, 34)] = steel
+    top = head & (Y < hy0 + 22) & _rrect(X, Y, hx0 + 10, hy0 + 4, hx1 - 10, hy1, 34)
+    img[top] = steel_l
+    # Fugen und Nieten / joints and rivets
+    for x in (hx0 + 60, hx1 - 60):
+        m = (np.abs(X - x) < 1.8) & (Y > hy0 + 6) & (Y < hy0 + 70)
+        img[m] = ink
+    for x, y in ((hx0 + 26, hy0 + 30), (hx1 - 26, hy0 + 30), (hx0 + 26, hy1 - 34), (hx1 - 26, hy1 - 34)):
+        dd = np.hypot(X - x, Y - y)
+        img[dd < 7] = ink
+        img[dd < 5] = steel_l
+    # drei Sechseckleuchten / three hexagon lights
+    for x in (0.4, 0.5, 0.6):
+        img[_hex(X, Y, w * x, h * 0.25, 26)] = ink
+        img[_hex(X, Y, w * x, h * 0.25, 22)] = steel_d
+        img[_hex(X, Y, w * x, h * 0.25, 15)] = glow if on else steel_d
+        img[_hex(X, Y, w * x, h * 0.25, 7) & on] = core
+    # Bildschirm / screen
+    sx0, sy0, sx1, sy1 = w * 0.32, h * 0.35, w * 0.68, h * 0.77
+    img[_rrect(X, Y, sx0 - 7, sy0 - 7, sx1 + 7, sy1 + 7, 24)] = ink
+    scr = _rrect(X, Y, sx0, sy0, sx1, sy1, 18)
+    img[scr] = glass
+    rows = scr & (np.floor(Y / 5) % 2 == 0)
+    img[rows] = img[rows] * 0.82
+    gl = scr & (X - sx0 < (sy1 - Y) * 0.35 + 30) & (X - sx0 > (sy1 - Y) * 0.35 + 10)
+    img[gl] = img[gl] * 0.75 + np.asarray(steel_l) * 0.25
+    if not on:
+        m = scr & (np.abs(Y - (sy0 + sy1) / 2) < 3) & (np.abs(X - w / 2) < w * 0.12)
+        img[m] = glow
         return img
-    for cx in (0.31, 0.69):
-        d = np.maximum(np.abs(X - cx) * w / h, np.abs(Y - 0.42))
-        img[d < 0.21] = img[d < 0.21] * 0.5 + halo * 0.5
-        img[d < 0.13] = glow
-        img[d < 0.075] = core
-    m = (np.abs(Y - 0.72) < 0.022) & (np.abs(X - 0.5) < 0.17)
+    ey = sy0 + (sy1 - sy0) * 0.4
+    for ex in (w * 0.42, w * 0.58):
+        d = np.maximum(np.abs(X - ex), np.abs(Y - ey))
+        halo = scr & (d < 56)
+        f = (0.5 * np.clip(1 - (d[halo] - 30) / 26, 0, 1))[:, None]
+        img[halo] = img[halo] + (np.asarray(glow) - img[halo]) * f
+        img[scr & (d < 36)] = glow
+        img[scr & (d < 20)] = core
+    m = scr & (np.abs(Y - (sy0 + (sy1 - sy0) * 0.78)) < 5) & (np.abs(X - w / 2) < w * 0.07)
     img[m] = glow
-    # drei Sechsecke ueber den Augen (wie im Portraet) / three hexagons above the eyes (as in the portrait)
-    for cx in (0.38, 0.5, 0.62):
-        dx, dy = np.abs(X - cx) * w / h, np.abs(Y - 0.13)
-        hexm = (dy < 0.05) & (dx * 0.866 + dy * 0.5 < 0.05)
-        img[hexm] = core
-        ring = (dy < 0.065) & (dx * 0.866 + dy * 0.5 < 0.065) & ~hexm
-        img[ring] = img[ring] * 0.4 + glow * 0.6
-    # Rahmenlicht oben / frame light on top
-    img[Y < 0.03] = img[Y < 0.03] * 0.5 + glow * 0.5
     return img
 
 

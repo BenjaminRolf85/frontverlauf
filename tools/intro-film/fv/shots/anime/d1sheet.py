@@ -10,6 +10,7 @@ import bpy
 from mathutils import Vector
 
 from ... import anime as A
+from ... import leaders as LD
 from ... import lib as L
 from ... import poses_starfall as PS
 from ... import starfall_figs as SFF
@@ -66,6 +67,11 @@ def build():
         tip = f.world('grip' + os.environ.get('FV_SIDE', 'L'))
         s.look(tip + Vector((0.5, -1.9, 0.25)), tip)
     elif KIND == 'face':
+        # FV_FACE: Mimik voll eingeblendet, um den Wechsel der Zeichnung zu pruefen / expression fully on, to check the drawing swap
+        fc = os.environ.get('FV_FACE', '')
+        if fc:
+            LD.face_keys(f, sp, [(0.0, fc, 1.0)], step=True)
+            f.update(0.3)
         e = f.world('eyes')
         s.look(e + Vector((0.15, -1.9, 0.0)), e + Vector((0, 0, -0.02)))
     else:

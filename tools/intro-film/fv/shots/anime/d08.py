@@ -18,6 +18,7 @@ from mathutils import Matrix, Vector
 
 from ... import anime as A
 from ... import atmo as AT
+from ... import korvat as K
 from ... import leaders as LD
 from ... import lib as L
 from ... import poses as P
@@ -36,6 +37,14 @@ STAND_AT = (0.0, 60.0, -44.0)
 # Standort auf der Oberschale der liegenden Haelfte, nahe der Bruchkante (Rumpfkoordinaten) / standing point on the lying half's upper shell
 HER_L = (40.0, 52.0)
 T_REACH, T_SPREAD = 0.8, 1.1
+# Blick von ihr aus gesehen nach hinten (Rumpfrahmen): die Kamera steht westlich, die Sonne dahinter / view frame
+CAM_L = (3.77, 2.64)       # Kamera relativ zu ihr (Rumpfrahmen) / camera relative to her (hull frame)
+ROT_OFF = math.radians(-34.6)
+
+
+def off(dx, dy):
+    """Versatz hinter ihr (alte Blickrichtung) in die neue Blickrichtung gedreht / an offset behind her turned into the new view"""
+    return (HER_L[0] + dx * math.cos(ROT_OFF) - dy * math.sin(ROT_OFF), HER_L[1] + dx * math.sin(ROT_OFF) + dy * math.cos(ROT_OFF))
 
 
 def hull_point(M, x, y, lift=0.0):
@@ -52,31 +61,37 @@ def build():
     H = SF.crater_height
     M = SF.pose_matrix('flat', FLAT_AT)
     her = hull_point(M, *HER_L)
-    rot, d = A.sun_rot(-96.0, 13.0)
-    s.sunlight(rot=tuple(rot))
-    s.toon.set_light(A.lin(c(c('zyrrViolet', 'sky800', 0.45), 'alienSky300', 0.15)), A.lin(c('desert300', 'alienSky300', 0.42) * 0.92),
-                     tuple(v * 1.12 for v in A.lin(c('sunDawn', 'paper50', 0.45))[:3]) + (1,))
-    s.toon.t1.default_value, s.toon.t2.default_value = 0.1, 0.4
+    # tiefe warme Morgensonne von der Seite hinter ihr: goldener Saum an Krone, Dornen und Schultern; Schatten kuehl violett
+    # a low warm morning sun from the side behind her: a gold rim on crown, spikes and shoulders; shadows cool violet
+    d = LD.light(s, A.lin(c('zyrrViolet', 'xeno600', 0.45)), A.lin(c('zyrrViolet', 'alienSky300', 0.35)), tuple(v * 1.15 for v in A.lin(c('sunDawn', 'yellow400', 0.35))[:3]) + (1,), 72.0, 7.0)
+    s.toon.t1.default_value, s.toon.t2.default_value = 0.14, 0.5
     # Kamera tiefer auf der Schale, zur Kante hin, mit Blick hinauf zu ihr und zur Kathedrale / camera lower on the shell, looking up at her and the cathedral
-    cam0 = hull_point(M, HER_L[0] + 2.4, HER_L[1] + 6.2, 0.4)
-    sky, spec = SF.violet_morning(s, (cam0.x, cam0.y, 0.0), name='sky_d08', scale=SKY_SCALE, az=(-80.0, 100.0), el=(-6.0, 70.0))
+    cam0 = hull_point(M, HER_L[0] + CAM_L[0], HER_L[1] + CAM_L[1], 0.3)
+    sky, spec = SF.violet_morning(s, (cam0.x, cam0.y, 0.0), name='sky_d08', scale=SKY_SCALE, az=(-40.0, 140.0), el=(-6.0, 70.0), dawn=True, sun=(72.0, 3.0))
     cols = SF.morning_cols()
     mid_area = (-1700.0, -1000.0, 1700.0, 1400.0)
     S.ground(s, H, (3400.0, 2400.0), (340, 240), SF.paint_desert(mid_area, 4096, H, -52.0, cols, seed=5, ripples=False, name='d05_mid'), mid_area, name='d08_mid', loc=(0.0, 200.0, -0.3))
-    obs, mats = SF.build_wreck(s, cam0, at=STAND_AT, flat_at=FLAT_AT)
+    obs, mats = SF.build_wreck(s, cam0, at=STAND_AT, flat_at=FLAT_AT, tone=0.6)
 
-    # Ueberlebende: Graue der Zyrr kriechen hinter ihr aus einem Bruch in der Schale / survivors: Zyrr greys crawl out of a breach in the shell behind her
+    # Ueberlebende in drei Gruppen in die Tiefe: nah links am Bruch, auf dem Rumpf rechts, ganz hinten am Grat ein
+    # Dreibeiner der Zyrr; alle mit Lichtsaum / survivors in three groups in depth: near left at the breach, on the hull
+    # right, far back on the ridge a Zyrr tripod; all with a rim of light
     greys = []
-    for i, (dx, dy, r) in enumerate(((-4.0, -9.0, 20.0), (-1.5, -12.0, 5.0), (2.5, -10.5, -10.0), (5.0, -14.0, 15.0), (-6.5, -15.0, 30.0), (1.0, -17.0, 0.0))):
-        p = hull_point(M, HER_L[0] + dx, HER_L[1] + dy)
-        greys.append(L.unit(s, 'grey_zyrr', loc=tuple(p), rot=r + 180.0, scale=0.16))
+    for i, (dx, dy, r, sc) in enumerate(((-4.0, -9.0, 20.0, 0.17), (-1.5, -12.0, 5.0, 0.16), (2.5, -10.5, -10.0, 0.16), (-6.5, -12.5, 30.0, 0.15),
+                                         (9.0, -22.0, -20.0, 0.16), (11.5, -24.0, -5.0, 0.15), (7.0, -25.5, 10.0, 0.15),
+                                         (-14.0, -40.0, 15.0, 0.16), (-11.0, -43.0, 0.0, 0.16), (-16.5, -44.0, 25.0, 0.15), (-12.5, -47.0, 5.0, 0.15))):
+        p = hull_point(M, *off(dx, dy))
+        greys.append(L.unit(s, 'grey_zyrr', loc=tuple(p), rot=r + 180.0, scale=sc))
+    tp = hull_point(M, *off(26.0, -70.0))
+    L.unit(s, 'tripod_zyrr', loc=tuple(tp), rot=200.0, scale=0.9)
     # Bruch: abgehobene Schalenplatten um eine dunkle Oeffnung / breach: lifted shell plates around a dark opening
     mb = W.MeshB()
     R = np.random.default_rng(9)
-    bc = hull_point(M, HER_L[0] + 1.0, HER_L[1] - 15.0, 0.2)
+    bcl = off(1.0, -15.0)
+    bc = hull_point(M, bcl[0], bcl[1], 0.2)
     for i in range(12):
         a = i / 12 * 2 * math.pi
-        p = hull_point(M, HER_L[0] + 1.0 + math.cos(a) * 7.0, HER_L[1] - 15.0 + math.sin(a) * 4.5, 0.1)
+        p = hull_point(M, bcl[0] + math.cos(a) * 7.0, bcl[1] + math.sin(a) * 4.5, 0.1)
         mb.push(p.x, p.y, p.z, rot=math.degrees(a) + R.uniform(-20, 20))
         mb.stack[-1] = mb.stack[-1] @ Matrix.Rotation(math.radians(R.uniform(15, 40)), 4, 'X')
         SF.shard(mb, R.uniform(3, 6), R.uniform(2, 4), 0.5, c('zyrrViolet', 'xeno600', 0.3 + 0.1 * (i % 2)), R)
@@ -95,7 +110,7 @@ def build():
     # Xeno-Boden: Scheibe am Boden um ihre Fuesse, Ausbreitung ueber die Zeitkarte / xeno ground: a disc on the ground around her feet
     size = 30.0
     gmap = W.image('d08_growth', FX.growth_map(2048, 13, tendrils=11), srgb=False)
-    ink = FX.ink_spread_mat(s, 'd08_xeno', gmap, (c('xeno600', 'zyrrViolet', 0.3), c('xeno400', 'zyrrViolet', 0.4), A.hexc('xenoGlow'), c('ink900', 'xeno600', 0.3)))
+    ink = FX.ink_spread_mat(s, 'd08_xeno', gmap, (c('zyrrViolet', 'xenoGlow', 0.2), c('xeno400', 'xenoGlow', 0.35), c('xenoGlow', 'alienMoon100', 0.35), c('ink900', 'xeno600', 0.3)))
     me = bpy.data.meshes.new('d08_xeno')
     n = 96
     verts, faces, uvs = [], [], []
@@ -118,21 +133,33 @@ def build():
     xeno.visible_shadow = False
     grow = ink.node_tree.nodes['grow'].outputs[0]
     sm_d, sm_m, sm_l = c('xeno600', 'ink800', 0.35), c('xeno600', 'zyrrViolet', 0.45), c('zyrrViolet', 'alienSky300', 0.45)
-    cols_ = [FX.Plume(s, 'd08_col%d' % k, (x, 70.0, -10.0), sm_d, sm_l, rim=c('alienSky300', 'sunDawn', 0.5), n=18, rise=rise, wind=wind, size=(wd[0] * 2.2, wd[1] * 2.4), seed=3 + 5 * k)
+    cols_ = [FX.Plume(s, 'd08_col%d' % k, (x, 70.0, -10.0), sm_d, sm_l, rim=c('alienSky300', 'sunDawn', 0.5), n=34, rise=rise, wind=wind, size=(wd[0] * 2.2, wd[1] * 2.4), seed=3 + 5 * k)
              for k, (x, rise, wd, wind) in enumerate(((-60.0, 640.0, (22.0, 120.0), (-420.0, 60.0)), (90.0, 580.0, (18.0, 100.0), (-380.0, 40.0))))]
+    # Leuchthof um ihre Fuesse, waechst mit dem Xeno-Boden (additiv, Ursprung hinter ihr) / glow halo around her feet, grows with the xeno ground
+    hm = W.sprite_mat('d08_halo', attr_col=True, add=True, shape='disc', keep=1.0)
+    hb = W.MeshB()
+    for k, (sz, col_, a) in enumerate(((9.0, c('xenoGlow', 'zyrrViolet', 0.4), 0.45), (4.5, c('xenoGlow', 'alienMoon100', 0.3), 0.5))):
+        hb.card((0.0, 0.0, 0.0), sz, sz * 0.32, tuple(cam0), col_, mat=0, alpha=a)
+    halo = hb.build(s, 'd08_halo', [hm], weld=False, shadow=False)
+    halo.location = her + (her - cam0).normalized() * 0.6 + Vector((0, 0, 0.15))
     spores = AT.Particles(s, 'd08_spores', 120, ((her.x - 8, her.y - 10, her.z), (her.x + 8, her.y + 6, her.z + 5)), (0.2, 0.1, 0.35), (0.012, 0.03), c('xenoGlow', 'alienMoon100', 0.4), mode='ember', seed=4, sway=0.3)
     ash = AT.Particles(s, 'd08_ash', 160, ((her.x - 10, her.y - 12, her.z), (her.x + 10, her.y + 8, her.z + 7)), (-0.8, 0.1, -0.2), (0.012, 0.03), c('ash600', 'xeno600', 0.4), mode='flake', seed=6, sway=0.4, shape='disc')
-    LD.finish(s, d, LD.lin('alienSky300', 'sunDawn', 0.25), LD.lin('sunDawn', 'flash100', 0.4), LD.lin('xeno600', 'desert300', 0.3), haze_range=(30.0, 420.0, 0.75), rim_width=0.6, bounce_amount=0.24)
-    W.haze(s, c('alienSky300', 'sunDawn', 0.25), start=30.0, dist=420.0, amount=0.78, hfloor=0.7, hscale=260.0, ink=0.85)
+    # Gegenlicht: breiter goldener Saum, dazu Licht vom leuchtenden Boden von unten / back light: a wide gold rim, plus light from the glowing ground below
+    A.haze_all(s, LD.lin('alienSky300', 'sunDawn', 0.25), start=30.0, dist=420.0, amount=0.75)
+    A.rim_units(s, d, LD.lin('sunDawn', 'yellow400', 0.35), width=1.1, amount=1.8)
+    K.bounce_units(s, LD.lin('xenoGlow', 'zyrrViolet', 0.35), 0.5)
+    W.haze(s, c('xeno600', 'alienSky300', 0.4), start=30.0, dist=520.0, amount=0.6, hfloor=0.7, hscale=260.0, ink=0.85)
 
     def update(t):
         fig.update(t)
         p = L.ease_io(L.clamp(t / DUR))
         # langsames Hochfahren: von Fusshoehe auf Brusthoehe, leicht heran / slow crane up
-        pos = cam0 + Vector((-0.3 * p, 0.0, 1.7 * p))
-        tgt = her + Vector((0.0, 0.0, 1.0 + 0.55 * p))
+        pos = cam0 + Vector((-0.25 * p, 0.0, 1.2 * p))
+        tgt = her + Vector((0.0, 0.0, 1.15 + 0.4 * p))
         s.look(pos, tgt)
-        grow.default_value = 0.02 + 0.8 * L.ease_out(L.seg(t, T_SPREAD, DUR)) ** 0.9
+        g = 0.02 + 0.8 * L.ease_out(L.seg(t, T_SPREAD, DUR)) ** 0.9
+        grow.default_value = g
+        halo.scale = (0.35 + 1.0 * g,) * 3
         for cc in cols_:
             cc.update(t)
         spores.update(t)

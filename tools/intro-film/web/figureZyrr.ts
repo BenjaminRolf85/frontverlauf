@@ -28,7 +28,7 @@ import { UvBuilder, type AtlasLayout } from '../../../src/render/models/inked/uv
 import { limb, Skinner, smooth, type Rig } from './figureKit';
 import { arms, boots, floorY, hands, HERO, humanRig, legs, trunk, trunkPoint, type Human, type HumanProp, type TrunkRow } from './figureHuman';
 import { finish } from './figureKorvat';
-import { addKeepingFx, atlasOnlyModel, Bust, defineHeadAtlas, heroAtlas, noFade, paintSkinFinger, plate, rowsBetween, scaled, tiny, type BustPiece } from './figureLead';
+import { addKeepingFx, atlasOnlyModel, Bust, defineHeadAtlas, drape, heroAtlas, noFade, paintSkinFinger, plate, rowsBetween, scaled, tiny, type BustPiece } from './figureLead';
 
 const Lk = look('zyrr');
 const P_ = primitives.color;
@@ -44,6 +44,9 @@ const ARMOUR_LIGHT = mix(Lk.primary, mat.darkMid, 0.3);
 const ARMOUR_DARK = mix(Lk.primary, mat.ink, 0.82);
 const CLAW = mix(mat.ink, P_.xeno600, 0.3);
 const GOLD = mat.gold;
+/** Flughaut: duennes Violett, heller als der Panzer, Adern in der Leuchtfarbe / flight membrane: thin violet, lighter than the armour, veins in the glow colour */
+const VEIL = mix(Lk.primary, P_.alienMoon300, 0.42);
+const VEIL_IN = mix(Lk.primary, P_.xeno600, 0.5);
 
 /** gross, schmal, lange Glieder / tall, narrow, long limbs */
 const P: HumanProp = {
@@ -140,6 +143,62 @@ function paintPelvis(p: Pen): void {
   for (let i = 0; i < 10; i++) { const x = W * (i / 10); p.line([[x, 0], [x + 4, H]], lw(1.2), { taper: 0.2, wobble: 0.3 }); }
 }
 
+/**
+ * Flughaut: Adern faechern vom Ansatz nach unten, Queradern in drei Boegen, dunkler gezackter Saum.
+ * flight membrane: veins fan out from the root downwards, cross veins in three arcs, a dark jagged hem.
+ */
+function paintVeil(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 2.6), R = rng(67);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 1.08, 0.86);
+  const n = 16;
+  const xs: number[][] = [];
+  for (let i = 0; i <= n; i++) {
+    const x0 = W * (i / n), drift = (R() - 0.5) * W * 0.03;
+    const col = [x0, x0 + drift, x0 + drift * 2.2];
+    xs.push(col);
+    p.mark(spline([[x0, 0], [x0 + drift, H * 0.5], [x0 + drift * 2.2, H]], 5), lw(i % 2 ? 1.2 : 1.9), i % 2 ? shade(VEIL, 0.55) : MAG, i % 2 ? 0.8 : 0.85, { taper: 0.2, wobble: 0.4 });
+  }
+  // Queradern / cross veins
+  for (const v of [0.3, 0.55, 0.78]) {
+    for (let i = 0; i < n; i++) {
+      const y = H * v + Math.sin(i * 1.7) * H * 0.02, a = xs[i][1], b = xs[i + 1][1];
+      p.line(spline([[a, y], [(a + b) / 2, y + H * 0.025], [b, y]], 4), lw(0.9), { taper: 0.3, wobble: 0.3 });
+    }
+  }
+  // Saum: dunkle Zacken / hem: dark points
+  for (let i = 0; i < n * 2; i++) {
+    const x = W * (i / (n * 2)), w = W / (n * 2);
+    p.fill([[x, H], [x + w * 0.5, H - 10 - R() * 12], [x + w, H]], shade(VEIL, 0.45), 0.95);
+  }
+  p.shade([[0, H - 8], [W, H - 8], [W, H], [0, H]], 0.6, 0.9);
+}
+function paintVeilIn(p: Pen): void {
+  const W = p.w, H = p.h, lw = lineScale(W / 2.6);
+  p.gradient(0, 0, W, H, [0, 0], [0, H], 0.85, 0.7);
+  for (let i = 0; i <= 16; i++) p.line([[W * (i / 16), 0], [W * (i / 16), H]], lw(1.0), { taper: 0.3, wobble: 0.3 });
+}
+const veilCells = (): Cell[] => [
+  { name: 'veil', w: 896, h: 448, paint: paintVeil },
+  { name: 'veilIn', w: 512, h: 256, paint: paintVeilIn },
+];
+
+/**
+ * Flughaut am Ruecken: von den Schulterblaettern hinter den Deckfluegeln bis fast zum Boden, nach unten weit
+ * ausgestellt, Kanten hoeher (zwei Lappen wie Fluegel); Tuch im Wind.
+ * flight membrane on the back: from the shoulder blades behind the wing cases almost to the ground, flaring wide
+ * towards the bottom, the edges higher (two lobes like wings); cloth in the wind.
+ */
+function veil(H: Human, A: AtlasLayout): void {
+  const spine = H.sk.chain(['root', 'spine', 'chest'], 0.07);
+  drape(H, {
+    top: (a) => { const q = trunkPoint(ROWS, a, -0.02); return V(q.x * 1.08, 0.14 - 0.06 * Math.abs(Math.cos(a)), (q.z + 0.01) * 1.08 - 0.06); },
+    a0: Math.PI / 2 + 1.25, a1: 2.5 * Math.PI - 1.25, open: -0.35, yHem: -1.78,
+    spread: (v) => 0.06 + 0.5 * Math.pow(v, 1.15), folds: 8, ripple: 0.05, kx: 1.25, kz: 0.9, back: 0.16, lift: 0.34,
+    nu: 96, nv: 48, region: A.get('veil'), inner: A.get('veilIn'), thick: 0.008, color: VEIL, innerColor: VEIL_IN, crease: 0.45, gloss: 0.3,
+    bone: 'chest', clothTop: -0.05, power: 1.1, skin: spine,
+  });
+}
+
 function bodyCells(m: MoodArt): Cell[] {
   const K = 1.4;
   return [
@@ -168,7 +227,7 @@ export const FACES: Record<string, MoodArt> = {
   resolve: { ...NEUTRAL, browIn: () => -0.04, browOut: () => 0.01, upper: () => 0.12, lower: () => 0.1, frown: 0.7, smile: -0.01 },
 };
 export const headAtlas = (face: string): string => (face === 'neutral' ? 'fig-zyrr-head' : `fig-zyrr-head-${face}`);
-const BODY_ATLAS = 'fig-zyrr-body';
+const BODY_ATLAS = 'fig-zyrr-body', VEIL_ATLAS = 'fig-zyrr-veil';
 const defineHead = (face: string): AtlasLayout => defineHeadAtlas(headAtlas(face), zyrr.cells(FACES[face]), TORSO_CELLS);
 
 // ---------- Aufbau / build ----------
@@ -255,17 +314,18 @@ function body(H: Human, A: AtlasLayout): void {
   }
 }
 
-export type ZyrrPart = 'body' | 'head';
+export type ZyrrPart = 'body' | 'head' | 'veil';
 let RIG: Rig | null = null;
 export function zyrrRig(): Rig { return (RIG ??= humanRig(P)); }
 
 export function buildZyrr(part: ZyrrPart): THREE.BufferGeometry {
-  const id = part === 'body' ? BODY_ATLAS : headAtlas('neutral');
-  const A = part === 'head' ? defineHead('neutral') : heroAtlas(id, () => bodyCells(NEUTRAL));
+  const id = part === 'body' ? BODY_ATLAS : part === 'veil' ? VEIL_ATLAS : headAtlas('neutral');
+  const A = part === 'head' ? defineHead('neutral') : heroAtlas(id, part === 'veil' ? veilCells : () => bodyCells(NEUTRAL));
   const rig = zyrrRig();
   const b = new UvBuilder(A.get('blank')), sk = new Skinner(b, rig);
   const H: Human = { b, sk, rig, P };
   if (part === 'body') body(H, A);
+  else if (part === 'veil') veil(H, A);
   else sk.part('head', () => addKeepingFx(b, new Bust(zyrr, A, NEUTRAL, rule).part('head')));
   return finish(b, sk, id, part === 'head' ? 'head' : 'root', { faction: 'zyrr', part, floor: FLOOR, faces: Object.keys(FACES).map(headAtlas), glow: [[MAG.r, MAG.g, MAG.b]] });
 }
