@@ -20,7 +20,7 @@ import { mat } from '../../../src/render/models/look';
 import { primitives } from '../../../src/design/tokens';
 import { Sculpt, type FaceShape } from '../../../src/render/models/sculpt';
 import { atlasDef, defineAtlas, hasAtlas, spline, type Cell, type Pen, type Pt } from '../../../src/render/models/inked/atlas';
-import { earGeometry, faceMap, headGeometry, revolve, sheet, type SheetOpts } from '../../../src/render/models/inked/leaderKit';
+import { earGeometry, faceMap, headGeometry, revolve, sheet, type FaceMap, type SheetOpts } from '../../../src/render/models/inked/leaderKit';
 import { drawBrow, drawEye, drawMouth, drawNose, fold, lineScale, paintEar, shadow, wrinkle } from '../../../src/render/models/inked/leaderPaint';
 import { UvBuilder, type AtlasLayout, type Region } from '../../../src/render/models/inked/uvkit';
 import { bump, curve, ell, limb, lod, outward, Rig, Skinner, smooth, withLod } from './figureKit';
@@ -201,7 +201,7 @@ export const CIVIL_PEOPLE = Object.keys(PEOPLE);
 
 const HEAD_C: [number, number, number] = [0, 0.665, 0.03], HEAD_R: [number, number, number] = [0.162, 0.186, 0.165], HEAD_Y0 = 0.48;
 
-function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
+function paintFace(p: Pen, F: FaceSpec, mood: Mood, close = false): void {
   const M = faceMap(p.w, p.h), P = M.P, lw = lineScale(M.u(1) / HEAD_R[0]);
   const sh = F.shape, ey = sh.eyeY ?? 0.1, ex = sh.eyeX ?? 0.36, ny = sh.noseY ?? -0.25, my = sh.mouthY ?? -0.55;
   const wide = mood === 'wide' ? 1 : mood === 'widehalf' ? 0.5 : 0, blink = mood === 'blink', up = mood === 'up';
@@ -243,12 +243,12 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
     if (age > 0.4) {
       wrinkle(p, M, [[ex + F.eye.w + 0.03, ey + 0.02], [ex + F.eye.w + 0.1, ey + 0.05]], lw(1.1));
       wrinkle(p, M, [[ex + F.eye.w + 0.03, ey - 0.03], [ex + F.eye.w + 0.1, ey - 0.07]], lw(1.1));
-      for (const [y, w] of [[0.5, 0.3], [0.6, 0.24]] as [number, number][]) p.line(spline([P(-w, y), P(-w * 0.4, y + 0.015), P(w * 0.4, y - 0.01), P(w, y + 0.005)], 6), lw(1.1 + 0.4 * age), { taper: 0.45, wobble: 0.5 });
+      if (!close) for (const [y, w] of [[0.5, 0.3], [0.6, 0.24]] as [number, number][]) p.line(spline([P(-w, y), P(-w * 0.4, y + 0.015), P(w * 0.4, y - 0.01), P(w, y + 0.005)], 6), lw(1.1 + 0.4 * age), { taper: 0.45, wobble: 0.5 });
     }
     if (age > 0.8) { wrinkle(p, M, [[0.2, my - 0.1], [0.24, my - 0.24]], lw(1.2)); wrinkle(p, M, [[0.04, ey + 0.2], [0.05, ey + 0.32]], lw(1.2)); }
   }
-  if (wide > 0.4) for (const [y, w] of [[0.52, 0.3], [0.61, 0.24]] as [number, number][]) p.line(spline([P(-w, y), P(0, y + 0.03), P(w, y)], 6), lw(1.3), { taper: 0.45, wobble: 0.4 });
-  if (F.moustache) {
+  if (wide > 0.4 && !close) for (const [y, w] of [[0.52, 0.3], [0.61, 0.24]] as [number, number][]) p.line(spline([P(-w, y), P(0, y + 0.03), P(w, y)], 6), lw(1.3), { taper: 0.45, wobble: 0.4 });
+  if (F.moustache && !(close && age > 0.4)) {
     // Schnurrbart: zwei Fluegel unter der Nase / moustache: two wings below the nose
     const m = F.moustache, y0 = ny - 0.13, dr = m.droop ?? 0;
     for (const s of [-1, 1]) {
@@ -257,6 +257,61 @@ function paintFace(p: Pen, F: FaceSpec, mood: Mood): void {
       p.fill(spline([P(0, y0 - 0.04), P(s * m.w * 0.6, y0 - 0.05), P(s * m.w * 1.05, y0 - 0.06 - dr), P(s * m.w * 0.6, y0 - 0.085), P(0, y0 - 0.075)], 6, true), shade(m.colour, 0.78));
       p.line(wing, lw(1.5), { closed: true, wobble: 0.3 });
       for (let i = 0; i < 4; i++) p.line([P(s * m.w * (0.15 + i * 0.2), y0 + 0.005), P(s * m.w * (0.26 + i * 0.2), y0 - 0.055 - dr * (i / 3))], lw(1), { taper: 0.4 });
+    }
+  }
+  if (close && age > 0.4) paintCloseAge(p, M, F, lw, ex, ey, ny, my, wide);
+}
+
+/**
+ * Nur Nahaufnahmen (Stufe C2, A04a): das Gesicht eines aelteren Mannes ausgezeichnet statt als glattes Ei:
+ * Wangenknochen als flaches Tonband mit Tuschekante, Traenensaecke mit zwei Linien, Stirnfalten, Zornesfalten,
+ * Schlaefenschatten, Schatten der Nasenflanke, Hangebacken und Kinnfalte, Altersflecken, ein buschigerer Schnurrbart
+ * mit Straehnen. / Close-ups only (stage C2, A04a): an older man's face drawn out instead of a smooth egg: cheekbones as
+ * a flat tone band with an ink edge, eye bags with two lines, forehead lines, frown lines, temple shade, the nose's
+ * side shade, jowls and a chin crease, age spots, a bushier moustache with strands.
+ */
+function paintCloseAge(p: Pen, M: FaceMap, F: FaceSpec, lw: (n: number) => number, ex: number, ey: number, ny: number, my: number, wide: number): void {
+  const P = M.P;
+  // Wangenknochen: Tonband darunter, Tuschekante oben / cheekbones: a tone band below, an ink edge above
+  shadow(p, M, [[0.5, -0.12], [0.7, -0.08], [0.8, -0.22], [0.68, -0.4], [0.5, -0.46], [0.4, -0.38], [0.46, -0.24]], 0.84, 0.9);
+  wrinkle(p, M, [[0.74, -0.06], [0.6, -0.12], [0.46, -0.2]], lw(1.7), true, { taper: 0.5, wobble: 0.3 });
+  // Schlaefen und Stirnwoelbung / temples and the brow's swell
+  shadow(p, M, [[0.76, 0.62], [0.94, 0.42], [0.96, 0.06], [0.8, 0.12], [0.72, 0.36]], 0.86, 0.9);
+  shadow(p, M, [[-0.5, 0.36], [0, 0.4], [0.5, 0.36], [0.46, 0.32], [0, 0.35], [-0.46, 0.32]], 0.9, 0.85, false);
+  // Traenensaecke: Beutel als Ton, zwei Linien / eye bags: the pouch as a tone, two lines
+  const bw = F.eye.w;
+  shadow(p, M, [[ex - bw * 0.8, ey - F.eye.h * 1.1], [ex, ey - F.eye.h * 1.5 - 0.03], [ex + bw * 0.9, ey - F.eye.h * 1.0], [ex + bw * 0.7, ey - F.eye.h * 1.9 - 0.04], [ex, ey - F.eye.h * 2.2 - 0.05], [ex - bw * 0.6, ey - F.eye.h * 1.8]], 0.86, 0.85);
+  wrinkle(p, M, [[ex - bw * 0.7, ey - F.eye.h * 1.25], [ex, ey - F.eye.h * 1.6 - 0.02], [ex + bw * 0.85, ey - F.eye.h * 1.15]], lw(1.4), true, { taper: 0.5 });
+  wrinkle(p, M, [[ex - bw * 0.45, ey - F.eye.h * 2.0 - 0.03], [ex + bw * 0.1, ey - F.eye.h * 2.3 - 0.05], [ex + bw * 0.75, ey - F.eye.h * 1.9 - 0.03]], lw(1.1), true, { taper: 0.55, wobble: 0.45 });
+  // Kraehenfuesse: drei Striche / crow's feet: three strokes
+  for (const [dy, dx] of [[0.04, 0.1], [-0.01, 0.12], [-0.06, 0.1]] as [number, number][]) wrinkle(p, M, [[ex + bw + 0.02, ey + dy * 0.4], [ex + bw + dx, ey + dy]], lw(1.1), true, { taper: 0.5 });
+  // Stirn: vier gewellte Falten, Zornesfalten / forehead: four wavy lines, frown lines
+  for (const [y, w] of [[0.44, 0.42], [0.53, 0.46], [0.62, 0.42], [0.71, 0.32]] as [number, number][]) {
+    const yy = y + 0.03 * wide, arch = 0.02 * wide;
+    p.line(spline([P(-w, yy - 0.01), P(-w * 0.5, yy + 0.018 + arch), P(0, yy - 0.004 + arch * 1.5), P(w * 0.5, yy + 0.016 + arch), P(w, yy - 0.012)], 6), lw(1.25 + 0.2 * wide), { taper: 0.5, wobble: 0.55 });
+  }
+  for (const s of [-1, 1]) p.line([P(s * 0.06, 0.2 + 0.03 * wide), P(s * 0.075, 0.33)], lw(1.3), { taper: 0.5 });
+  // Nasenflanke im Schatten, Nasenwurzel / the nose's flank in shade, its root
+  shadow(p, M, [[0.06, ey - 0.02], [0.14, ey - 0.1], [0.19, ny + 0.06], [0.12, ny + 0.04], [0.07, ey - 0.14]], 0.84, 0.9, false);
+  // Hangebacken, Mundwinkel, Kinnfalte / jowls, mouth corners, chin crease
+  wrinkle(p, M, [[0.3, my + 0.01], [0.36, my - 0.12], [0.34, my - 0.3]], lw(1.4), true, { taper: 0.45 });
+  shadow(p, M, [[0.36, my - 0.08], [0.56, my - 0.04], [0.62, my - 0.28], [0.42, my - 0.36]], 0.86, 0.85);
+  p.line(spline([P(-0.13, my - 0.17), P(0, my - 0.205), P(0.13, my - 0.17)], 6), lw(1.3), { taper: 0.45, wobble: 0.3 });
+  // Altersflecken / age spots
+  const R = rng(73);
+  for (let i = 0; i < 7; i++) { const c = P((R() - 0.5) * 1.2, 0.4 + R() * 0.35); p.dab(c[0], c[1], M.u(0.018 + R() * 0.02), [0.88, 0.8, 0.74], 0.7); }
+  // buschigerer Schnurrbart: dichte Straehnen ueber dem Grundfluegel / bushier moustache: dense strands over the base wing
+  if (F.moustache) {
+    const m = F.moustache, y0 = ny - 0.13, dr = m.droop ?? 0;
+    for (const s of [-1, 1]) {
+      const wing = spline([P(s * 0.02, y0 + 0.04), P(s * m.w * 0.6, y0 + 0.045), P(s * m.w * 1.16, y0 - 0.03 - dr), P(s * m.w * 1.22, y0 - 0.1 - dr * 1.3), P(s * m.w * 0.7, y0 - 0.1), P(s * 0.02, y0 - 0.085)], 6, true);
+      p.fill(wing, m.colour);
+      p.fill(spline([P(s * 0.02, y0 - 0.05), P(s * m.w * 0.7, y0 - 0.065), P(s * m.w * 1.16, y0 - 0.08 - dr * 1.2), P(s * m.w * 0.7, y0 - 0.1), P(s * 0.02, y0 - 0.085)], 6, true), shade(m.colour, 0.74));
+      p.line(wing, lw(1.7), { closed: true, wobble: 0.35 });
+      for (let i = 0; i < 8; i++) {
+        const t = i / 7;
+        p.line([P(s * m.w * (0.08 + t * 0.95), y0 + 0.03 - t * 0.02), P(s * m.w * (0.18 + t * 1.0), y0 - 0.07 - dr * t * 1.2)], lw(i % 2 ? 0.9 : 1.2), { taper: 0.45 });
+      }
     }
   }
 }
@@ -549,7 +604,7 @@ function headLayout(name: string, mood: Mood): AtlasLayout {
   if (!hasAtlas(id)) {
     const F = PEOPLE[name].face;
     defineAtlas(id, [
-      { name: faceCell(name), w: 760, h: 760, design: [512, 512], paint: (p) => paintFace(p, F, mood) },
+      { name: faceCell(name), w: 760, h: 760, design: [512, 512], paint: (p) => paintFace(p, F, mood, true) },
       { name: 'ear', w: 72, h: 108, design: [24, 36], paint: paintEar },
       { name: 'hair', w: 232, h: 152, design: [128, 80], paint: paintHair },
       { name: 'cap', w: 216, h: 104, design: [120, 56], paint: paintCap }, { name: 'hat', w: 216, h: 160, design: [120, 88], paint: paintHat },

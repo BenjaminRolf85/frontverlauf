@@ -23,6 +23,7 @@ from ... import lib as L
 from ... import people as PE
 from ... import poses_people as PP
 from ... import verdan as V
+from ... import verdan_troops as VT
 from ... import world as W
 
 DUR = 6.0
@@ -30,12 +31,21 @@ SKY_SCALE = float(os.environ.get('FV_SKY', '1.0'))
 SUN = (27.0, 4.0)
 # Bandlicht von rechts vorn (die gemalte Sonne steht rechts ausserhalb des Bilds) / band light from front right (the painted sun stands right, outside the frame)
 KEY = (104.0, 16.0)
-MAST = (0.9, 14.2)
-MAST_H = 7.4
+MAST = (0.9, 11.6)
+MAST_H = 7.0
 # Fahnentraeger: (Volk, x, y, Blick, Beginn des Hissens) / bearers: (people, x, y, heading, start of the hoist)
 BEARERS = [('dravon', -4.2, 17.5, 10.0, 0.6), ('velkar', -0.9, 15.0, 4.0, 0.95), ('korvat', -2.1, 7.0, 6.0, 0.3), ('alvenia', 4.1, 7.8, -8.0, 0.75), ('meridon', 3.4, 15.8, -6.0, 1.15)]
-CAM0, CAM1 = Vector((0.5, -0.9, 1.0)), Vector((0.3, 0.4, 3.3))
-AIM0, AIM1 = Vector((0.4, 13.0, 4.3)), Vector((0.35, 13.0, 4.15))
+# Stufe C2: echte Soldaten der fuenf Voelker; je Traeger Koerperbau, Gesicht, Groesse; der Korvat steht als Held nah
+# vor der Kamera auf einem Fels / stage C2: real soldiers of the five peoples; per bearer build, face, height; the
+# Korvat stands as the hero close before the camera on a rock
+LOOK = {'dravon': ('plain', 2, 1.82), 'velkar': ('lean', 1, 1.84), 'korvat': ('plain', 0, 1.8), 'alvenia': ('heavy', 2, 1.82), 'meridon': ('plain', 3, 1.76)}
+HERO = (-1.3, 5.0, 0.42)
+# Zieher: zwei Voelker gemeinsam am Reichsbanner (verschieden gebaut, eigener Takt) / haulers: two peoples together on the realm banner (built differently, own rhythm)
+# zuerst der Schlanke dicht am Mast (zieht nach unten), dann der Schwere weiter draussen (legt sich zurueck) / first the lean one close to the mast (pulls down), then the heavy one further out (leans back)
+HAULERS = [('velkar', 'fig_velkar_tech', 'lean', 3, 1.74, (0.72, 0.2), -82.0, 0.83, 0.41), ('meridon', 'fig_meridon_marine', 'heavy', 1, 1.86, (2.05, -0.35), -64.0, 0.62, 0.0)]
+# Stufe C2: kleinerer Kranhub, damit der Held vorn ganz im Bild bleibt / stage C2: a smaller crane rise so the hero in front stays in frame
+CAM0, CAM1 = Vector((0.6, -1.2, 0.95)), Vector((0.45, -0.3, 1.75))
+AIM0, AIM1 = Vector((0.3, 13.0, 4.2)), Vector((0.3, 13.0, 3.9))
 WIND = (-1.0, 0.0, 0.1)
 
 
@@ -79,7 +89,7 @@ def build():
     gcols = [A.lin(c('forest700', 'grass600', 0.4)), A.lin(c('grass600', 'grass500', 0.5)), A.lin(c('grass500', 'grass400', 0.5)), A.lin(c('grass400', 'sunDawn', 0.35))]
 
     def keep(x, y):
-        return math.hypot(x - CAM0.x, y - CAM0.y) > 2.6 and not (abs(x - MAST[0]) < 0.6 and abs(y - MAST[1]) < 0.6)
+        return math.hypot(x - CAM0.x, y - CAM0.y) > 2.6 and not (abs(x - MAST[0]) < 0.6 and abs(y - MAST[1]) < 0.6) and math.hypot((x - HERO[0]) / 1.1, (y - HERO[1]) / 0.9) > 0.95
     grass = K.Grass(s, (0.6, 7.0), 12.0, int(os.environ.get('FV_GRASS', '11000')), seed=5, keep=keep, dense=1.3, flowers=0.05, tall=0.008, size=0.9, height=V.hz, cols=gcols,
                     bloom=A.lin(c('flowerYellow', 'paper50', 0.2)))
 
@@ -133,26 +143,41 @@ def build():
 
     # ----- Figuren / figures -----
     figs, stds = [], []
-    HP = None
+    HP = {}
+    # Fels unter dem Helden (wie der Marschall in E1b) / the rock under the hero (like the marshal in E1b)
+    hx, hy, hlift = HERO
+    hz0 = V.hz(hx, hy)
+    K.facet_rock(s, (hx + 0.05, hy + 0.1, hz0 - 0.62 + hlift), (1.15, 0.95, 0.62), A.lin(c('verdanStone', 'soil500', 0.3)), seed=17, top=A.lin(c('verdanStone', 'paper200', 0.25)), rot=24.0)
     for k, (f, x, y, head, t0) in enumerate(BEARERS):
-        fig = PE.person(s, 'soldier_plain', loc=(x, y, V.hz(x, y)), rot=head, colours=V.uniform(f), name='bearer_%s' % f)
-        HP = HP or V.hoist_poses(fig)
+        build, face, hgt = LOOK[f]
+        z = V.hz(x, y)
+        if f == 'korvat':
+            x, y, z, head = hx, hy, hz0 + hlift, 16.0
+        fig = VT.troop(s, f, (x, y, z), head, height=hgt, build=build, face=face, name='bearer_%s' % f)
+        key = (fig.piece, build)
+        if key not in HP:
+            HP[key] = V.hoist_poses(fig)
+        hp = HP[key]
         t1, t2 = t0 + 0.75, t0 + 1.45
-        fig.track([(0.0, HP['low']), (t0, HP['low']), (t1, HP['heave'], L.ease_in), (t2, HP['high'], L.ease_out), (DUR, HP['high'])])
+        if f == 'korvat':
+            # Held: nach dem Hissen dreht er den Kopf ueber die Schulter zum Tuch, das Kinn hoch / hero: after the hoist he turns his head over the shoulder to the cloth, chin up
+            proud = dict(hp['high'], head=[-18, 4, 14], neck=[-6, 0, 6])
+            fig.track([(0.0, hp['low']), (t0, hp['low']), (t1, hp['heave'], L.ease_in), (t2, hp['high'], L.ease_out), (t2 + 0.9, proud), (DUR, proud)])
+        else:
+            fig.track([(0.0, hp['low']), (t0, hp['low']), (t1, hp['heave'], L.ease_in), (t2, hp['high'], L.ease_out), (DUR, hp['high'])])
         fig.layer(PP.idle(seed=k * 1.3 + 0.2, breath=0.8, sway=0.5, look=0.4))
         figs.append(fig)
         un = (lambda a, b: (lambda t: L.ease_io(L.seg(t, a, b)) * 0.9 + 0.1 * L.seg(t, a - 0.4, a)))(t0 + 0.5, t2 + 0.7)
-        stds.append(V.Standard(s, f, fig, height=3.5, foot_below=0.95, wind=WIND, unfurl=un, phase=k * 1.7))
-    # zwei Soldaten Verdans ziehen das Reichsbanner hoch / two soldiers of Verdan haul up the realm banner
+        stds.append(V.Standard(s, f, fig, height=3.1 if f == 'korvat' else 3.5, foot_below=0.95, wind=WIND, unfurl=un, phase=k * 1.7))
+    # zwei Soldaten verschiedener Voelker ziehen das Reichsbanner hoch / two soldiers of different peoples haul up the realm banner
     haulers = []
-    HL = None
-    for k, (dx, dy, ph) in enumerate(((0.75, -0.15, 0.0), (1.55, 0.0, 0.5))):
+    for k, (f, piece, build, face, hgt, (dx, dy), head, rate, ph) in enumerate(HAULERS):
         x, y = mx + dx, my + dy
-        fig = PE.person(s, 'soldier_plain', loc=(x, y, V.hz(x, y)), rot=-90.0, colours=V.uniform('verdan'), name='hauler%d' % k)
-        HL = HL or V.haul_poses(fig)
-        fig.set_pose(HL[0])
-        fig.layer(PP.idle(seed=k * 2.1 + 0.7, breath=0.6, sway=0.0, look=0.3))
-        haulers.append((fig, V.haul(HL, rate=0.95, phase=ph)))
+        fig = VT.troop(s, f, (x, y, V.hz(x, y)), head, height=hgt, build=build, face=face, piece=piece, name='hauler%d' % k)
+        pp = VT.pull_poses(fig, build)
+        fig.set_pose(pp[0])
+        fig.layer(PP.idle(seed=k * 2.1 + 0.7, breath=0.9, sway=0.0, look=0.25))
+        haulers.append((fig, VT.pull(pp, rate=rate, phase=ph)))
     rz0, rz1 = mz + 1.1, mz + MAST_H - 2.05
     realm = V.Realm(s, (mx - 0.12, my, rz0), height=1.75, wind=WIND,
                     z=lambda t: rz0 + (rz1 - rz0) * (0.85 * L.ease_io(L.seg(t, 0.25, 5.2)) + 0.15 * L.seg(t, 0.25, 5.2)),
@@ -187,7 +212,7 @@ def build():
         # halyard: pulley -> the haulers' hands -> a coil on the ground; second strand: pulley -> banner head, foot -> cleat
         top = Vector((mx + 0.02, my, mz + MAST_H - 0.12))
         h0, h1 = haulers[0][0], haulers[1][0]
-        hands = sorted([h0.bone_world('propL'), h0.bone_world('propR')], key=lambda v: -v.z) + sorted([h1.bone_world('propL'), h1.bone_world('propR')], key=lambda v: -v.z)
+        hands = sorted([h0.world('gripL'), h0.world('gripR')], key=lambda v: -v.z) + sorted([h1.world('gripL'), h1.world('gripR')], key=lambda v: -v.z)
         tail = hands[-1] + Vector((0.6, 0.15, -0.6))
         coil = Vector((h1.root.location.x + 0.9, my + 0.3, V.hz(h1.root.location.x + 0.9, my + 0.3) + 0.03))
         rope_a.set([top] + hands + [tail, coil])

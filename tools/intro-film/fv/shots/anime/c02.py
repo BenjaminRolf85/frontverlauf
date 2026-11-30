@@ -27,6 +27,8 @@ from ... import figure as F
 from ... import lib as L
 from ... import scenery as S
 from ... import verdan as V
+from ... import verdan_troops as VT
+from ... import poses_leaders as PL
 from ... import world as W
 from . import a01
 
@@ -35,9 +37,13 @@ DUR = 4.0
 MAP = (-1.38, -0.74, 0.24, 0.5)
 # Kreide: Fortschritt 0..1 zwischen diesen Zeiten / chalk: progress 0..1 between these times
 DRAW = (0.2, 3.35)
+# Hand: Anflug, Halten, Abflug in Sekunden / hand: approach, hold, departure in seconds
+T_APP, T_HOLD, T_LEAVE = 0.26, 0.13, 0.22
 # die fuenf Figuren von West nach Ost (wie die Fahnentraeger in C01) / the five pieces west to east (as the bearers in C01)
 PIECES = ['dravon', 'velkar', 'korvat', 'alvenia', 'meridon']
 PIECE_H = 0.13
+# Fahnenstange am Rand des Sockels, der Soldat steht daneben / the pole at the plinth's edge, the soldier beside it
+POLE = Vector((0.012, 0.006, 0.0))
 LW = 0.0078
 
 
@@ -274,15 +280,16 @@ def paint_chalk(res):
     grain = A.fbm(h, w, 2.2, 5, 2) * 0.6 + A.fbm(h, w, 9.0, 6, 2) * 0.4
     streak = A.fbm(h, w, 40.0, 8, 2)
     a = np.clip((cover - 0.35 - (grain - 0.5) * 1.1 - (streak - 0.5) * 0.5) * 3.2, 0, 1)
-    a = np.where(a > 0.5, np.clip(a * 1.3, 0, 1), a * 0.6)
+    a = np.where(a > 0.5, np.clip(a * 1.4, 0, 1), a * 0.7)
     # Staub neben dem Strich / dust beside the stroke
     halo = np.clip(1.0 - np.abs(cover - 0.15) * 0, 0, 1) * (cover > 0.0)
     dust = (A.fbm(h, w, 1.3, 9, 1) > 0.78) & (param < 1.5) & (cover < 0.2)
     a = np.maximum(a, dust * 0.55)
     a = np.maximum(a, (param < 1.5) * (cover < 0.3) * 0.07 * halo)
     col = np.empty((h, w, 4), np.float32)
-    ch = A.cmix('chalk', 'white', 0.55)
-    col[..., :3] = ch[None, None, :] * (0.92 + 0.08 * grain[..., None])
+    # Stufe C2: etwas heller (der gebrochene Strich las grau) / stage C2: slightly brighter (the broken stroke read grey)
+    ch = A.cmix('chalk', 'white', 0.8)
+    col[..., :3] = np.minimum(ch[None, None, :] * (0.97 + 0.08 * grain[..., None]), 1.0)
     col[..., 3] = a
     pimg = np.zeros((h, w, 4), np.float32)
     pimg[..., 0] = np.clip(param, 0, 1.0)
@@ -410,13 +417,20 @@ def build():
     # Sockel der fuenf Figuren: gedrechseltes Holz mit Band in der Volksfarbe / bases of the five pieces: turned wood with a band in the people's colour
     bands = {'dravon': c('dravonGold', 'ink700', 0.2), 'velkar': 'velkarGreen', 'korvat': 'korvatRed', 'alvenia': 'alveniaBlue', 'meridon': 'meridonTeal'}
     base_mb = []
+    minis = []
     for k, pn in enumerate(PIECES):
         b = W.MeshB()
-        # gedrechselter Fuss: Platte, Kehle, schlanker Hals, Ring, Knauf / turned foot: plate, cove, slender neck, ring, knob
-        b.revolve(0, 0, [(0.001, 0.0), (0.024, 0.0), (0.024, 0.005), (0.019, 0.0065), (0.012, 0.009), (0.0075, 0.014), (0.0062, 0.024), (0.0105, 0.0265), (0.0105, 0.0285),
-                         (0.0058, 0.03), (0.0068, 0.033), (0.0045, 0.0355), (0.001, 0.036)], c('brass400', 'timber', 0.3), n=24)
-        b.revolve(0, 0, [(0.0243, 0.0008), (0.0243, 0.0042)], bands[pn], n=24, cap=False)
+        # Stufe C2: Spielfigur statt Knauf: runder Sockel mit Fase, Band in der Volksfarbe, Deckel heller; darauf ein
+        # Soldat des Volkes in klein, daneben die Fahnenstange / stage C2: a game piece instead of a knob: a round plinth
+        # with a chamfer, a band in the people's colour, a lighter lid; on it a small soldier of the people, beside him the pole
+        b.revolve(0, 0, [(0.001, 0.0), (0.026, 0.0), (0.0275, 0.0015), (0.0275, 0.0075), (0.026, 0.0092), (0.001, 0.0092)], c('timber', 'paper200', 0.25), n=28)
+        b.revolve(0, 0, [(0.0278, 0.0028), (0.0278, 0.0062)], bands[pn], n=28, cap=False)
+        b.revolve(0, 0, [(0.001, 0.0093), (0.022, 0.0093), (0.022, 0.0096), (0.001, 0.0096)], c('paper100', 'timber', 0.3), n=28)
         base_mb.append(b.build(s, 'piece_base_%s' % pn, [W.arch_mat(s, unit=True, name='c02_pieces')], ink=1.1, cam=(0.0, -0.6, 0.8)))
+        mini = VT.troop(s, pn, (0.0, 0.0, -5.0), 196.0 + k * 9.0, height=0.074, face=0, name='mini_%s' % pn, wind=F.Wind((-0.8, 0, -0.5), 0.0, 0.0))
+        mini.set_pose(PL.TROOP_EASE)
+        mini.update(0.0)
+        minis.append(mini)
     mb.build(s, 'c02_props', [W.arch_mat(s, unit=True, name='c02_props')], ink=1.2, cam=(0.0, -0.6, 0.8))
     # kleine Banner auf den Sockeln (dasselbe Modell wie in C01, steif) / small banners on the bases (the same model as C01, stiff)
     flags = []
@@ -446,28 +460,35 @@ def build():
     ts = np.linspace(DRAW[0], DRAW[1], 400)
     tipx = np.array([tip_x(t, path) for t in ts])
     seq = []
+    # Stufe C2: die Fenster der Figuren ueberlappen nicht mehr (sonst sprang die Hand vom Abflug der einen zum Anflug der
+    # naechsten, Bild 60-61): Ankunft mindestens GAP nach der vorigen / stage C2: the pieces' windows no longer overlap
+    # (otherwise the hand jumped from one piece's departure to the next one's approach, frames 60-61): arrival at least
+    # GAP after the previous one
+    GAP = T_APP + T_HOLD + T_LEAVE + 0.02
+    prev = -1.0
     for k, (cx, cy) in enumerate(caps):
-        t_arr = float(np.clip(np.interp(cx + 0.02, tipx, ts), 0.42 + k * 0.5, DUR - 0.5))
-        seq.append((Vector((cx + 0.012, cy - 0.006, 0.0012)), t_arr, t_arr + 0.16))
+        t_arr = float(np.clip(max(np.interp(cx + 0.02, tipx, ts), prev + GAP), 0.42 + k * 0.5, DUR - 0.45))
+        prev = t_arr
+        seq.append((Vector((cx + 0.012, cy - 0.006, 0.0012)), t_arr, t_arr + T_HOLD))
 
     def hand_state(t):
         """Ort des Griffs und offen / zu; die Hand kommt von oben (Norden) und geht wieder / the grip's place and open / closed; the hand comes from the top (north) and goes"""
         best = None
         for k, (tg, ta, td) in enumerate(seq):
-            if t < ta - 0.3 or t > td + 0.34:
+            if t < ta - T_APP or t > td + T_LEAVE:
                 continue
             best = (k, tg, ta, td)
         if best is None:
             return None
         k, tg, ta, td = best
         lift = Vector((0.06, 0.42, 0.3))
-        top = tg + Vector((0, 0, PIECE_H * 0.62))
+        top = tg + POLE + Vector((0, 0, PIECE_H * 0.62))
         if t < ta:
-            a = L.ease_out(L.clamp((t - (ta - 0.3)) / 0.3))
+            a = L.ease_out(L.clamp((t - (ta - T_APP)) / T_APP))
             return k, top + lift * (1 - a) + Vector((0, 0, 0.02 * math.sin(a * math.pi))), True, a
         if t < td:
             return k, top - Vector((0, 0, 0.004 * math.sin((t - ta) / (td - ta) * math.pi))), True, 1.0
-        a = L.ease_in(L.clamp((t - td) / 0.34))
+        a = L.ease_in(L.clamp((t - td) / T_LEAVE))
         return k, top + lift * a, False, 1.0 - a
 
     def update(t):
@@ -489,16 +510,19 @@ def build():
             tg, ta, td = seq[k]
             if st is not None and st[0] == k and st[2]:
                 g = st[1]
-                pos = Vector((g.x, g.y, g.z - PIECE_H * 0.62))
+                pos = Vector((g.x, g.y, g.z - PIECE_H * 0.62)) - POLE
             elif t >= ta:
                 pos = tg
             else:
                 pos = None
             L.hide(fig.root, pos is None)
             L.hide(base_mb[k], pos is None)
+            L.hide(minis[k].root, pos is None)
             if pos is not None:
-                fig.root.location = pos + Vector((0, 0, 0.028))
+                fig.root.location = pos + POLE + Vector((0, 0, 0.0092))
                 base_mb[k].location = pos
+                minis[k].root.location = pos + Vector((-0.007, -0.004, 0.0094))
+                minis[k].update(t)
                 fig.root.rotation_euler = (0, 0, 0)
                 wm.orient(V.frame_from_axis((0, 0, 1)))
                 wm.k = 1.0
@@ -508,7 +532,7 @@ def build():
             k, g, closed, a = st
             # Finger oeffnen sich in 0,14 s statt in einem Bild (kein Springen beim Loslassen)
             # the fingers open over 0.14 s instead of in one frame (no pop on release)
-            opn = 0.0 if closed else L.ease_io(L.clamp((t - seq[k][2]) / 0.14))
+            opn = 0.0 if closed else L.ease_io(L.clamp((t - seq[k][2]) / 0.12))
             hand.set_pose(F.blend(hand.rig, HOLD, OPEN, opn))
             hand.update(t)
             off = hand.world('gripR') - hand.root.location
@@ -519,7 +543,7 @@ def build():
 
 
 
-def chalk_cached(res, version=2):
+def chalk_cached(res, version=3):
     """paint_chalk mit Ablage im Malcache (RGBA und Weg brauchen mehr als ein 8-Bit-PNG) / paint_chalk kept in the paint cache (RGBA and path need more than an 8-bit PNG)"""
     import os
     path = os.path.join(A.PAINT, 'c02_chalk_%d_v%d.npz' % (res, version))

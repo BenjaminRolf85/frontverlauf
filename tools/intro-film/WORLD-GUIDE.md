@@ -191,6 +191,23 @@ Neue Farben waren nicht noetig: alles ist aus vorhandenen Tokens gemischt (`A.cm
 - Das Reichsbanner, die Banner und die Figuren auf ihren Sockeln (C02) sind dieselben Modelle in drei Groessen; fuer
   F04 (Titel) stehen sie fertig.
 
+### Stufe C2 (zweite Runde Akt III, Nacharbeit Akt I-II)
+
+| Baustein | Inhalt |
+|---|---|
+| `fv/verdan_troops.py` | `troop(shot, volk, ...)`: die echten Soldaten der fuenf Voelker (`fig_korvat_guard`, `fig_dravon_rifle`, `fig_velkar_trooper`, `fig_alvenia_paladin`, `fig_meridon_sailor`, dazu `fig_meridon_marine`, `fig_velkar_tech`) als `Troop` mit Koerperbau (`BUILDS`: plain, heavy, lean als Massstab je Knochen), Gesichtsvariante (Atlas `-f1..3`) und verstecktem Handgegenstand (Knochen `prop` fast null, die Haende sind frei); Zugposen mit Gewicht `pull_poses` (heavy: legt sich zurueck, vorderes Bein gestemmt; lean: zieht nach unten in die Knie) und `pull` (Ziehen langsam, Nachgreifen schnell) |
+| `fv/verdan_field.py` | gemaltes Kornfeld: `paint_tufts` (Bueschel mit Halm, Blatt, Aehre als Mandel mit Lichtseite, Kerben, Grannen, brauner Tusche; nah grob, fern dicht), `Field` (Karten von hinten nach vorn in einem Netz, eine ruhige Windwelle; kein Flimmern) |
+| `fv/verdan_arch.py` | Lazarettkirche: eigene Fassadenfelder `lancet`, `belfry`, `tiles`, `slate`, `ward` (mit `mats()` hinter den Stilen von scenery.py), `roof` mit Ziegel-UV, `spire`, `buttress`, `clock`, `hospital_church` |
+| `fv/verdan_wall.py` | A03: `dress_lower` (Fugengrund hinter dem Bossenwerk, Kassetten mit Rosetten, Kontorladen mit Schild und Markise, Fallrohre, Gasleitung, Lichtflecken auf Wand und Pflaster, Plakate) |
+| `fv/verdan_chalk.py` | Kreide: `grain_image`, `chalk_stick` (Korn, ausgebrochene Kanten, muschelige Bruchflaeche), `Dust` (Staub an den Fingern, fallende Koerner) |
+| `fv/verdan_dust.py`, `fv/verdan_truck.py` | B02: flache gezeichnete Staubbaenke (`dust_atlas`); B03: Fahrerhaus mit schraeger Scheibe und gewoelbtem Dach (`props.tanker(round_cab='curved')`) |
+
+- Die Gesichter der Nahaufnahmen der Zivilisten (Kopfatlanten `fig-civil-<name>-head*`) zeichnen fuer aeltere Gesichter
+  (age > 0.4) Wangenknochen, Traenensaecke, Stirn- und Zornesfalten, Hangebacken und einen buschigeren Schnurrbart
+  (`paintCloseAge` in figureCivil.ts); die Koerperatlanten bleiben unveraendert.
+- C02: die Spielfiguren sind Sockel mit Band und ein kleiner Soldat des Volkes neben der Fahne; die Fenster der Hand
+  (Anflug, Halten, Abflug) ueberlappen nicht mehr.
+
 
 ---
 
@@ -503,6 +520,23 @@ No new colours were needed: everything is mixed from existing tokens (`A.cmix`).
   picture: `chalk_path()` and `paint_chalk()` give line and path, the map `paint_map()` the same world.
 - The realm banner, the banners and the pieces on their bases (C02) are the same models at three sizes; they stand
   ready for F04 (title).
+
+### Stage C2 (second round of act III, polish of acts I-II)
+
+| Part | Content |
+|---|---|
+| `fv/verdan_troops.py` | `troop(shot, people, ...)`: the real soldiers of the five peoples (`fig_korvat_guard`, `fig_dravon_rifle`, `fig_velkar_trooper`, `fig_alvenia_paladin`, `fig_meridon_sailor`, plus `fig_meridon_marine`, `fig_velkar_tech`) as `Troop` with a build (`BUILDS`: plain, heavy, lean as scale per bone), a face variant (atlas `-f1..3`) and the hand-held item hidden (bone `prop` almost zero, the hands are free); hauling poses with weight `pull_poses` (heavy: leans back, front leg braced; lean: pulls down into the knees) and `pull` (the pull slow, the regrip quick) |
+| `fv/verdan_field.py` | painted grain field: `paint_tufts` (tufts with stalk, leaf, ear as an almond with a lit side, notches, awns, brown ink; coarse near, dense far), `Field` (cards back to front in one mesh, one calm wind wave; no flicker) |
+| `fv/verdan_arch.py` | hospital church: own facade cells `lancet`, `belfry`, `tiles`, `slate`, `ward` (with `mats()` after scenery.py's styles), `roof` with tile UVs, `spire`, `buttress`, `clock`, `hospital_church` |
+| `fv/verdan_wall.py` | A03: `dress_lower` (joint ground behind the rustication, coffers with rosettes, counting-house shop with sign and awning, downpipes, gas pipe, light patches on wall and paving, posters) |
+| `fv/verdan_chalk.py` | chalk: `grain_image`, `chalk_stick` (grain, chipped edges, conchoidal fracture), `Dust` (dust on the fingers, falling grains) |
+| `fv/verdan_dust.py`, `fv/verdan_truck.py` | B02: flat drawn dust banks (`dust_atlas`); B03: a cab with a slanted screen and a curved roof (`props.tanker(round_cab='curved')`) |
+
+- The civilians' close-up faces (head atlases `fig-civil-<name>-head*`) draw cheekbones, eye bags, forehead and frown
+  lines, jowls and a bushier moustache for older faces (age > 0.4) (`paintCloseAge` in figureCivil.ts); the body
+  atlases stay unchanged.
+- C02: the game pieces are plinths with a band and a small soldier of the people beside the flag; the hand's windows
+  (approach, hold, departure) no longer overlap.
 
 ## The leaders' homelands (stage H1: Dravon, Velkar)
 
