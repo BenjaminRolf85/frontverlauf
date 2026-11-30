@@ -138,7 +138,7 @@ def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2):
         for j, _ in enumerate(order):
             back = j < m * 0.45
             bx = x0 + cw * (0.5 + R.uniform(-0.18, 0.18))
-            hgt = ch * R.uniform(0.62, 0.8) if big else ch * R.uniform(0.5, 0.78)
+            hgt = ch * R.uniform(0.6, 0.72) if big else ch * R.uniform(0.5, 0.7)
             lean = R.uniform(-0.28, 0.28) * cw
             top = np.array([bx + lean, ch - hgt], np.float32)
             mid = np.array([bx + lean * 0.35 + R.uniform(-4, 4) * down, ch - hgt * 0.5], np.float32)
@@ -162,22 +162,32 @@ def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2):
                 LP = (1 - t) ** 2 * a0 + 2 * (1 - t) * t * ctl + t * t * tip
                 cv.stroke(LP, sw * 1.6 + 2.0 * down, ink, 1.0 * down)
                 cv.stroke(LP, sw * 1.3, np.asarray(stem_cols[0]) * dim, 0.4 * down)
-            # Aehre am Ende, Grannen / the ear at the end, awns
+            # Aehre am Ende: Kornpaare wechselnd links und rechts der Spindel (je eine kleine Mandel mit Licht- und
+            # Schattenseite und duenner Tusche), aus jedem Korn eine lange Granne; oben ein Endkorn
+            # the ear at the end: kernel pairs alternating left and right of the rachis (each a small almond with a lit
+            # and a shade side and thin ink), a long awn from every kernel; an end kernel on top
             d = P[-1] - P[-3]
             d = d / np.linalg.norm(d)
-            elen = hgt * (R.uniform(0.12, 0.15) if big else R.uniform(0.11, 0.14))
-            half = elen * 0.17
-            cen = P[-1] + d * elen * 0.42
+            elen = hgt * (R.uniform(0.13, 0.16) if big else R.uniform(0.12, 0.15))
             nrm = np.array([-d[1], d[0]], np.float32)
-            for k in range(6):
-                uu = -0.4 + 0.95 * k / 6
-                base_p = cen + d * uu * elen * 0.5
-                for sgn in (-1, 1):
-                    spread = 0.35 + 0.3 * (k / 6)
-                    aw = d * math.cos(spread) + nrm * sgn * math.sin(spread)
-                    q = base_p + nrm * sgn * half * 0.6 + aw * elen * R.uniform(0.7, 1.15)
-                    cv.stroke([base_p + nrm * sgn * half * 0.5, q], 0.9 * down, np.asarray(g[1]) * 0.75 + ink * 0.25, 0.35 * down)
-            cv.almond(cen, d, elen, half, np.asarray(g[0]) * dim, np.asarray(g[1]) * (0.9 if back else 1.0), np.asarray(g[2]) * dim, ink, 1.1 * down, notches=4, notch=np.asarray(g[2]) * dim * 0.92)
+            nk = 5
+            awn_c = np.asarray(g[2]) * 0.8 + ink * 0.2
+            kern = []
+            for k in range(nk):
+                u = k / (nk - 0.4)
+                for sgn in ((-1, 1) if k % 2 == 0 else (1, -1)):
+                    tilt = 0.42 * sgn * (1.0 - 0.4 * u)
+                    ax = d * math.cos(tilt) + nrm * math.sin(tilt)
+                    c_ = P[-1] + d * elen * (0.12 + 0.8 * u) + nrm * sgn * elen * 0.075 * (1.0 - 0.35 * u)
+                    kern.append((c_, ax, elen * 0.3 * (1.0 - 0.25 * u), elen * 0.1 * (1.0 - 0.2 * u)))
+            top_c = P[-1] + d * elen * 1.02
+            kern.append((top_c, d, elen * 0.26, elen * 0.085))
+            for (c_, ax, ln_, hw) in kern:
+                tip = c_ + ax * ln_ * 0.5
+                q = tip + ax * elen * R.uniform(0.9, 1.4) + nrm * R.uniform(-0.05, 0.05) * elen
+                cv.stroke([tip, q], 1.3 * down, awn_c, 0.45 * down)
+            for (c_, ax, ln_, hw) in kern:
+                cv.almond(c_, ax, ln_, hw, np.asarray(g[0]) * dim, np.asarray(g[1]) * (0.9 if back else 1.0), np.asarray(g[2]) * dim, ink, 0.9 * down, notches=0)
     return cv.out(down)
 
 

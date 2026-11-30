@@ -24,8 +24,8 @@ def grain_image(name, seed, size=(512, 256)):
     R = np.random.default_rng(seed)
     img = np.ones((h, w, 4), np.float32)
     img[..., 3] = 0.0
-    n1 = A.fbm(h, w, 18, seed + 1, 3)
-    n2 = A.fbm(h, w, 5, seed + 2, 2)
+    n1 = A.fbm(h, w, 44, seed + 1, 3)
+    n2 = A.fbm(h, w, 13, seed + 2, 2)
     f = 0.96 + 0.14 * (n1 - 0.5)
     f = np.where(n2 > 0.7, 1.1, f)
     f = np.where(n2 < 0.26, 0.8, f)
@@ -34,11 +34,11 @@ def grain_image(name, seed, size=(512, 256)):
     for _ in range(26):
         y0 = R.uniform(0, h)
         x0, ln = R.uniform(0, w), R.uniform(40, 220)
-        m = (np.abs(yy - y0 - (xx - x0) * R.uniform(-0.03, 0.03)) < R.uniform(0.6, 1.4)) & (xx > x0) & (xx < x0 + ln)
+        m = (np.abs(yy - y0 - (xx - x0) * R.uniform(-0.03, 0.03)) < R.uniform(1.4, 3.0)) & (xx > x0) & (xx < x0 + ln)
         f = np.where(m, f * R.uniform(0.72, 0.82), f)
     # Poren: kleine unregelmaessige Gruebchen, verschieden gross / pores: small irregular pits of varied size
-    for _ in range(160):
-        cx, cy, r = R.uniform(0, w), R.uniform(0, h), R.uniform(1.0, 4.0)
+    for _ in range(70):
+        cx, cy, r = R.uniform(0, w), R.uniform(0, h), R.uniform(3.0, 9.0)
         sq = R.uniform(0.5, 1.6)
         m = ((xx - cx) * sq) ** 2 + ((yy - cy) / sq) ** 2 < r * r
         f = np.where(m, f * R.uniform(0.6, 0.74), f)

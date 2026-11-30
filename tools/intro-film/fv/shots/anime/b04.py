@@ -274,9 +274,9 @@ def build():
     boy.update(0.0)
     A.rim_units(s, d, c('dust300', 'paper50', 0.4), width=0.28, amount=0.8)
     # Kreidestaub an den Fingern nach dem Griff, Koerner fallen beim Anheben / chalk dust on the fingers after the grasp, grains fall when lifting
-    dust = VC.Dust(s, 'b04_dust', A.cmix('chalk', 'paper50', 0.3), [('bone:index2L', (0.0, 0.0, 0.0), 0.007, 0.8), ('bone:middle2L', (0.0, 0.0, 0.0), 0.008, 0.75),
-                                                                    ('bone:ring2L', (0.0, 0.0, 0.0), 0.006, 0.6), ('bone:thumb3L', (0.0, 0.0, 0.0), 0.007, 0.8),
-                                                                    ('bone:index3L', (0.0, 0.0, 0.0), 0.005, 0.7), ('tipL', (0.0, 0.0, 0.0), 0.006, 0.8)],
+    dust = VC.Dust(s, 'b04_dust', A.cmix('chalk', 'paper50', 0.3), [('bone:index2L', (0.0, 0.0, 0.0), 0.009, 0.5), ('bone:middle2L', (0.0, 0.0, 0.0), 0.01, 0.45),
+                                                                    ('bone:ring2L', (0.0, 0.0, 0.0), 0.008, 0.4), ('bone:thumb3L', (0.0, 0.0, 0.0), 0.009, 0.5),
+                                                                    ('bone:index3L', (0.0, 0.0, 0.0), 0.007, 0.45), ('tipL', (0.0, 0.0, 0.0), 0.008, 0.5)],
                    t_on=CUT + 0.85, t_fall=CUT + 1.0, seed=5)
 
     def update(t):
