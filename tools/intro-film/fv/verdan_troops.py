@@ -100,21 +100,22 @@ def troop(shot, people, loc, rot, height=1.8, build='plain', face=0, piece=None,
 
 
 # ---------- Ziehen mit Gewicht / hauling with weight ----------
-# Schwer (A): tief in die Leine gelegt, das vordere Bein gestemmt (Knie gebeugt, Ferse im Boden), das hintere lang
-# heavy (A): laid deep into the line, the front leg braced (knee bent, heel dug in), the back leg long
+# Schwer (A): tief in die Leine gelegt, das vordere Bein lang gestemmt (Ferse im Boden), das hintere gebeugt dahinter;
+# die Beinwinkel zaehlen zur Neigung des Beckens hinzu / heavy (A): laid deep into the line, the front leg long and
+# braced (heel dug in), the back leg bent behind; the leg angles add to the pelvis' tilt
 HEAVY_GRAB = {
     'root': [-12, 0, 0], 'spine': [4, 0, 0], 'chest': [4, 0, 0], 'neck': [-6, 0, 0], 'head': [-10, 0, 0],
     'clavL': [12, 6], 'armL': [80, 6, 14], 'elbowL': [20], 'handL': [0, 0, -14], 'fingersL': 'grip',
     'clavR': [8, 4], 'armR': [60, 8, 18], 'elbowR': [40], 'handR': [0, 0, -10], 'fingersR': 'grip',
-    'legL': [30, 8, 6], 'kneeL': [8], 'footL': 'flat:6', 'legR': [-12, 10, 12], 'kneeR': [30], 'footR': 'flat:14',
+    'legL': [18, 8, 6], 'kneeL': [8], 'footL': 'flat:6', 'legR': [-28, 10, 12], 'kneeR': [24], 'footR': 'flat:14',
     'pos': (0, -0.02, -0.03),
 }
 HEAVY_PULL = {
     'root': [-26, 0, 0], 'spine': [-4, 0, 0], 'chest': [2, 0, 0], 'neck': [-2, 0, 0], 'head': [-6, 0, 0],
     'clavL': [4, 4], 'armL': [40, 8, 16], 'elbowL': [70], 'handL': [0, 0, -14], 'fingersL': 'grip',
     'clavR': [2, 4], 'armR': [30, 8, 20], 'elbowR': [84], 'handR': [0, 0, -10], 'fingersR': 'grip',
-    'legL': [40, 8, 6], 'kneeL': [6], 'footL': 'flat:4', 'legR': [-8, 10, 12], 'kneeR': [44], 'footR': 'flat:16',
-    'pos': (0, 0.06, -0.12),
+    'legL': [8, 8, 6], 'kneeL': [4], 'footL': 'flat:4', 'legR': [-40, 10, 12], 'kneeR': [42], 'footR': 'flat:16',
+    'pos': (0, 0.06, -0.08),
 }
 # Schlank (B): steiler, greift hoch ueber den Kopf, zieht mit dem ganzen Gewicht nach unten (in die Knie)
 # lean (B): steeper, reaches high above the head, pulls down with the whole weight (into the knees)
