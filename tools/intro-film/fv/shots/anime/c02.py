@@ -38,7 +38,7 @@ MAP = (-1.38, -0.74, 0.24, 0.5)
 # Kreide: Fortschritt 0..1 zwischen diesen Zeiten / chalk: progress 0..1 between these times
 DRAW = (0.2, 3.35)
 # Hand: Anflug, Halten, Abflug in Sekunden / hand: approach, hold, departure in seconds
-T_APP, T_HOLD, T_LEAVE = 0.26, 0.13, 0.22
+T_APP, T_HOLD, T_LEAVE = 0.24, 0.1, 0.2       # Stufe C2: kuerzer, damit fuenf Fenster vor DUR - 0,45 passen / stage C2: shorter so five windows fit before DUR - 0.45
 # die fuenf Figuren von West nach Ost (wie die Fahnentraeger in C01) / the five pieces west to east (as the bearers in C01)
 PIECES = ['dravon', 'velkar', 'korvat', 'alvenia', 'meridon']
 PIECE_H = 0.13
@@ -470,6 +470,8 @@ def build():
         t_arr = float(np.clip(max(np.interp(cx + 0.02, tipx, ts), prev + GAP), 0.42 + k * 0.5, DUR - 0.45))
         prev = t_arr
         seq.append((Vector((cx + 0.012, cy - 0.006, 0.0012)), t_arr, t_arr + T_HOLD))
+    win = [(round(ta - T_APP, 3), round(td + T_LEAVE, 3)) for _, ta, td in seq]
+    print('C2 c02 hand windows', win, 'OVERLAP' if any(b[0] < a[1] for a, b in zip(win, win[1:])) else 'ok')
 
     def hand_state(t):
         """Ort des Griffs und offen / zu; die Hand kommt von oben (Norden) und geht wieder / the grip's place and open / closed; the hand comes from the top (north) and goes"""
@@ -481,7 +483,10 @@ def build():
         if best is None:
             return None
         k, tg, ta, td = best
-        lift = Vector((0.06, 0.42, 0.3))
+        # Stufe C2: weiter Anflug und Abflug, damit die Hand ganz aus dem Bild ist, bevor sie ein- oder ausgeblendet wird
+        # (sonst sprang sie am oberen Rand, Bild 79-80) / stage C2: longer approach and departure so the hand is fully out
+        # of the picture before it is shown or hidden (otherwise it popped at the top edge, frames 79-80)
+        lift = Vector((0.1, 0.8, 0.55))
         top = tg + POLE + Vector((0, 0, PIECE_H * 0.62))
         if t < ta:
             a = L.ease_out(L.clamp((t - (ta - T_APP)) / T_APP))
