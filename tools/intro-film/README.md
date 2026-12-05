@@ -200,3 +200,52 @@ FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot 
 FV_RESUME=1 FV_QUALITY=anime EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.e1b   # 96 Bilder / frames; e1a 72, e1c 24
 FV_QUALITY=animeRough FV_BOARD=e2 EGL_PLATFORM=surfaceless $PY tools/intro-film/render.py --shot anime.boards --stills 1
 ```
+
+## Fertiger Schnitt (136 s) / the final cut (136 s)
+
+Der Anime-Schnitt ist der Film des Spiels: sechs Akte, 39 Einstellungen (`fv/shots/anime/*.py`), Zeitleiste, Untertitel
+und Einblendungen in `src/intro/film.json`. Die frueheren Einstellungen (`fv/shots/*.py`, `assemble.py`,
+`render-all.sh`) bleiben als Archiv; ihre Laengen stehen in `fv/lib.py` (`OLD_SHOTS`).
+The anime cut is the game's film: six acts, 39 shots (`fv/shots/anime/*.py`), timeline, captions and overlays in
+`src/intro/film.json`. The earlier shots (`fv/shots/*.py`, `assemble.py`, `render-all.sh`) stay as an archive; their
+lengths are in `fv/lib.py` (`OLD_SHOTS`).
+
+```bash
+# 1 Bilder aller Einstellungen (render.py, FV_QUALITY=anime), mehrere Bildordner moeglich / frames of all shots, several frame folders allowed
+# 2 Schnitt, Bogen, Bericht / cut, sheet, report
+python3 tools/intro-film/final.py --frames DIR[,DIR...] --out ZIEL          # master.mp4, sheet.jpg, seconds.jpg, report.json
+# 3 Ton / sound
+node tools/intro-film/soundtrack.mjs                                         # .cache/sfx.wav (src/intro/filmScore.ts, filmFx.ts)
+python3 tools/intro-film/music.py                                            # .cache/soundtrack.wav: Musik + Geraeusche / music + effects
+python3 tools/intro-film/music.py --voice de                                 # .cache/soundtrack-de.wav: dazu der Sprecher / plus the narrator
+# 4 Kodieren nach public/intro / encode to public/intro
+python3 tools/intro-film/final.py --out ZIEL --encode                        # 1080p + 720p MP4, Mischung je Sprache, Standbild
+```
+
+- Bericht / report (`report.json`): Uebergaenge der Einstellungen und Akte (kein schwarzes Bild), Untertitel (keine
+  Ueberlappung, keiner ueber einen Aktwechsel), Blitzmessung nach WCAG 2.3.1 (hoechstens drei Blitze ueber das ganze
+  Bild in jeder Sekunde; Regel im Kopf von `final.py`). / joins of shots and acts (no black frame), captions (no
+  overlap, none across a change of act), the flash measurement after WCAG 2.3.1 (at most three full-frame flashes in
+  any one second; the rule is in the head of `final.py`).
+- Ton / sound: Musik aus fuenf Stuecken des Spiels auf die sechs Akte geschnitten (`music.json`, Anker gemessen),
+  Geraeusche an den Schluesselmomenten (`KEY` in `src/intro/filmScore.ts`: Schlagbaum, Blitz, Stille und Einschlag,
+  Schlaege der Comicfelder, Titelschlag; dazu Kreide, Fahnen, Motoren). / music from five of the game's tracks cut onto
+  the six acts (`music.json`, anchors measured), effects at the key moments (`KEY` in `src/intro/filmScore.ts`).
+- Sprecher / narration: je Sprache eine eigene, austauschbare Spur (`voice/<lang>.flac`, Zeiten `voice/<lang>.json`,
+  gebaut von `voice.py`, das einzelne Zeilen verschiebt). `music.py --voice` senkt Musik und Geraeusche unter jeder
+  Zeile um 9 dB mit Rampen von 0,3 s und legt die Stimme auf -15 LUFS darueber. Das Video traegt nur Musik und
+  Geraeusche; die Mischung mit Sprecher ist eine eigene Tondatei je Sprache (`FILM_FILES.mix` in `src/intro/film.ts`),
+  die der Spieler statt der Tonspur des Videos spielt und am Bild haelt. Sprachen ohne Mischung (derzeit Englisch)
+  hoeren Musik und Geraeusche und lesen die Untertitel. Englischer Sprecher spaeter: Aufnahme und Zeiten durch
+  `voice.py --lang en`, `music.py --voice en`, `final.py --encode --voices de,en`, Eintrag `en` in `FILM_FILES.mix`.
+  / per language its own, exchangeable stem (`voice/<lang>.flac`, times `voice/<lang>.json`, built by `voice.py`,
+  which shifts single lines). `music.py --voice` dips music and effects by 9 dB under every line with ramps of 0.3 s
+  and puts the voice on top at -15 LUFS. The video only carries music and effects; the mix with narration is its own
+  audio file per language (`FILM_FILES.mix` in `src/intro/film.ts`), which the player plays instead of the video's
+  audio track and keeps on the picture. Languages without a mix (English for now) hear music and effects and read the
+  captions. An English narrator later: recording and times through `voice.py --lang en`, `music.py --voice en`,
+  `final.py --encode --voices de,en`, an entry `en` in `FILM_FILES.mix`.
+- Untertitel / captions: in beiden Sprachen, Zeiten an den Zeilen des Sprechers (Test `tests/intro-film.test.ts`).
+  / in both languages, timed to the narrator's lines.
+- Dateien / files: `frontverlauf-intro.mp4` (1080p), `frontverlauf-intro-720.mp4` (Telefone und Datensparmodus /
+  phones and data saver mode), `frontverlauf-intro-mix-de.m4a`, `frontverlauf-intro-poster.webp`.

@@ -8,7 +8,17 @@ music.json (per piece entry, fades, level), dip the whole music at single places
 and lay the sound effects (soundtrack.mjs, bus 'sfx') on top. Result: .cache/soundtrack.wav, which final.py takes as
 the audio track. ffmpeg and numpy.
 
-python3 tools/intro-film/music.py [--sfx .cache/sfx.wav] [--out .cache/soundtrack.wav] [--music-only]
+python3 tools/intro-film/music.py [--sfx .cache/sfx.wav] [--out .cache/soundtrack.wav] [--music-only] [--voice de]
+
+Sprecher / narration: --voice LANG legt die Sprecherspur der Sprache (voice/LANG.flac, Zeiten voice/LANG.json, siehe
+voice.py) als eigene Spur darueber und schreibt soundtrack-LANG.wav. Musik und Geraeusche werden unter jeder Zeile
+abgesenkt (music.json: voice.duckDb, weiche Rampen), die Stimme fuehrt. Die Fassung ohne Sprecher (soundtrack.wav)
+bleibt unveraendert und steckt im Video; ihr Gesamtpegel gilt auch fuer die Fassungen mit Sprecher, damit Musik und
+Geraeusche in allen Sprachen gleich laut sind.
+--voice LANG lays the language's narration stem (voice/LANG.flac, times voice/LANG.json, see voice.py) on top as its
+own stem and writes soundtrack-LANG.wav. Music and effects are dipped under every line (music.json: voice.duckDb, soft
+ramps), the voice leads. The version without narration (soundtrack.wav) stays unchanged and is part of the video; its
+overall gain also applies to the versions with narration, so music and effects are equally loud in all languages.
 """
 import argparse
 import json
@@ -52,6 +62,7 @@ def main():
     ap.add_argument('--sfx', default=os.path.join(HERE, '.cache', 'sfx.wav'))
     ap.add_argument('--out', default=os.path.join(HERE, '.cache', 'soundtrack.wav'))
     ap.add_argument('--music-only', action='store_true')
+    ap.add_argument('--voice', default='', help='language of the narration stem, e.g. de')
     a = ap.parse_args()
     cfg = json.load(open(os.path.join(HERE, 'music.json')))
     D = json.load(open(os.path.join(ROOT, 'src', 'intro', 'film.json')))['duration']
@@ -90,14 +101,35 @@ def main():
     # Schluss ausblenden wie das Bild / fade the end out like the picture
     ef = int(float(cfg.get('endFade', 2.0)) * SR)
     mix[-ef:] *= np.linspace(1.0, 0.0, ef, dtype=np.float32)[:, None]
-    # Gesamtpegel in einem Schritt: feste Verstaerkung auf masterLufs, Spitzen begrenzt (kein Pumpen)
-    # overall level in one step: fixed gain to masterLufs, peaks limited (no pumping)
+    # Gesamtpegel in einem Schritt: feste Verstaerkung auf masterLufs, Spitzen begrenzt (kein Pumpen); gemessen an der
+    # Fassung ohne Sprecher / overall level in one step: fixed gain to masterLufs, peaks limited (no pumping); measured
+    # on the version without narration
     level = lufs(mix)
     gain = (cfg['masterLufs'] - level) if level is not None else 0.0
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    out = a.out
+    if a.voice:
+        vc = cfg['voice']
+        stem = decode(os.path.join(HERE, 'voice', a.voice + '.flac'))[:N]
+        cues = json.load(open(os.path.join(HERE, 'voice', a.voice + '.json')))
+        # Absenkung unter jeder Zeile: Rampe vor dem ersten Wort hinein, nach dem letzten heraus; kurze Pausen bleiben unten
+        # the dip under every line: a ramp in before the first word, out after the last; short pauses stay down
+        r, pre, post = float(vc['ramp']), float(vc['pre']), float(vc['post'])
+        dip = np.zeros(N, np.float32)
+        for c in cues:
+            for s0, s1 in c.get('parts', [[c['start'], c['end']]]):
+                k = np.clip(np.minimum((t - (s0 - pre - r)) / r, ((s1 + post + r) - t) / r), 0.0, 1.0)
+                dip = np.minimum(dip, k * k * (3 - 2 * k) * float(c.get('duck', vc['duckDb'])))
+        mix = mix * (10 ** (dip / 20))[:, None]
+        spoken = np.concatenate([stem[int(c['start'] * SR):int(c['end'] * SR)] for c in cues])
+        vl = lufs(spoken)
+        # Stimme auf ihren Pegel relativ zum fertigen Gesamtpegel / the voice at its level relative to the finished master level
+        mix[:len(stem)] += stem * 10 ** ((vc['lufs'] - vl - gain) / 20)
+        out = a.out.replace('.wav', '-%s.wav' % a.voice)
+        print('voice %s: %d lines, %.1f LUFS -> %.1f LUFS, bed %.0f dB under it' % (a.voice, len(cues), vl, vc['lufs'], vc['duckDb']))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     run(['-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'volume=%.2fdB,alimiter=limit=0.84:level=false:attack=5:release=80' % gain,
-         '-ar', str(SR), '-c:a', 'pcm_s16le', a.out], input=mix.astype(np.float32).tobytes())
-    print('%s  mix %.1f LUFS -> %.1f LUFS' % (a.out, level, cfg['masterLufs']))
+         '-ar', str(SR), '-c:a', 'pcm_s16le', out], input=mix.astype(np.float32).tobytes())
+    print('%s  mix %.1f LUFS -> %.1f LUFS' % (out, level, cfg['masterLufs']))
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import de from '../src/i18n/de.json';
 import en from '../src/i18n/en.json';
-import { FILM, FILM_FILES, FILM_PANELS, FILM_SMALL_MAX, captionAt, chooseIntro, filmAudio, filmSmall, filmSources, overlayAt, overlayKey, shotStart } from '../src/intro/film';
+import { FILM, FILM_FILES, FILM_PANELS, FILM_SMALL_MAX, captionAt, chooseIntro, filmAudio, filmMix, filmSmall, filmSources, overlayAt, overlayKey, shotStart } from '../src/intro/film';
 import { KEY, buildFilmScore } from '../src/intro/filmScore';
 
 const lookup = (d: unknown, key: string) => key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), d);
@@ -79,9 +79,38 @@ describe('Untertitel und Einblendungen / captions and overlays', () => {
       if (i > 0) expect(c.start).toBeGreaterThanOrEqual(FILM.captions[i - 1].end);
       // kein Untertitel haengt ueber einen Aktwechsel / no caption hangs across a change of act
       expect(FILM.acts.some((a) => c.start >= a.start && c.end <= a.end), c.key).toBe(true);
-      // er beginnt kurz nach einem Schnitt (kein Sprung mitten im Text) / it begins shortly after a cut (no jump in mid text)
-      expect(FILM.shots.some((s) => c.start >= s.start && c.start <= s.start + 0.65), c.key).toBe(true);
     });
+  });
+
+  it('Untertitel liegen auf den Zeilen des Sprechers / the captions sit on the narrator\'s lines', () => {
+    type Cue = { line: number; start: number; end: number; parts?: number[][] };
+    const cues = JSON.parse(readFileSync('tools/intro-film/voice/de.json', 'utf8')) as Cue[];
+    expect(cues).toHaveLength(27);
+    cues.forEach((c, i) => {
+      expect(c.start).toBeGreaterThanOrEqual(0);
+      expect(c.end).toBeLessThanOrEqual(FILM.duration);
+      if (i > 0) expect(c.start).toBeGreaterThanOrEqual(cues[i - 1].end);
+    });
+    // Zeile 1 ist die Erzaehlerkarte, Zeile 27 Titel und Slogan; Zeile 4 traegt zwei Untertitel (Stillstand, NEXUS)
+    // line 1 is the narrator card, line 27 title and tagline; line 4 carries two captions (standstill, NEXUS)
+    const lineOf = (i: number) => (i < 2 ? i + 2 : i === 2 || i === 3 ? 4 : i + 1);
+    FILM.captions.forEach((c, i) => {
+      const cue = cues.find((q) => q.line === lineOf(i))!;
+      // der Untertitel steht, waehrend die Zeile gesprochen wird: hoechstens 0,2 s vorher da, nie vor dem Ende weg
+      // the caption is up while the line is spoken: there at most 0.2 s early, never gone before the end
+      if (c.key !== 'nexusLit') { expect(c.start, c.key).toBeLessThanOrEqual(cue.start); expect(cue.start - c.start, c.key).toBeLessThanOrEqual(0.2 + 1e-9); }
+      if (c.key !== 'standstill') expect(c.end, c.key).toBeGreaterThanOrEqual(cue.end - 0.05);
+      else expect(c.end).toBeGreaterThan(cue.start + 2);
+    });
+    const narrator = FILM.overlays.find((o) => o.key === 'narrator')!, tagline = FILM.overlays.find((o) => o.key === 'tagline')!;
+    expect(narrator.start).toBeLessThanOrEqual(cues[0].start);
+    expect(narrator.end).toBeGreaterThanOrEqual(cues[0].end);
+    // Titel nach dem Titelschlag gesprochen, Slogan mit seiner Einblendung / the title spoken after the title hit, the tagline with its overlay
+    expect(cues[26].parts![0][0]).toBeGreaterThanOrEqual(KEY.title + 0.5);
+    expect(Math.abs(cues[26].parts![1][0] - tagline.start)).toBeLessThanOrEqual(0.25);
+    // keine Zeile beginnt in der Stille vor dem Einschlag oder auf einem der lauten Schlaege
+    // no line starts in the silence before the impact or on one of the loud hits
+    for (const c of cues) for (const hit of [KEY.barrier, KEY.flash, KEY.impact, KEY.title]) expect(c.start < hit - 0.05 && c.end > hit + 0.02, `line ${c.line}`).toBe(false);
   });
 
   it('lesbar: mindestens 1,8 s, hoechstens 17 Zeichen je Sekunde, kurze Zeilen / readable: at least 1.8 s, at most 17 characters per second, short lines', () => {
@@ -161,13 +190,25 @@ describe('Spieler: Wahl des Intros, Quellen, Ton / player: choice of the intro, 
     expect(chooseIntro({ animations: true, reducedMotion: false })).toBe('canvas');
     expect(chooseIntro({ animations: true, reducedMotion: false, canPlayType: can('probably'), filmFailed: true })).toBe('canvas');
   });
-  it('gross: WebM zuerst, MP4 als Ersatz; klein: 720p zuerst, 1080p als Ersatz / large: WebM first, MP4 as fallback; small: 720p first, 1080p as fallback', () => {
+  it('gross: 1080p; klein: 720p zuerst, 1080p als Ersatz / large: 1080p; small: 720p first, 1080p as fallback', () => {
     const s = filmSources('./');
-    expect(s.map((x) => x.type.split(';')[0])).toEqual(['video/webm', 'video/mp4']);
-    expect(s.map((x) => x.src)).toEqual([`./${FILM_FILES.webm}`, `./${FILM_FILES.mp4}`]);
+    expect(s.map((x) => x.src)).toEqual([`./${FILM_FILES.mp4}`]);
     const k = filmSources('./', true);
     expect(k.map((x) => x.src)).toEqual([`./${FILM_FILES.small}`, `./${FILM_FILES.mp4}`]);
-    for (const x of [...s, ...k]) expect(x.src.startsWith('./intro/')).toBe(true);
+    for (const x of [...s, ...k]) { expect(x.src.startsWith('./intro/')).toBe(true); expect(x.type.startsWith('video/mp4')).toBe(true); }
+  });
+  it('Sprecher je Sprache: Deutsch hat eine Mischung, Englisch (noch) keine und bekommt nie die deutsche / narration per language: German has a mix, English has none (yet) and never gets the German one', () => {
+    expect(filmMix('./', 'de')?.src).toBe('./intro/frontverlauf-intro-mix-de.m4a');
+    expect(filmMix('./', 'de')?.type.startsWith('audio/mp4')).toBe(true);
+    expect(filmMix('./', 'en')).toBeNull();
+    expect(filmMix('./', 'fr')).toBeNull();
+    // jede Mischung hat ihre Quelle im Werkzeug (Sprecherspur und Zeiten) / every mix has its source in the tools (stem and times)
+    for (const lang of Object.keys(FILM_FILES.mix)) {
+      expect(existsSync(`tools/intro-film/voice/${lang}.flac`), lang).toBe(true);
+      expect(existsSync(`tools/intro-film/voice/${lang}.json`), lang).toBe(true);
+    }
+    const src = readFileSync('src/intro/filmPlayer.ts', 'utf8');
+    for (const part of ['filmMix(BASE, getLanguage())', 'video.muted = true', 'FILM_MIX_DRIFT']) expect(src, part).toContain(part);
   });
   it('kleine Fassung fuer Telefone (hoch und quer) und im Datensparmodus / the small version for phones (portrait and landscape) and in data saver mode', () => {
     expect(filmSmall({ width: 390, height: 844 })).toBe(true);
@@ -193,16 +234,18 @@ describe('Spieler: Wahl des Intros, Quellen, Ton / player: choice of the intro, 
       expect(typeof lookup(en, key)).toBe('string');
     }
   });
-  it('Videodateien liegen vor und bleiben unter den Grenzen / video files exist and stay below the limits', () => {
+  it('Dateien liegen vor und bleiben unter den Grenzen / the files exist and stay below the limits', () => {
     const size = (f: string) => { const file = `public/${f}`; expect(existsSync(file), file).toBe(true); return statSync(file).size; };
-    const webm = size(FILM_FILES.webm), mp4 = size(FILM_FILES.mp4), small = size(FILM_FILES.small), poster = size(FILM_FILES.poster);
-    // jede Datei unter 50 MB (ab da warnt GitHub), die Hauptfassung unter 60 MB, die kleine unter 25 MB
-    // every file below 50 MB (GitHub warns from there), the main version below 60 MB, the small one below 25 MB
-    for (const n of [webm, mp4, small]) { expect(n).toBeGreaterThan(1_000_000); expect(n).toBeLessThan(50_000_000); }
+    const mp4 = size(FILM_FILES.mp4), small = size(FILM_FILES.small), poster = size(FILM_FILES.poster);
+    // jede Datei unter 50 MB (ab da warnt GitHub), die kleine unter 25 MB, alles zusammen unter 70 MB
+    // every file below 50 MB (GitHub warns from there), the small one below 25 MB, everything together below 70 MB
+    for (const n of [mp4, small]) { expect(n).toBeGreaterThan(1_000_000); expect(n).toBeLessThan(50_000_000); }
     expect(small).toBeLessThan(25_000_000);
     expect(small).toBeLessThan(mp4);
     expect(poster).toBeLessThan(400_000);
-    expect(webm + mp4 + small + poster).toBeLessThan(110_000_000);
+    let mixes = 0;
+    for (const f of Object.values(FILM_FILES.mix)) { const n = size(f!); expect(n).toBeGreaterThan(500_000); expect(n).toBeLessThan(4_000_000); mixes += n; }
+    expect(mp4 + small + poster + mixes).toBeLessThan(70_000_000);
   });
 });
 

@@ -11,10 +11,10 @@
 import '../ui/intro.css';
 import { audio } from '../audio/audio';
 import { components, ms, primitives } from '../design/tokens';
-import { t } from '../i18n/i18n';
+import { getLanguage, t } from '../i18n/i18n';
 import { esc, openDialog } from '../ui/components';
 import { icon } from '../ui/icons';
-import { FILM, FILM_FILES, captionAt, chooseIntro, filmAudio, filmSmall, filmSources, overlayAt, overlayKey, type IntroMode } from './film';
+import { FILM, FILM_FILES, FILM_MIX_DRIFT, captionAt, chooseIntro, filmAudio, filmMix, filmSmall, filmSources, overlayAt, overlayKey, type IntroMode } from './film';
 import type { IntroOptions } from './player';
 
 const HOLD_MS = ms(components.intro.holdMs);
@@ -100,6 +100,41 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   const loading = box.querySelector<HTMLElement>('.intro-loading');
   video.muted = sfx.muted;
   video.volume = sfx.volume;
+  // Sprecher: gibt es fuer die Spielsprache eine Mischung mit Sprecher, spielt sie statt der Tonspur des Videos (Musik
+  // und Geraeusche) und folgt dem Bild; faellt sie aus, uebernimmt wieder die Tonspur des Videos. Ohne Mischung (Sprache
+  // ohne Sprecher) bleiben Musik, Geraeusche und Untertitel.
+  // Narration: if the game language has a mix with narration, it plays instead of the video's audio track (music and
+  // effects) and follows the picture; if it fails, the video's audio track takes over again. Without a mix (a language
+  // without a narrator) music, effects and captions remain.
+  const mixSrc = sound ? filmMix(BASE, getLanguage()) : null;
+  let mix: HTMLAudioElement | null = null;
+  const dropMix = () => {
+    if (!mix) return;
+    mix.pause(); mix.removeAttribute('src'); mix.load();
+    mix = null;
+    if (!closed) video.muted = sfx.muted;
+  };
+  if (mixSrc && typeof Audio === 'function' && new Audio().canPlayType(mixSrc.type) !== '') {
+    mix = new Audio();
+    mix.preload = 'auto';
+    mix.volume = sfx.volume;
+    mix.addEventListener('error', dropMix);
+    mix.src = mixSrc.src;
+    video.muted = true;
+  }
+  /** Mischung an das Bild binden: laeuft und haelt mit ihm, wird bei Versatz nachgezogen / tie the mix to the picture: runs and stops with it, is pulled along on drift */
+  const syncMix = () => {
+    if (!mix) return;
+    const run = !video.paused && !video.ended && video.readyState >= 3;
+    if (run && mix.paused) {
+      mix.currentTime = video.currentTime;
+      const p = mix.play();
+      // Ton verweigert (Autoplay): stumm weiter, wie beim Video / sound refused (autoplay): continue muted, as with the video
+      if (p && typeof p.catch === 'function') p.catch((e: unknown) => { if (!(e instanceof DOMException && e.name === 'AbortError')) dropMixSilent(); });
+    } else if (!run && !mix.paused) mix.pause();
+    else if (run && Math.abs(mix.currentTime - video.currentTime) > FILM_MIX_DRIFT) mix.currentTime = video.currentTime;
+  };
+  const dropMixSilent = () => { if (mix) { mix.pause(); mix = null; } };
 
   let closed = false;
   let raf = 0;
@@ -138,6 +173,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
       if (ov?.key === 'tagline') live.textContent = `${t('app.title')}. ${t('intro.tagline')}.`;
       else if (ov?.key === 'narrator') live.textContent = t(overlayKey(ov.key));
     }
+    syncMix();
     bar.style.transform = `scaleX(${Math.min(1, time / FILM.duration)})`;
     raf = requestAnimationFrame(frame);
   };
@@ -171,6 +207,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     clearTimeout(stall); clearTimeout(holdTimer); clearTimeout(hintTimer);
     disarm.disconnect();
     video.pause();
+    if (mix) { mix.pause(); mix.removeAttribute('src'); mix.load(); mix = null; }
     video.removeAttribute('src');
     for (const s of Array.from(video.querySelectorAll('source'))) s.remove();
     video.load();

@@ -3,6 +3,7 @@
   "musicLufs": -19,
   "sfxGainDb": -3,
   "masterLufs": -16,
+  "voice": { "comment": "Sprecher (voice/<lang>.flac): Pegel der gesprochenen Teile, Absenkung von Musik und Geraeuschen unter jeder Zeile, Rampe, Vor- und Nachlauf in s / narration: level of the spoken parts, dip of music and effects under every line, ramp, lead and tail in s", "lufs": -15, "duckDb": -9, "ramp": 0.3, "pre": 0.05, "post": 0.12 },
   "endFade": 1.2,
   "cues": [
     {

@@ -7,8 +7,9 @@ der die Einstellung hat, gewinnt), Akt VI ueber act6.py (Comicfelder, Ueberblend
 - seconds.jpg: ein Bild je Sekunde (Kontrolle),
 - report.json: Uebergaenge der Einstellungen und Akte (kein schwarzes Bild, kein doppeltes Bild), Luecken und
   Ueberlappungen der Untertitel, Blitzmessung (hoechstens drei Blitze ueber das ganze Bild in jeder Sekunde).
-Mit --encode entstehen aus master.mp4 und der Tonspur (music.py) die Dateien fuer public/intro: 1080p als WebM (VP9,
-Opus) und MP4 (H.264, AAC), 720p als MP4 fuer Telefone, dazu das Standbild.
+Mit --encode entstehen aus master.mp4 und der Tonspur (music.py) die Dateien fuer public/intro: 1080p und 720p (Telefone)
+als MP4 (H.264, AAC; Tonspur: Musik und Geraeusche ohne Sprecher), je Sprache mit Sprecher die fertige Mischung als
+M4A (--voices), dazu das Standbild; in --out liegt zur Abnahme film-<lang>.mp4 (Film mit Sprecher).
 
 The whole anime cut (six acts, 136 s) from the rendered shots: ffmpeg, Pillow and numpy only. Reads the timeline from
 src/intro/film.json, the frames per shot from one or more frame folders (the first that has the shot wins), act VI
@@ -18,8 +19,9 @@ through act6.py (comic panels, dissolve, title). Writes
 - seconds.jpg: one frame per second (for checking),
 - report.json: the joins of shots and acts (no black frame, no doubled frame), gaps and overlaps of the captions, the
   flash measurement (at most three full-frame flashes in any one second).
-With --encode the files for public/intro are made from master.mp4 and the soundtrack (music.py): 1080p as WebM (VP9,
-Opus) and MP4 (H.264, AAC), 720p as MP4 for phones, plus the poster.
+With --encode the files for public/intro are made from master.mp4 and the soundtrack (music.py): 1080p and 720p (phones)
+as MP4 (H.264, AAC; audio track: music and effects without narration), for every language with a narrator the finished
+mix as M4A (--voices), plus the poster; for review --out gets film-<lang>.mp4 (the film with narration).
 
   python3 tools/intro-film/final.py --frames DIR[,DIR...] --out DIR [--lang de]
   python3 tools/intro-film/final.py --out DIR --encode --audio soundtrack.wav [--public public/intro]
@@ -240,10 +242,14 @@ def encode(a):
     s = ['-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-level', '3.1', '-pix_fmt', 'yuv420p', '-b:v', a.vb_small, '-maxrate', '3000k', '-bufsize', '6000k'] + gop + col
     run(['-i', master] + s + ['-pass', '1', '-passlogfile', log + 's', '-an', '-f', 'null', os.devnull])
     run(['-i', master, '-i', a.audio] + s + ['-pass', '2', '-passlogfile', log + 's', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', os.path.join(pub, 'frontverlauf-intro-720.mp4')])
-    # 1080p WebM (VP9, Opus)
-    v = ['-c:v', 'libvpx-vp9', '-b:v', a.vb_webm, '-row-mt', '1', '-tile-columns', '2', '-threads', '8', '-pix_fmt', 'yuv420p'] + gop + col
-    run(['-i', master] + v + ['-pass', '1', '-passlogfile', log + 'w', '-speed', '4', '-an', '-f', 'null', os.devnull])
-    run(['-i', master, '-i', a.audio] + v + ['-pass', '2', '-passlogfile', log + 'w', '-speed', '2', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-c:a', 'libopus', '-b:a', '112k', '-shortest', os.path.join(pub, 'frontverlauf-intro.webm')])
+    # Mischung mit Sprecher je Sprache (soundtrack-<lang>.wav neben der Tonspur, music.py --voice) als eigene Tondatei;
+    # dazu fuer die Abnahme der Film mit dieser Mischung / the mix with narration per language (soundtrack-<lang>.wav
+    # beside the soundtrack, music.py --voice) as its own audio file; plus, for review, the film with that mix
+    for lang in [x for x in a.voices.split(',') if x]:
+        wav = a.audio.replace('.wav', '-%s.wav' % lang)
+        run(['-i', wav, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', os.path.join(pub, 'frontverlauf-intro-mix-%s.m4a' % lang)])
+        run(['-i', os.path.join(pub, 'frontverlauf-intro.mp4'), '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart',
+             os.path.join(a.out, 'film-%s.mp4' % lang)])
     # Standbild: der Titel nach dem Einschlag / poster: the title after it has landed
     run(['-ss', str(a.poster_at), '-i', master, '-frames:v', '1', '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libwebp', '-quality', '82', os.path.join(pub, 'frontverlauf-intro-poster.webp')])
     for f in sorted(os.listdir(pub)):
@@ -261,7 +267,7 @@ def main():
     ap.add_argument('--audio', default=os.path.join(HERE, '.cache', 'soundtrack.wav'))
     ap.add_argument('--public', default=None)
     ap.add_argument('--vb-mp4', default='2300k')
-    ap.add_argument('--vb-webm', default='1700k')
+    ap.add_argument('--voices', default='de', help='languages with a narration mix, comma separated')
     ap.add_argument('--vb-small', default='1000k')
     ap.add_argument('--poster-at', type=float, default=133.0)
     a = ap.parse_args()

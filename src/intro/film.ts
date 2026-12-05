@@ -49,16 +49,21 @@ export const overlayAt = (t: number) => cueAt(FILM.overlays, t);
 export const overlayKey = (key: string) => (key === 'boom' ? 'intro.boom' : key === 'tagline' ? 'intro.tagline' : `intro.film.${key}`);
 
 /**
- * Videodateien unter public/intro: der Film in 1080p (WebM mit VP9 zuerst, MP4 mit H.264 als Ersatz) und eine kleine
- * Fassung in 720p (MP4) fuer Telefone und fuer den Datensparmodus.
- * Video files under public/intro: the film in 1080p (WebM with VP9 first, MP4 with H.264 as fallback) and a small
- * version in 720p (MP4) for phones and for data saver mode.
+ * Dateien unter public/intro: der Film in 1080p und eine kleine Fassung in 720p fuer Telefone und den Datensparmodus
+ * (beide MP4 mit H.264 und AAC; ihre Tonspur ist Musik und Geraeusche ohne Sprecher), dazu je Sprache mit Sprecher eine
+ * fertige Mischung (Sprecher ueber abgesenkter Musik und Geraeuschen) als eigene Tondatei. Fehlt die Mischung einer
+ * Sprache, spielt der Film dort Musik und Geraeusche mit Untertiteln, nie die Stimme einer anderen Sprache.
+ * Files under public/intro: the film in 1080p and a small version in 720p for phones and data saver mode (both MP4
+ * with H.264 and AAC; their audio track is music and effects without narration), plus for every language with a
+ * narrator a finished mix (narration over dipped music and effects) as its own audio file. If a language has no mix,
+ * the film plays music and effects with captions there, never the voice of another language.
  */
 export const FILM_FILES = {
-  webm: 'intro/frontverlauf-intro.webm',
   mp4: 'intro/frontverlauf-intro.mp4',
   small: 'intro/frontverlauf-intro-720.mp4',
   poster: 'intro/frontverlauf-intro-poster.webp',
+  /** Mischung mit Sprecher je Sprache / the mix with narration per language */
+  mix: { de: 'intro/frontverlauf-intro-mix-de.m4a' } as Readonly<Record<string, string | undefined>>,
 } as const;
 
 const MP4 = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
@@ -75,12 +80,18 @@ export function filmSmall(screen?: FilmScreen): boolean {
 export interface FilmSource { src: string; type: string }
 /** Quellen in der Reihenfolge, in der der Browser sie versucht / the sources in the order the browser tries them */
 export function filmSources(base: string, small = false): FilmSource[] {
-  if (small) return [{ src: `${base}${FILM_FILES.small}`, type: MP4_SMALL }, { src: `${base}${FILM_FILES.mp4}`, type: MP4 }];
-  return [
-    { src: `${base}${FILM_FILES.webm}`, type: 'video/webm; codecs="vp9, opus"' },
-    { src: `${base}${FILM_FILES.mp4}`, type: MP4 },
-  ];
+  const main = { src: `${base}${FILM_FILES.mp4}`, type: MP4 };
+  return small ? [{ src: `${base}${FILM_FILES.small}`, type: MP4_SMALL }, main] : [main];
 }
+
+/** Tondatei mit Sprecher fuer die Sprache, oder null (dann Musik und Geraeusche aus dem Video) / the audio file with narration for the language, or null (then music and effects from the video) */
+export function filmMix(base: string, lang: string): FilmSource | null {
+  const f = FILM_FILES.mix[lang];
+  return f ? { src: `${base}${f}`, type: 'audio/mp4; codecs="mp4a.40.2"' } : null;
+}
+
+/** Hoechster Versatz zwischen Bild und Sprechermischung in Sekunden, bevor der Ton nachgezogen wird / largest offset between picture and narration mix in seconds before the sound is pulled along */
+export const FILM_MIX_DRIFT = 0.12;
 
 /**
  * Ton des Films aus den Einstellungen des Spiels: stumm, wenn Musik und Effekte aus sind; leiser, wenn nur eines an ist
