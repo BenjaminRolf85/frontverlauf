@@ -11,6 +11,7 @@ small ears; further still the ground paints the field. The cards lie back to fro
 flicker) and sway as one field in the wind (the same wave for neighbours).
 """
 import math
+import os
 
 import bpy
 import numpy as np
@@ -115,16 +116,51 @@ class _Canvas:
         return np.concatenate([pm, aa[..., None]], 2)
 
 
-def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2):
+def _mass(cv, R, x0, cw, ch, down, gold, light, shade, sep, stem):
     """
-    Atlas der Bueschel: coarse grobe (3-5 Halme, grosse Aehren), dense dichte (9-14 Halme). Rueckgabe RGBA (oben zuerst).
-    Atlas of the tufts: coarse ones (3-5 stalks, big ears), dense ones (9-14 stalks). Returns RGBA (top row first).
+    Ein Feldstueck fuer die Mitte des Felds: keine Tusche, keine Grannen. Ein ruhiger Koerper im Goldton, oben eine Reihe
+    runder Aehrenkoepfe mit Lichtseite und Schattenkante, getrennt durch eine duenne dunklere Goldlinie; unten wenige
+    Halmlinien. Von weitem lesen sich viele davon als Tonflaeche mit gewellter Oberkante statt als graues Rauschen.
+    A piece of field for the mid distance: no ink, no awns. A calm body in the gold tone, on top a row of round ear heads
+    with a lit side and a shade edge, separated by a thin darker gold line; a few stalk lines below. From afar many of
+    them read as a tone area with a scalloped top edge instead of grey noise.
+    """
+    n = int(R.integers(5, 8))
+    top = ch * (1.0 - R.uniform(0.56, 0.64))
+    m = cw * 0.07
+    xs = np.linspace(x0 + m, x0 + cw - m, n + 1)
+    heads = []
+    for k in range(n):
+        cx = (xs[k] + xs[k + 1]) * 0.5 + R.uniform(-0.1, 0.1) * (xs[1] - xs[0])
+        ln_ = ch * R.uniform(0.15, 0.2)
+        heads.append((cx, top + R.uniform(-0.035, 0.035) * ch, ln_, (xs[1] - xs[0]) * R.uniform(0.5, 0.6), R.uniform(-0.16, 0.16)))
+    # Koerper: unter den Koepfen, Seiten folgen den aeusseren Koepfen / the body: below the heads, its sides follow the outer heads
+    y0 = int(top)
+    sl = (slice(y0, ch), slice(int(x0 + m * 0.6), int(x0 + cw - m * 0.6)))
+    X, Y = cv.X[sl], cv.Y[sl]
+    edge = np.minimum(X - (x0 + m * 0.6), (x0 + cw - m * 0.6) - X)
+    cv.put(sl, np.minimum(edge * 0.5, (Y - top) * 0.5), gold)
+    # Schattenfuss: das untere Drittel dunkler (steht im Schatten der Nachbarn) / shade foot: the lower third darker
+    cv.put(sl, np.minimum(edge * 0.5, (Y - (top + (ch - top) * 0.8)) * 0.5), shade)
+    for k in range(int(R.integers(3, 5))):
+        bx = x0 + cw * R.uniform(0.15, 0.85)
+        cv.stroke([(bx, ch), (bx + R.uniform(-0.03, 0.03) * cw, top + ch * 0.12)], 2.6 * down, stem, 1.6 * down)
+    for (cx, cy, ln_, hw, lean) in sorted(heads, key=lambda h: -h[1]):
+        cv.almond((cx, cy), (math.sin(lean), -math.cos(lean)), ln_, hw, gold, light, shade, sep, 1.1 * down, notches=0)
+
+
+def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2, mass=4):
+    """
+    Atlas der Bueschel: coarse grobe (3-5 Halme, grosse Aehren), dense dichte (9-14 Halme), mass ruhige Feldstuecke ohne
+    Tusche fuer die Mitte des Felds. Rueckgabe RGBA (oben zuerst).
+    Atlas of the tufts: coarse ones (3-5 stalks, big ears), dense ones (9-14 stalks), mass calm pieces of field without
+    ink for the mid distance. Returns RGBA (top row first).
     """
     c = A.cmix
     R = np.random.default_rng(seed)
     cw, ch = cell[0] * down, cell[1] * down
     n = coarse + dense
-    cv = _Canvas(cw * n, ch)
+    cv = _Canvas(cw * (n + mass), ch)
     ink = c('soil500', 'ink700', 0.55)
     golds = [(c('steppe300', 'sunDawn', 0.4), c('yellow400', 'paper50', 0.35), c('khaki500', 'sunDawn', 0.25)),
              (c('steppe300', 'yellow400', 0.3), c('paper50', 'yellow400', 0.45), c('khaki500', 'steppe300', 0.3)),
@@ -188,7 +224,22 @@ def paint_tufts(seed, cell=(220, 440), coarse=4, dense=4, down=2):
                 cv.stroke([tip, q], 1.3 * down, awn_c, 0.45 * down)
             for (c_, ax, ln_, hw) in kern:
                 cv.almond(c_, ax, ln_, hw, np.asarray(g[0]) * dim, np.asarray(g[1]) * (0.9 if back else 1.0), np.asarray(g[2]) * dim, ink, 0.9 * down, notches=0)
+    for i in range(mass):
+        g = golds[i % 3]
+        _mass(cv, R, (n + i) * cw, cw, ch, down, np.asarray(g[0]), np.asarray(g[1]), np.asarray(g[2]), np.asarray(c(g[2], 'soil500', 0.3)), np.asarray(stem_cols[1]))
     return cv.out(down)
+
+
+# Tonbaender der Feldmitte: Licht, Mitte, Schatten als Faktor auf das Gold (flache Stufen, keine Verlaeufe)
+# the mid field's tone bands: lit, mid, shade as a factor on the gold (flat steps, no gradients)
+BANDS = ((1.08, 1.06, 0.98), (0.96, 0.9, 0.76), (0.78, 0.7, 0.6))
+
+
+def band(x, y, cam):
+    """0 Licht, 1 Mitte, 2 Schatten: ruhige Baender quer zum Blick, zur Ferne gestaucht wie die Perspektive / calm bands across the view"""
+    d = math.hypot(x - cam[0], y - cam[1])
+    v = math.sin(8.2 * math.log(max(d, 1.0)) + 0.9 * math.sin(x * 0.11 + 0.4) + 0.5 * math.sin(x * 0.047 + y * 0.02))
+    return 0 if v > 0.25 else (2 if v < -0.55 else 1)
 
 
 class Field:
@@ -199,12 +250,15 @@ class Field:
     height function; d = (nearest, farthest distance); fov = half the view angle (degrees) round the view direction aim.
     """
 
-    def __init__(self, shot, name, keep, cam, aim, hz, n=2400, d=(1.3, 42.0), fov=40.0, seed=5, height=(0.95, 1.15), coarse_until=5.5):
+    def __init__(self, shot, name, keep, cam, aim, hz, n=2400, d=(1.3, 42.0), fov=40.0, seed=5, height=(0.95, 1.15), coarse_until=5.5, mass_from=(5.6, 8.5)):
         R = np.random.default_rng(seed)
+        if os.environ.get('FV_VF'):
+            _v = [float(q) for q in os.environ['FV_VF'].split(',')]
+            coarse_until, mass_from = _v[0], (_v[1], _v[2])
         img = paint_tufts(seed + 11)
         tex = W.image(name + '_tufts', img)
         tex.alpha_mode = 'STRAIGHT'
-        ncell = 8
+        ncell = 12
         cam = np.asarray(cam, np.float64)
         yaw0 = math.atan2(aim[0] - cam[0], aim[1] - cam[1])
         pts = []
@@ -222,15 +276,20 @@ class Field:
         for (dist, x, y) in pts:
             z = hz(x, y)
             near = dist < coarse_until
-            cell = int(R.integers(0, 4)) if near else int(R.integers(4, 8))
+            # Mitte des Felds: ruhige Feldstuecke in Tonbaendern statt gezeichneter Bueschel (Uebergang gestreut)
+            # the mid field: calm pieces in tone bands instead of drawn tufts (a scattered transition)
+            far = (not near) and dist > mass_from[0] + (mass_from[1] - mass_from[0]) * R.random()
+            cell = int(R.integers(0, 4)) if near else (int(R.integers(8, 12)) if far else int(R.integers(4, 8)))
             h = R.uniform(*height) * (1.08 if near else 1.0)
-            w = h * 0.5 * (1.0 if near else R.uniform(1.0, 1.5))
+            w = h * 0.5 * (1.0 if near else R.uniform(1.0, 1.5)) * (1.5 if far else 1.0)
             u0 = cell / ncell
             # Lichtwellen uebers Feld (ruhige Flecken an Weltkoordinaten), dazu je Karte ein wenig Streuung
             # light waves across the field (calm patches at world coordinates), plus a little scatter per card
             wave = 0.5 + 0.5 * math.sin(x * 0.21 + y * 0.09 + 0.6) * math.cos(y * 0.13 - x * 0.05)
             k_ = 0.84 + 0.24 * wave + R.uniform(-0.04, 0.04)
             tint = (min(1.08, k_ * 1.02), min(1.06, k_), min(1.0, k_ * 0.95))
+            if far:
+                tint = BANDS[band(x, y, cam)]
             k = len(mb.v)
             # leicht in den Boden gesenkt (kein Spalt) / sunk slightly into the ground (no gap)
             mb.card((x, y, z + h / 2 - 0.08), w, h, (cam[0], cam[1], z + h / 2), tint, alpha=1.0, uvr=(u0, 0.0, u0 + 1.0 / ncell, 1.0), up=(0, 0, 1))

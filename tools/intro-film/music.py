@@ -1,10 +1,12 @@
 """
 Tonspur des Introfilms mischen: Musik aus den Stuecken des Spiels (public/music) nach music.json auf die Zeitleiste
-schneiden, mit Ueberblendungen, auf einen Lautheitspegel bringen und die Geraeusche (soundtrack.mjs, Bus 'sfx')
-darueberlegen. Ergebnis: .cache/soundtrack.wav, das assemble.py als Tonspur nimmt. Nur ffmpeg.
+schneiden (je Stueck Einsatz, Ein- und Ausblendung, Pegel), die ganze Musik an einzelnen Stellen absenken (duck), auf
+einen Lautheitspegel bringen und die Geraeusche (soundtrack.mjs, Bus 'sfx') darueberlegen. Ergebnis:
+.cache/soundtrack.wav, das final.py als Tonspur nimmt. ffmpeg und numpy.
 Mix the intro film's soundtrack: cut music from the game's tracks (public/music) onto the timeline as listed in
-music.json, with crossfades, bring it to one loudness level and lay the sound effects (soundtrack.mjs, bus 'sfx') on
-top. Result: .cache/soundtrack.wav, which assemble.py takes as the audio track. ffmpeg only.
+music.json (per piece entry, fades, level), dip the whole music at single places (duck), bring it to one loudness level
+and lay the sound effects (soundtrack.mjs, bus 'sfx') on top. Result: .cache/soundtrack.wav, which final.py takes as
+the audio track. ffmpeg and numpy.
 
 python3 tools/intro-film/music.py [--sfx .cache/sfx.wav] [--out .cache/soundtrack.wav] [--music-only]
 """
@@ -14,20 +16,35 @@ import os
 import re
 import subprocess
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+SR = 48000
 
 
-def run(args):
-    subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error'] + args, check=True)
+def run(args, **kw):
+    return subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error'] + args, check=True, **kw)
 
 
-def lufs(path, start, length):
-    """Integrierte Lautheit eines Ausschnitts / integrated loudness of an excerpt"""
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-ss', '%.3f' % start, '-t', '%.3f' % length, '-i', path,
-                        '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True)
-    m = re.findall(r'I:\s+(-?[0-9.]+) LUFS', r.stderr)
+def decode(path, start=0.0, length=None):
+    """Ausschnitt als float32-Stereo bei 48 kHz / an excerpt as float32 stereo at 48 kHz"""
+    cmd = ['-ss', '%.4f' % start] + (['-t', '%.4f' % length] if length else []) + ['-i', path, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-']
+    return np.frombuffer(run(cmd, capture_output=True).stdout, np.float32).reshape(-1, 2).copy()
+
+
+def lufs(samples):
+    """Integrierte Lautheit (EBU R128) eines Puffers / integrated loudness of a buffer"""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'],
+                       input=samples.astype(np.float32).tobytes(), capture_output=True)
+    m = re.findall(r'I:\s+(-?[0-9.]+) LUFS', r.stderr.decode('utf-8', 'replace'))
     return float(m[-1]) if m else None
+
+
+def hsin(n, rising=True):
+    """Blende gleicher Leistung / an equal-power fade"""
+    t = np.linspace(0.0, 1.0, max(1, n), dtype=np.float32)
+    return np.sin(t * np.pi / 2) if rising else np.cos(t * np.pi / 2)
 
 
 def main():
@@ -38,64 +55,50 @@ def main():
     a = ap.parse_args()
     cfg = json.load(open(os.path.join(HERE, 'music.json')))
     D = json.load(open(os.path.join(ROOT, 'src', 'intro', 'film.json')))['duration']
-    fade = cfg['fade']
-    ins, parts = [], []
-    for i, c in enumerate(cfg['cues']):
-        # jedes Stueck beginnt eine halbe Ueberblendung frueher und endet eine halbe spaeter
-        # each piece starts half a crossfade earlier and ends half a crossfade later
-        start = max(0.0, c['at'] - fade / 2)
-        end = min(D, c['end'] + fade / 2)
-        length = end - start
-        src = c['from'] - (c['at'] - start)
-        lead = max(0.0, -src)
-        path = os.path.join(ROOT, 'public', 'music', c['track'] + '.mp3')
-        ins += ['-i', path]
+    N = int(round(D * SR))
+    music = np.zeros((N, 2), np.float32)
+    for c in cfg['cues']:
+        at, end = float(c['at']), min(float(D), float(c['end']))
+        seg = decode(os.path.join(ROOT, 'public', 'music', c['track'] + '.mp3'), c['from'], end - at)
         # jedes Stueck einzeln auf denselben Pegel, damit kein Sprung am Uebergang entsteht
         # each piece on its own to the same level, so there is no jump at the transition
-        level = lufs(path, max(0.0, src), length - lead)
-        norm = (cfg['musicLufs'] - level) if level is not None else 0.0
-        # beginnt das Stueck spaeter (Startpunkt naeher am Anfang als eine halbe Ueberblendung), wird die Einblendung
-        # entsprechend kuerzer, damit sie trotzdem mit dem Ausblenden des Vorgaengers endet
-        # if the piece starts later (start point closer to its beginning than half a crossfade), the fade-in gets
-        # shorter accordingly so that it still ends together with the previous piece's fade-out
-        fi = 0 if c['at'] == 0 else max(0.5, fade - lead)
-        fo = 0 if c['end'] >= D else fade
-        chain = ['aresample=48000', 'aformat=channel_layouts=stereo',
-                 'atrim=start=%.3f:duration=%.3f' % (max(0.0, src), length - lead), 'asetpts=PTS-STARTPTS',
-                 'volume=%.2fdB' % (norm + c.get('gain', 0))]
+        level = lufs(seg)
+        seg *= 10 ** (((cfg['musicLufs'] - level if level is not None else 0.0) + c.get('gain', 0)) / 20)
+        fi, fo = int(c.get('fadeIn', 0) * SR), int(c.get('fadeOut', 0) * SR)
         if fi:
-            chain.append('afade=t=in:st=0:d=%.3f:curve=hsin' % fi)
+            seg[:fi] *= hsin(fi)[:, None]
         if fo:
-            chain.append('afade=t=out:st=%.3f:d=%.3f:curve=hsin' % (length - lead - fo, fo))
-        delay = int(round((start + lead) * 1000))
-        chain.append('adelay=%d|%d' % (delay, delay))
-        parts.append('[%d:a]%s[m%d]' % (i, ','.join(chain), i))
-    n = len(cfg['cues'])
-    mix = ''.join('[m%d]' % i for i in range(n))
-    # Schluss: die letzten 2 s ausblenden wie das Bild / end: fade out the last 2 s like the picture
-    # kein dynamisches Angleichen mehr: die Stuecke haben schon denselben Pegel, so bleibt die Musik ohne Pumpen
-    # no dynamic levelling any more: the pieces already share one level, so the music does not pump
-    parts.append('%samix=inputs=%d:normalize=0:dropout_transition=0,atrim=duration=%s,'
-                 'afade=t=out:st=%s:d=2[music]' % (mix, n, D, D - 2))
-    out_label = 'music'
+            seg[-fo:] *= hsin(fo, False)[:, None]
+        i0 = int(round(at * SR))
+        n = min(len(seg), N - i0)
+        music[i0:i0 + n] += seg[:n]
+        print('%-26s %6.2f-%6.2f from %6.2f  %s LUFS' % (c['track'], at, end, c['from'], level))
+    # Absenkungen: Verstaerkung in dB, linear ueber 'ramp' hinein und heraus / dips: gain in dB, linear over 'ramp' in and out
+    env = np.zeros(N, np.float32)
+    t = np.arange(N, dtype=np.float32) / SR
+    for d in cfg.get('duck', []):
+        r = max(1e-3, float(d.get('ramp', 0.05)))
+        k = np.clip(np.minimum((t - d['at']) / r, (d['end'] - t) / r), 0.0, 1.0)
+        env += k * float(d['gain'])
+    music *= (10 ** (env / 20))[:, None]
+    mix = music
     if not a.music_only:
-        ins += ['-i', a.sfx]
-        parts.append('[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=%sdB[fx]' % (n, cfg['sfxGainDb']))
-        # Laenge vor loudnorm festlegen und danach auffuellen: loudnorm verschluckt sonst das Ende
-        # fix the length before loudnorm and pad afterwards: otherwise loudnorm swallows the end
-        parts.append('[music][fx]amix=inputs=2:normalize=0:duration=longest,atrim=duration=%s,apad[mix]' % D)
-        out_label = 'mix'
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    raw = a.out + '.raw.wav'
-    run(ins + ['-filter_complex', ';'.join(parts), '-map', '[%s]' % out_label, '-t', str(D), '-ar', '48000', '-c:a', 'pcm_f32le', raw])
-    # Gesamtpegel in einem Schritt: feste Verstaerkung auf masterLufs, Spitzen begrenzt
-    # overall level in one step: fixed gain to masterLufs, peaks limited
-    level = lufs(raw, 0, D)
+        fx = decode(a.sfx)
+        n = min(len(fx), N)
+        mix = music.copy()
+        mix[:n] += fx[:n] * 10 ** (cfg['sfxGainDb'] / 20)
+    # Schluss ausblenden wie das Bild / fade the end out like the picture
+    ef = int(float(cfg.get('endFade', 2.0)) * SR)
+    mix[-ef:] *= np.linspace(1.0, 0.0, ef, dtype=np.float32)[:, None]
+    # Gesamtpegel in einem Schritt: feste Verstaerkung auf masterLufs, Spitzen begrenzt (kein Pumpen)
+    # overall level in one step: fixed gain to masterLufs, peaks limited (no pumping)
+    level = lufs(mix)
     gain = (cfg['masterLufs'] - level) if level is not None else 0.0
-    run(['-i', raw, '-af', 'volume=%.2fdB,alimiter=limit=0.84:level=false:attack=5:release=80' % gain,
-         '-ar', '48000', '-c:a', 'pcm_s16le', a.out])
-    os.remove(raw)
-    print(a.out)
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    run(['-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'volume=%.2fdB,alimiter=limit=0.84:level=false:attack=5:release=80' % gain,
+         '-ar', str(SR), '-c:a', 'pcm_s16le', a.out], input=mix.astype(np.float32).tobytes())
+    print('%s  mix %.1f LUFS -> %.1f LUFS' % (a.out, level, cfg['masterLufs']))
 
 
-main()
+if __name__ == '__main__':
+    main()

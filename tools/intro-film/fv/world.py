@@ -398,7 +398,7 @@ def sprite_mat(name, tex=None, color=None, add=False, alpha=1.0, keep=0.0, switc
         c = tx.outputs['Color']
     sp = n.new('ShaderNodeSeparateXYZ')
     Lk.new(uv.outputs['UV'], sp.inputs[0])
-    if shape == 'disc':
+    if shape in ('disc', 'hdisc'):
         v = n.new('ShaderNodeVectorMath')
         v.operation = 'SUBTRACT'
         Lk.new(uv.outputs['UV'], v.inputs[0])
@@ -407,7 +407,8 @@ def sprite_mat(name, tex=None, color=None, add=False, alpha=1.0, keep=0.0, switc
         ln.operation = 'LENGTH'
         Lk.new(v.outputs[0], ln.inputs[0])
         d = _m(n, Lk, 'SUBTRACT', 1.0, _m(n, Lk, 'MULTIPLY', ln.outputs['Value'], 2.0), clamp=True)
-        a = _m(n, Lk, 'POWER', d, 2.4)
+        # 'hdisc': harte Kante (gezeichneter Schlagschatten) / a hard edge (a drawn cast shadow)
+        a = _m(n, Lk, 'POWER', d, 2.4) if shape == 'disc' else _m(n, Lk, 'MULTIPLY', d, 7.0, clamp=True)
     elif shape == 'vfade':
         d = _m(n, Lk, 'SUBTRACT', 1.0, sp.outputs[1], clamp=True)
         a = _m(n, Lk, 'POWER', d, 1.6)

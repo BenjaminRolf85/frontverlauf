@@ -314,47 +314,29 @@ def placeholder(label):
     return im
 
 
-def main():
+def frames(frame_dir, only=None, every=1, on_impact=None):
+    """
+    Alle Bilder von Akt VI in Reihenfolge: liefert (Einstellung, Bildnummer ab 0, Bild oder None, wenn Bilder fehlen).
+    final.py schneidet damit den ganzen Film. / all frames of act VI in order: yields (shot, frame index from 0, picture
+    or None if frames are missing). final.py cuts the whole film with it.
+    """
     global TOK
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--frames', required=True)
-    ap.add_argument('--out', required=True)
-    ap.add_argument('--only', default='')
-    ap.add_argument('--every', type=int, default=1)
-    a = ap.parse_args()
-    TOK = tokens()
-    os.makedirs(a.out, exist_ok=True)
-    tmp = tempfile.mkdtemp(prefix='fvact6_')
-    only = set(a.only.split(',')) if a.only else None
-    panels = Panels(a.frames)
+    if TOK is None:
+        TOK = tokens()
+    panels = Panels(frame_dir)
     title = Title()
-    n = 0
-    sheet_dir = os.path.join(a.out, 'seconds')
-    os.makedirs(sheet_dir, exist_ok=True)
-    stills = {'f01': 84, 'f02': 84, 'f03': 54, 'f04': 120}
-    missing = set()
-
-    def emit(im, shot, i):
-        nonlocal n
-        im.save(os.path.join(tmp, '%05d.png' % n), compress_level=1)
-        if i % FPS == FPS // 2:
-            im.resize((384, 216), Image.LANCZOS).save(os.path.join(sheet_dir, 'act6_%s_%02d.jpg' % (shot, 116 + n // FPS)), quality=92)
-        if i == stills[shot]:
-            im.save(os.path.join(a.out, shot + '.png'))
-        n += 1
-
     for shot, count in (('f01', F01_N), ('f02', F02_N), ('f03', F03_N), ('f04', F04_N)):
         if only and shot not in only:
             continue
-        for i in range(0, count, a.every):
+        for i in range(0, count, every):
             im = None
             if shot == 'f01':
                 im = panels.frame(i) if panels.src else None
             elif shot == 'f02':
-                im = load(a.frames, 'anime.f02', i + 1)
+                im = load(frame_dir, 'anime.f02', i + 1)
             elif shot == 'f03':
-                ta = load(a.frames, 'anime.f03', i + 1) if i < F03_TABLE else None
-                de = load(a.frames, 'anime.f04', i - F03_MIX + 1) if i >= F03_MIX else None
+                ta = load(frame_dir, 'anime.f03', i + 1) if i < F03_TABLE else None
+                de = load(frame_dir, 'anime.f04', i - F03_MIX + 1) if i >= F03_MIX else None
                 if i < F03_MIX:
                     im = ta
                 elif i >= F03_TABLE:
@@ -364,15 +346,39 @@ def main():
                     p = p * p * (3 - 2 * p)
                     im = Image.blend(ta, de, p)
             else:
-                im = load(a.frames, 'anime.f04', F04_LEAD + i + 1)
+                im = load(frame_dir, 'anime.f04', F04_LEAD + i + 1)
                 if im is not None:
                     im, kind = title.frame(im, i)
-                    if kind == 'bw':
-                        im.save(os.path.join(a.out, 'f04-impact.png'))
-            if im is None:
-                missing.add(shot)
-                im = placeholder(shot.upper())
-            emit(im, shot, i)
+                    if kind == 'bw' and on_impact:
+                        on_impact(im)
+            yield shot, i, im
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--frames', required=True)
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--only', default='')
+    ap.add_argument('--every', type=int, default=1)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix='fvact6_')
+    only = set(a.only.split(',')) if a.only else None
+    n = 0
+    sheet_dir = os.path.join(a.out, 'seconds')
+    os.makedirs(sheet_dir, exist_ok=True)
+    stills = {'f01': 84, 'f02': 84, 'f03': 54, 'f04': 120}
+    missing = set()
+    for shot, i, im in frames(a.frames, only, a.every, lambda im: im.save(os.path.join(a.out, 'f04-impact.png'))):
+        if im is None:
+            missing.add(shot)
+            im = placeholder(shot.upper())
+        im.save(os.path.join(tmp, '%05d.png' % n), compress_level=1)
+        if i % FPS == FPS // 2:
+            im.resize((384, 216), Image.LANCZOS).save(os.path.join(sheet_dir, 'act6_%s_%02d.jpg' % (shot, 116 + n // FPS)), quality=92)
+        if i == stills[shot]:
+            im.save(os.path.join(a.out, shot + '.png'))
+        n += 1
     out = os.path.join(a.out, 'act6.mp4' if not only else 'act6_%s.mp4' % '_'.join(sorted(only)))
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS / a.every), '-i', os.path.join(tmp, '%05d.png'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15',
                     '-pix_fmt', 'yuv420p', '-r', str(FPS), '-movflags', '+faststart', out], check=True)
@@ -380,4 +386,5 @@ def main():
     print('act6', n, 'frames ->', out, '; missing:', sorted(missing) or 'none')
 
 
-main()
+if __name__ == '__main__':
+    main()

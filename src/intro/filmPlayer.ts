@@ -14,7 +14,7 @@ import { components, ms, primitives } from '../design/tokens';
 import { t } from '../i18n/i18n';
 import { esc, openDialog } from '../ui/components';
 import { icon } from '../ui/icons';
-import { FILM, FILM_FILES, captionAt, chooseIntro, filmSources, overlayAt, overlayKey, type IntroMode } from './film';
+import { FILM, FILM_FILES, captionAt, chooseIntro, filmAudio, filmSmall, filmSources, overlayAt, overlayKey, type IntroMode } from './film';
 import type { IntroOptions } from './player';
 
 const HOLD_MS = ms(components.intro.holdMs);
@@ -52,8 +52,12 @@ export function playIntroFilm(root: HTMLElement, opts: IntroOptions): { close: (
 }
 
 function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } {
-  const sound = opts.music || opts.effects;
-  const sources = filmSources(BASE).map((s) => `<source src="${esc(s.src)}" type='${s.type}'>`).join('');
+  const sfx = filmAudio(opts);
+  const sound = !sfx.muted;
+  // Telefone und Datensparmodus bekommen die kleine Fassung (720p) / phones and data saver mode get the small version (720p)
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  const small = filmSmall({ width: window.innerWidth, height: window.innerHeight, saveData: conn?.saveData });
+  const sources = filmSources(BASE, small).map((s) => `<source src="${esc(s.src)}" type='${s.type}'>`).join('');
   let fallback = false;
   let stop = () => {};
   const d = openDialog(root, `<div class="panel-title sr-only"><h2>${esc(t('intro.film.title'))}</h2></div>
@@ -94,8 +98,8 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   const bar = box.querySelector<HTMLElement>('.intro-progress > i')!;
   const replay = box.querySelector<HTMLButtonElement>('[data-action="replay"]')!;
   const loading = box.querySelector<HTMLElement>('.intro-loading');
-  video.muted = !sound;
-  video.volume = opts.music && opts.effects ? 1 : 0.8;
+  video.muted = sfx.muted;
+  video.volume = sfx.volume;
 
   let closed = false;
   let raf = 0;

@@ -57,8 +57,9 @@ def _render_fps():
         return int(os.environ['FV_FPS'])
     if PROFILE.get('renderFps'):
         return int(PROFILE['renderFps'])
-    with open(os.path.join(ROOT, 'src', 'intro', 'film.json')) as fh:
-        return int(json.load(fh)['renderFps'])
+    # Vorschau des frueheren Schnitts (fv/shots/*.py): 12 Bilder je Sekunde; film.json gehoert jetzt dem Anime-Schnitt (24)
+    # preview of the earlier cut (fv/shots/*.py): 12 frames per second; film.json now belongs to the anime cut (24)
+    return 12
 
 
 # Bilder je Sekunde beim Rendern (Vorschau 12, im Video auf 24 gehalten; Film 24) / frames per second when rendering
@@ -1734,8 +1735,16 @@ def film():
         return json.load(fh)
 
 
+# Laengen der Einstellungen des frueheren Schnitts (fv/shots/*.py, 124 s); film.json beschreibt jetzt den Anime-Schnitt
+# lengths of the earlier cut's shots (fv/shots/*.py, 124 s); film.json now describes the anime cut
+OLD_SHOTS = {'oldworld': 16, 'wrecks': 8, 'chalk': 8, 'skyburns': 6, 'crash': 8, 'bell': 6, 'awaken': 10, 'gate': 8, 'fracture': 6,
+             'korvat': 7, 'alvenia': 7, 'dravon': 7, 'velkar': 7, 'meridon': 7, 'banners': 6, 'title': 7}
+
+
 def shot_dur(shot_id):
     for s in film()['shots']:
         if s['id'] == shot_id:
             return s['end'] - s['start']
+    if shot_id in OLD_SHOTS:
+        return OLD_SHOTS[shot_id]
     raise KeyError(shot_id)

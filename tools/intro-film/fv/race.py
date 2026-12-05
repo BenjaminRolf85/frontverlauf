@@ -84,7 +84,7 @@ def day_sky(shot, centre, name='sky_f02', scale=1.0, az=(-80.0, 80.0), el=(-8.0,
                         {'el': 0.3, 'amp': 0.8, 'waves': 9, 'seed': 8, 'col': c(hz, 'desert300', 0.42), 'rim': c('paper50', 'desert300', 0.3)}])
 
 
-def ground(shot, cam0, near=None, near_res=4096, marks=(), tag='f02', mid_res=4096):
+def ground(shot, cam0, near=None, near_res=4096, marks=(), tag='f02', mid_res=4096, near_cell=1.5):
     """
     Boden in drei Schichten wie D05: fern (grob), Mitte mit Krater, nah (fein, mit Rippeln und eigenen Marken).
     near = (x0, y0, x1, y1). / ground in three layers as D05: far (coarse), middle with the crater, near (fine, with
@@ -106,7 +106,7 @@ def ground(shot, cam0, near=None, near_res=4096, marks=(), tag='f02', mid_res=40
              loc=(0.0, -200.0, 0.2))
     if near is not None:
         sx, sy = near[2] - near[0], near[3] - near[1]
-        S.ground(shot, lambda x, y: H(x, y) + 0.12, (sx, sy), (int(sx / 1.5), int(sy / 1.5)),
+        S.ground(shot, lambda x, y: H(x, y) + 0.12, (sx, sy), (int(sx / near_cell), int(sy / near_cell)),
                  SF.paint_desert(near, near_res, H, SUN[0], cols, seed=7, ripples=True, crater=False, name=tag + '_near', lam=1.6, marks=(crests,) + tuple(marks)),
                  near, name=tag + '_near', loc=((near[0] + near[2]) / 2, (near[1] + near[3]) / 2, 0.0))
 
@@ -307,8 +307,9 @@ def dust_tiles(name, seeds, shade, body, lit, line, size=384):
             cx, cy = size * 0.5 + math.cos(a) * d * 1.15, size * 0.52 + math.sin(a) * d * 0.8
             q = r * r - (xx - cx) ** 2 - (yy - cy) ** 2
             np.maximum(hz, np.sqrt(np.maximum(q, 0.0)), out=hz)
-        wob = (A.fbm(size, size, 20, sd + 3, 3) - 0.5)
-        mask = np.where(hz > 0.0, hz - 5.0 + wob * 12.0, -1.0)
+        ks = size / 384.0
+        wob = (A.fbm(size, size, 20 * ks, sd + 3, 3) - 0.5)
+        mask = np.where(hz > 0.0, hz - 5.0 * ks + wob * 12.0 * ks, -1.0)
         alpha = np.clip(mask / 1.5, 0, 1)
         hs = A._blur(hz, size * 0.012, 2)
         gy, gx = np.gradient(hs)
@@ -339,13 +340,14 @@ class Dust:
     and are sorted back to front per frame. Below each card a shadow patch lies on the ground, offset along the sun.
     """
 
-    def __init__(self, shot, name, sources, life=7.5, step=0.26, size=(1.6, 9.5), seed=5, dur=8.0, far=None, shadow=0.36, t_min=None):
+    def __init__(self, shot, name, sources, life=7.5, step=0.26, size=(1.6, 9.5), seed=5, dur=8.0, far=None, shadow=0.36, t_min=None, hard=False, near=(7.0, 16.0), tile=384):
         self.shot = shot
         R = np.random.default_rng(seed)
         # heller als der Sand (Staub im Mittagslicht), Schattenseite sandig dunkel, Umriss als warme Linie
         # lighter than the sand (dust in noon light), the shade side a sandy dark, the outline a warm line
         shade, body, lit, line = c('desert500', 'sandBurnt500', 0.3), c('desert300', 'paper100', 0.55), c('paper50', 'white', 0.35), c('sandBurnt700', 'desert500', 0.35)
-        img, uvs = dust_tiles(name, tuple(seed + 4 * k for k in range(8)), shade, body, lit, line)
+        img, uvs = dust_tiles(name, tuple(seed + 4 * k for k in range(8)), shade, body, lit, line, size=tile)
+        self.near = near
         self.uvs = np.asarray(uvs, np.float32)
         mat = W.sprite_mat(name, tex=img, attr_col=True, keep=0.35)
         cards = []
@@ -367,7 +369,7 @@ class Dust:
         n = len(cards)
         self.n = n
         self.me, self.ob = FX._quads(shot, name, n, mat)
-        sm = W.sprite_mat(name + '_sh', attr_col=True, shape='disc', keep=0.0)
+        sm = W.sprite_mat(name + '_sh', attr_col=True, shape='hdisc' if hard else 'disc', keep=0.0)
         self.sme, self.sob = FX._quads(shot, name + '_sh', n, sm)
         # Reihenfolge der durchscheinenden Netze (nach Abstand des Ursprungs zur Kamera): Schatten zuerst, Ballen zuletzt
         # draw order of the blended meshes (by the origin's distance to the camera): shadows first, lumps last
@@ -403,7 +405,7 @@ class Dust:
             AL[i] = min(1.0, a / 0.12) * (1.0 if u < 0.8 else max(0.0, 1.0 - (u - 0.8) / 0.2) ** 0.5)
         depth = (P - cp) @ fwd
         # Ballen dicht vor der Kamera schrumpfen weg (sonst fuellt eine einzige Karte das Bild) / lumps right before the camera shrink away
-        SZ = SZ * np.clip((depth - 7.0) / 16.0, 0.0, 1.0)
+        SZ = SZ * np.clip((depth - self.near[0]) / self.near[1], 0.0, 1.0)
         order = np.argsort(-depth)
         P, SZ, AL = P[order], SZ[order], AL[order]
         hs = SZ * 0.62

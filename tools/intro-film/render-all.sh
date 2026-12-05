@@ -16,8 +16,12 @@ SECTIONS=$(python3 - $SHOTS <<'EOF'
 import json, os, sys
 film = json.load(open('../../src/intro/film.json'))
 prof = json.load(open('quality.json'))[os.environ.get('FV_QUALITY', 'preview')]
-fps = prof.get('renderFps') or film['renderFps']
-dur = {s['id']: s['end'] - s['start'] for s in film['shots']}
+sys.path.insert(0, '.')
+# frueherer Schnitt: Laengen aus fv/lib.py (film.json gehoert dem Anime-Schnitt) / earlier cut: lengths from fv/lib.py
+import re
+old = eval(re.search(r'OLD_SHOTS = (\{.*?\})', open('fv/lib.py').read(), re.S).group(1))
+fps = prof.get('renderFps') or 12
+dur = dict(old, **{s['id']: s['end'] - s['start'] for s in film['shots']})
 for shot in sys.argv[1:]:
     n = int(round(dur[shot.split('_')[0]] * fps))
     for first in range(1, n + 1, 48):
