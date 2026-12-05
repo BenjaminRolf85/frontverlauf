@@ -52,7 +52,7 @@ def build():
     s.toon.t1.default_value, s.toon.t2.default_value = 0.12, 0.5
     sky, spec = SF.torn_sky(s, (cam0.x, cam0.y, 0.0), name='sky_d03', scale=SKY_SCALE, az=(-40.0, 110.0), el=(-40.0, 40.0), tear=((110.0, 34.0), (60.0, 18.0)), glow=0.6,
                             low=c('desert500', 'xeno600', 0.6))
-    ship, mats = SF.build_ship(s, cam0, ink=1.1, heat=(math.radians(112.0), math.radians(258.0)), wild=True, engines=False)
+    ship, mats = SF.build_ship(s, cam0, ink=1.1, heat=(math.radians(112.0), math.radians(258.0)), wild=True, engines=False, detail=True)
     ship.rotation_euler = ROT
     M = ship.matrix_world.copy()
     M = Matrix.Translation(ship.location) @ ROT.to_matrix().to_4x4()
@@ -105,8 +105,10 @@ def build():
             p0 = burst_p + Vector((0, 0, 6.0))
         plates.append((ob, p0, t_tear, Vector((R.uniform(-60, 60), R.uniform(-80, 40), R.uniform(40, 120))), Vector(R.uniform(-4, 4, 3))))
     # Wolkenfetzen in der Gegenfahrt / scraps of cloud in the counter-motion
-    cimg, cuvs = AT.puff_atlas('d03_clouds', (3, 7, 11, 15), c('xeno600', 'sky900', 0.3), c('zyrrViolet', 'alienSky300', 0.4), rim=c('alienSky300', 'fire400', 0.3), size=(384, 192), n=9)
-    cmat = W.sprite_mat('d03_clouds', tex=cimg, attr_col=True, keep=0.4)
+    # flache, gestreckte Fetzen in zwei Toenen nahe am Himmel, ohne hellen Saum (keine Zeichentrick-Ballen)
+    # flat, stretched scraps in two tones close to the sky, without a light fringe (no cartoon puffs)
+    cimg, cuvs = AT.puff_atlas('d03_clouds2', (3, 7, 11, 15), c('sky900', 'xeno600', 0.55), c('xeno600', 'zyrrViolet', 0.45), size=(512, 128), n=14)
+    cmat = W.sprite_mat('d03_clouds', tex=cimg, attr_col=True, keep=0.25)
     ncl = 26
     cme, cob = FX._quads(s, 'd03_clouds', ncl, cmat)
     uvl = []
@@ -115,7 +117,7 @@ def build():
         uvl += [u0, v0, u1, v0, u1, v1, u0, v1]
     cme.uv_layers[0].data.foreach_set('uv', np.asarray(uvl, np.float32))
     cl_p = np.stack([R.uniform(-2600, 1800, ncl), R.uniform(200, 3200, ncl), R.uniform(-1600, 900, ncl)], 1)
-    cl_s = R.uniform(100, 260, ncl)
+    cl_s = R.uniform(240, 620, ncl)
     # Wueste tief unten: kommt naeher / the desert far below: coming closer
     cols = SF.night_cols()
     # Nachtwueste tief unten: dunkel und kuehl, nur die Kaemme im Mondlicht / the night desert far below: dark and cool, only the crests moonlit
@@ -162,7 +164,7 @@ def build():
         Mc = s.cam.matrix_world
         right, upv = np.array(Mc.col[0][:3]), np.array(Mc.col[1][:3])
         v = np.empty((ncl, 4, 3))
-        rv, uv_ = np.outer(cl_s, right), np.outer(cl_s * 0.5, upv)
+        rv, uv_ = np.outer(cl_s, right), np.outer(cl_s * 0.2, upv)
         v[:, 0] = pos - rv - uv_
         v[:, 1] = pos + rv - uv_
         v[:, 2] = pos + rv + uv_

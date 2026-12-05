@@ -285,6 +285,9 @@ const SIDE = velkar.side ?? 1;
 const NEUTRAL = moodArt('neutral', SIDE);
 export const FACES: Record<string, MoodArt> = {
   neutral: NEUTRAL,
+  // Akt VI (F01): der Befehl im Zorn, die Zeichnung der Bueste in der Stimmung 'angry' (Brauen tief, Zornesfalten, Mund offen)
+  // act VI (F01): the order given in anger, the bust's drawing in the 'angry' mood (brows low, frown lines, mouth open)
+  order: moodArt('angry', SIDE),
   // duennes ueberlegenes Laecheln: ein Mundwinkel hoch, eine Braue gehoben, die Lider schmal / a thin superior smile: one corner of the mouth up, one brow raised, the lids narrow
   smile: { ...NEUTRAL, smile: 0.045, asym: SIDE * 0.07, browIn: (s) => (s === SIDE ? 0.04 : -0.03), browOut: (s) => (s === SIDE ? 0.06 : -0.008), upper: (s) => (s === SIDE ? 0.1 : 0.24), lower: (s) => (s === SIDE ? 0.1 : 0.18), forehead: 0.5 },
   smilehalf: { ...NEUTRAL, smile: 0.022, asym: SIDE * 0.035, browIn: (s) => (s === SIDE ? 0.02 : -0.015), browOut: (s) => (s === SIDE ? 0.03 : -0.004), upper: (s) => (s === SIDE ? 0.05 : 0.12), lower: (s) => (s === SIDE ? 0.05 : 0.09), forehead: 0.42 },

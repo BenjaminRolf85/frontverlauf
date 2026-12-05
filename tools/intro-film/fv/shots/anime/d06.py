@@ -314,6 +314,9 @@ def build():
     bell = Bell(s, cam)
     # Malachar auf der Plattform / Malachar on the platform
     mal = SFF.make(s, 'vesper', loc=tuple(STAGE), rot=-4.0, pose=PS.MALACHAR_LIFT, t=0.0)
+    # kein Randlicht im Gesicht: sonst wird es im Gegenlicht eine goldene Scheibe und die Augen verschwinden
+    # no rim light on the face: against the light it otherwise becomes a gold disc and the eyes vanish
+    mal.no_rim('fig_vesper_head')
     mal.layer(P.breathe(0.8, phase=0.1))
     mal.track([(0.0, PS.MALACHAR_LIFT), (0.85, PS.MALACHAR_RAISE, L.ease_out), (3.0, PS.MALACHAR_RAISE)])
     LD.face_keys(mal, SFF.FIGS['vesper'], [(0.0, 'rapture', 0.0), (0.95, 'rapture', 1.0)], step=True)

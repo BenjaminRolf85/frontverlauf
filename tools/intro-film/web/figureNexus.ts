@@ -86,6 +86,33 @@ function paintArm(p: Pen): void {
   for (const y of [0.22, 0.78]) seam(p, [[2, H * y], [W - 2, H * y]], lw);
   for (const x of [0.42, 0.5]) p.fill([[W * x, 0], [W * x + 6, 0], [W * x + 6, H], [W * x, H]], JOINT, 0.9);
   p.fill([[W * 0.8, H * 0.3], [W * 0.92, H * 0.3], [W * 0.92, H * 0.7], [W * 0.8, H * 0.7]], STEEL);
+  limbDetail(p, lw);
+}
+/**
+ * Zeichnung auf Arm- und Beinplatten (D07, Nahaufnahme): Schattenband fuer die Rundung, Wartungsklappe mit Fuge,
+ * Lueftungsschlitze, ein Kabelkanal mit zwei Adern, eine kurze Leuchtleiste und Nieten an den Plattenecken.
+ * Drawing on arm and leg plates (D07, close shot): a shade band for the roundness, a service hatch with its joint,
+ * vent slots, a cable duct with two strands, a short light bar and rivets at the plate corners.
+ */
+function limbDetail(p: Pen, lw: (n: number) => number): void {
+  const W = p.w, H = p.h;
+  p.shade([[W * 0.0, 0], [W * 0.14, 0], [W * 0.14, H], [W * 0.0, H]], 0.8, 0.9);
+  p.shade([[W * 0.58, 0], [W * 0.66, 0], [W * 0.66, H], [W * 0.58, H]], 0.88, 0.9);
+  // Wartungsklappe / service hatch
+  const hx: Pt[] = [[W * 0.17, H * 0.34], [W * 0.36, H * 0.34], [W * 0.38, H * 0.42], [W * 0.38, H * 0.66], [W * 0.17, H * 0.66]];
+  seam(p, [...hx, hx[0]], lw);
+  for (let i = 0; i < 4; i++) { const y = H * (0.4 + i * 0.055); p.fill([[W * 0.2, y], [W * 0.33, y], [W * 0.33, y + 3], [W * 0.2, y + 3]], JOINT, 0.9); }
+  // Kabelkanal mit zwei Adern / cable duct with two strands
+  p.fill([[W * 0.7, 0], [W * 0.76, 0], [W * 0.76, H * 0.26], [W * 0.7, H * 0.26]], JOINT, 0.92);
+  p.fill([[W * 0.7, H * 0.74], [W * 0.76, H * 0.74], [W * 0.76, H], [W * 0.7, H]], JOINT, 0.92);
+  for (const x of [0.715, 0.745]) p.mark([[W * x, 2], [W * x, H * 0.25]], lw(0.9), mat.white, 0.35);
+  // Leuchtleiste / light bar
+  p.fill([[W * 0.865, H * 0.12], [W * 0.895, H * 0.12], [W * 0.895, H * 0.24], [W * 0.865, H * 0.24]], GLOW);
+  p.line([[W * 0.855, H * 0.11], [W * 0.905, H * 0.11], [W * 0.905, H * 0.25], [W * 0.855, H * 0.25], [W * 0.855, H * 0.11]], lw(1.1), { closed: true });
+  // Nieten / rivets
+  for (const [x, y] of [[0.17, 0.27], [0.36, 0.27], [0.17, 0.73], [0.36, 0.73], [0.62, 0.27], [0.62, 0.73], [0.96, 0.27], [0.96, 0.73]] as Pt[]) {
+    p.fill([[W * x - 2.5, H * y - 2.5], [W * x + 2.5, H * y - 2.5], [W * x + 2.5, H * y + 2.5], [W * x - 2.5, H * y + 2.5]], JOINT, 0.85);
+  }
 }
 function paintHead(p: Pen): void {
   const W = p.w, H = p.h, lw = lineScale(W / 1.0);
@@ -119,6 +146,7 @@ function paintLeg(p: Pen): void {
   for (const y of [0.25, 0.75]) seam(p, [[2, H * y], [W - 2, H * y]], lw);
   seam(p, [[W * 0.5, 0], [W * 0.5, H]], lw);
   p.fill([[W * 0.68, H * 0.4], [W * 0.82, H * 0.4], [W * 0.82, H * 0.6], [W * 0.68, H * 0.6]], STEEL);
+  limbDetail(p, lw);
 }
 function paintPack(p: Pen): void {
   const W = p.w, H = p.h, lw = lineScale(W / 0.3);

@@ -304,6 +304,9 @@ const SIDE = meridon.side ?? 1;
 const NEUTRAL = moodArt('neutral', SIDE);
 export const FACES: Record<string, MoodArt> = {
   neutral: NEUTRAL,
+  // Akt VI (F01): der Befehl im Zorn, die Zeichnung der Bueste in der Stimmung 'angry' (Brauen tief, Zornesfalten, Mund offen)
+  // act VI (F01): the order given in anger, the bust's drawing in the 'angry' mood (brows low, frown lines, mouth open)
+  order: moodArt('angry', SIDE),
   // kuehles Laecheln: ein Mundwinkel hoeher, eine Braue gehoben, die Lider etwas schmaler / a cool smile: one corner of the mouth higher, one brow raised, the lids a little narrower
   smirk: { ...NEUTRAL, smile: 0.03, asym: SIDE * 0.06, browIn: (s) => (s === SIDE ? 0.035 : -0.025), browOut: (s) => (s === SIDE ? 0.055 : -0.006), upper: (s) => (s === SIDE ? 0.1 : 0.22), lower: (s) => (s === SIDE ? 0.08 : 0.14), forehead: 0.3 },
   smirkhalf: { ...NEUTRAL, smile: 0.015, asym: SIDE * 0.03, browIn: (s) => (s === SIDE ? 0.018 : -0.012), browOut: (s) => (s === SIDE ? 0.028 : -0.003), upper: (s) => (s === SIDE ? 0.05 : 0.11), lower: (s) => (s === SIDE ? 0.04 : 0.07), forehead: 0.3 },

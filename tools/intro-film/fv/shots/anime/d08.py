@@ -67,7 +67,9 @@ def build():
     # values apart: shadow cool and dark, mid muted violet, light warm gold from the low side sun
     _az = float(os.environ.get('FV_D08AZ', '125'))
     d = LD.light(s, A.lin(c('sky800', 'xeno600', 0.4)), A.lin(c('xeno400', 'alienSky300', 0.2)), tuple(v * 1.3 for v in A.lin(c('sunDawn', 'yellow400', 0.45))[:3]) + (1,), _az, 9.0)
-    s.toon.t1.default_value, s.toon.t2.default_value = 0.14, 0.5
+    # hohe Schwellen: das Gold liegt als wenige grosse Flaechen auf der Sonnenseite statt als Streifen auf jeder Platte
+    # high thresholds: the gold lies as a few large shapes on the sun side instead of as stripes on every plate
+    s.toon.t1.default_value, s.toon.t2.default_value = 0.2, 0.68
     # Kamera tiefer auf der Schale, zur Kante hin, mit Blick hinauf zu ihr und zur Kathedrale / camera lower on the shell, looking up at her and the cathedral
     cam0 = hull_point(M, HER_L[0] + CAM_L[0], HER_L[1] + CAM_L[1], 0.3)
     sky, spec = SF.violet_morning(s, (cam0.x, cam0.y, 0.0), name='sky_d08', scale=SKY_SCALE, az=(-40.0, 140.0), el=(-6.0, 70.0), dawn=True, sun=(72.0, 3.0))
@@ -80,7 +82,7 @@ def build():
     # Dreibeiner der Zyrr; alle mit Lichtsaum / survivors in three groups in depth: near left at the breach, on the hull
     # right, far back on the ridge a Zyrr tripod; all with a rim of light
     greys = []
-    for i, (dx, dy, r, sc) in enumerate(((-4.0, -9.0, 20.0, 0.17), (-1.5, -12.0, 5.0, 0.16), (2.5, -10.5, -10.0, 0.16), (-6.5, -12.5, 30.0, 0.15),
+    for i, (dx, dy, r, sc) in enumerate(((-3.4, -5.6, 20.0, 0.2), (-1.3, -7.4, 5.0, 0.19), (2.5, -6.4, -10.0, 0.19), (-5.4, -8.0, 30.0, 0.18),
                                          (9.0, -22.0, -20.0, 0.16), (11.5, -24.0, -5.0, 0.15), (7.0, -25.5, 10.0, 0.15),
                                          (-14.0, -40.0, 15.0, 0.16), (-11.0, -43.0, 0.0, 0.16), (-16.5, -44.0, 25.0, 0.15), (-12.5, -47.0, 5.0, 0.15))):
         p = hull_point(M, *off(dx, dy))
@@ -105,10 +107,16 @@ def build():
     mb.build(s, 'd08_breach', mats, ink=1.1, cam=cam0)
     # Xyl'Tharra / Xyl'Tharra
     face_rot = math.degrees(math.atan2(-(cam0.x - her.x), (cam0.y - her.y))) + 180.0
-    fig = SFF.make(s, 'zyrr', loc=tuple(her), rot=face_rot - 14.0, pose=PS.XYL_STAND, t=0.0)
+    # Haltung mit Gewicht: das Standbein gebeugt, die Huefte gesenkt, der Oberkoerper tief ueber der Hand
+    # a pose with weight: the standing leg bent, the hip lowered, the upper body low over the hand
+    stand = {**PS.XYL_STAND, 'root': [-2, 8, 8], 'spine': [-4, -5, -5], 'chest': [-6, -8, -7], 'head': [6, 6, 8], 'legL': [-4, 2, 6], 'kneeL': [6],
+             'legR': [18, 16, 22], 'kneeR': [30], 'footR': 'flat:24'}
+    reach = {**PS.XYL_REACH, 'root': [10, 8, 8], 'spine': [12, -5, -6], 'chest': [16, -6, -12], 'legL': [-16, 2, 6], 'kneeL': [26], 'legR': [30, 16, 22], 'kneeR': [46],
+             'footR': 'flat:24', 'armR': [66, 12, -20]}
+    fig = SFF.make(s, 'zyrr', loc=tuple(her), rot=face_rot - 14.0, pose=stand, t=0.0)
     fig.layer(P.breathe(0.7, phase=0.3))
     fig.layer(P.sway(0.4))
-    fig.track([(0.0, PS.XYL_STAND), (T_REACH, PS.XYL_STAND), (T_REACH + 1.0, PS.XYL_REACH, L.ease_io), (DUR, PS.XYL_REACH)])
+    fig.track([(0.0, stand), (T_REACH, stand), (T_REACH + 1.0, reach, L.ease_io), (DUR, reach)])
     LD.face_keys(fig, SFF.FIGS['zyrr'], [(0.0, 'resolve', 0.0), (T_REACH + 0.6, 'resolve', 1.0)], step=True)
     # Xeno-Boden: Scheibe am Boden um ihre Fuesse, Ausbreitung ueber die Zeitkarte / xeno ground: a disc on the ground around her feet
     size = 30.0
@@ -149,7 +157,7 @@ def build():
     ash = AT.Particles(s, 'd08_ash', 160, ((her.x - 10, her.y - 12, her.z), (her.x + 10, her.y + 8, her.z + 7)), (-0.8, 0.1, -0.2), (0.012, 0.03), c('ash600', 'xeno600', 0.4), mode='flake', seed=6, sway=0.4, shape='disc')
     # Gegenlicht: breiter goldener Saum, dazu Licht vom leuchtenden Boden von unten / back light: a wide gold rim, plus light from the glowing ground below
     A.haze_all(s, LD.lin('alienSky300', 'sunDawn', 0.25), start=30.0, dist=420.0, amount=0.75)
-    A.rim_units(s, d, LD.lin('sunDawn', 'yellow400', 0.35), width=1.1, amount=1.8)
+    A.rim_units(s, d, LD.lin('sunDawn', 'yellow400', 0.35), width=0.6, amount=1.3)
     K.bounce_units(s, LD.lin('xenoGlow', 'zyrrViolet', 0.35), 0.5)
     W.haze(s, c('xeno600', 'alienSky300', 0.4), start=30.0, dist=520.0, amount=0.6, hfloor=0.7, hscale=260.0, ink=0.85)
 

@@ -57,9 +57,10 @@ def build():
     az = math.degrees(math.atan2(d0.x, d0.y))
     rot, d = A.sun_rot(az, 6.0)
     s.sunlight(rot=tuple(rot))
-    lights = (A.lin(c('sky900', 'xeno600', 0.4)), A.lin(c('xeno600', 'fire400', 0.35)), tuple(v * 1.15 for v in A.lin(c('fire400', 'yellow400', 0.55))[:3]) + (1,))
+    # Schatten nicht schwarz: der Vordergrund liegt im violetten Gegenlicht / shadows not black: the foreground lies in violet backlight
+    lights = (A.lin(c('sky900', 'xeno600', 0.78)), A.lin(c('xeno600', 'fire400', 0.35)), tuple(v * 1.15 for v in A.lin(c('fire400', 'yellow400', 0.55))[:3]) + (1,))
     s.toon.set_light(*lights)
-    s.toon.t1.default_value, s.toon.t2.default_value = 0.12, 0.46
+    s.toon.t1.default_value, s.toon.t2.default_value = 0.05, 0.4
     sky, spec = SF.torn_sky(s, (cam.x, cam.y, 0.0), name='sky_d04', scale=SKY_SCALE, az=(-70.0, 60.0), el=(-6.0, 48.0), tear=((50.0, 46.0), (az, 2.0)), glow=0.8,
                             low=c('fire400', 'xeno600', 0.3))
     cols = SF.night_cols()
@@ -76,6 +77,8 @@ def build():
     hm = W.sprite_mat('d04_camphalo', attr_col=True, add=True, shape='disc', keep=1.0)
     hb = W.MeshB()
     hb.card(tuple(fire_at + Vector((0, 0, 0.6))), 7.0, 4.0, tuple(cam), c('fire400', 'sunDusk', 0.4), mat=0, alpha=0.5)
+    # Feuerschein auf Zelt und Boden: ein grosser warmer Hof / firelight on tent and ground: a large warm halo
+    hb.card(tuple(fire_at + Vector((0, 0, 1.2))), 15.0, 8.0, tuple(cam), c('fire400', 'yellow400', 0.3), mat=0, alpha=0.4)
     hb.build(s, 'd04_camphalo', [hm], weld=False, shadow=False)
     # Ziegen und ein Esel, die sich vor dem Blitz ducken / goats and a donkey cowering before the flash
     R = np.random.default_rng(41)
@@ -86,7 +89,8 @@ def build():
     mb.build(s, 'd04_herd', [W.arch_mat(s, name='herd_mat')], ink=1.3, cam=cam)
     from ... import people as PE
     from ... import figure as F
-    sx, sy = CAMP[0] + 3.2, CAMP[1] - 12.5
+    # der Hirte steht nah vor der Kamera (gross im Bild) / the shepherd stands close before the camera (large in frame)
+    sx, sy = CAMP[0] + 4.4, CAMP[1] - 16.4
     shep = PE.person(s, 'oldman', loc=(sx, sy, H(sx, sy)), rot=0.0, pose=WATCH)
     shep.track([(0.0, WATCH), (0.3, WATCH), (1.0, SHIELD, L.ease_io), (DUR, SHIELD)])
     shep.update(0.0)
@@ -103,14 +107,14 @@ def build():
                         c('fire400', 'red700', 0.4), c('flash100', 'yellow400', 0.4), seed=9, t0=T_HIT + 0.15, life=(1.6, 2.8))
     dimg, duv = AT.puff_atlas('d04_dust', (5, 9, 13), c('desert500', 'xeno600', 0.4), c('desert300', 'fire400', 0.3), size=(384, 128), n=10, soft=14.0)
     gust = AT.Particles(s, 'd04_sand', 260, ((cam.x - 40, cam.y + 2, cam.z - 3), (cam.x + 60, cam.y + 80, cam.z + 6)), (-14.0, -30.0, 1.0), (0.03, 0.09),
-                        c('desert300', 'fire400', 0.25), mode='flake', seed=11, sway=0.4, alpha=0.9)
+                        c('desert300', 'fire400', 0.25), mode='flake', seed=11, sway=0.4, alpha=0.9, shape='disc')
     imp = FX.impact_frames(s, sky)
     W.haze(s, c('xeno600', 'fire400', 0.25), start=80.0, dist=3600.0, amount=0.85, hfloor=0.7, hscale=400.0, ink=0.6)
     # trockene Bueschel auf der nahen Duene / dry tufts on the near dune
     A.grass(s, H, (10.0, -14.0), 20.0, 46, (tuple(c('ink800', 'desert500', 0.25)) + (1.0,), tuple(c('desert500', 'fire400', 0.2)) + (1.0,)), seed=13, blade=(0.25, 0.55),
             keep=lambda x, y: math.hypot(x - sx, y - sy) > 2.5 and math.hypot(x - CAMP[0], y - CAMP[1]) > 4.0)
     # Lichtsaum vom Feuerball auf Hirte und Lager / rim light from the fireball on the shepherd and the camp
-    A.rim_units(s, d, A.lin(c('fire400', 'yellow400', 0.45)), width=0.7)
+    A.rim_units(s, d, A.lin(c('fire400', 'yellow400', 0.55)), width=1.25)
 
     def update(t):
         fr = int(round(t * L.FPS))

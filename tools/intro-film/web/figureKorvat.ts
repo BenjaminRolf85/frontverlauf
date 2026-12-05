@@ -327,6 +327,9 @@ function capeCells(): Cell[] {
 const NEUTRAL = moodArt('neutral', korvat.side ?? 1);
 export const FACES: Record<string, MoodArt> = {
   neutral: NEUTRAL,
+  // Akt VI (F01): der Befehl im Zorn, die Zeichnung der Bueste in der Stimmung 'angry' (Brauen tief, Zornesfalten, Mund offen)
+  // act VI (F01): the order given in anger, the bust's drawing in the 'angry' mood (brows low, frown lines, mouth open)
+  order: moodArt('angry', korvat.side ?? 1),
   // verengte Augen: Lider halb zu, Brauen innen tief, Zornesfalte / narrowed eyes: lids half closed, brows low inside, frown line
   narrow: { ...NEUTRAL, browIn: () => -0.062, browOut: () => 0.022, upper: () => 0.26, lower: () => 0.3, iris: 0.96, frown: 0.9, forehead: 0.5 },
   // gezeichnetes Zwischenbild auf dem Weg dorthin (halbe Werte) / a drawn in-between on the way there (half values)

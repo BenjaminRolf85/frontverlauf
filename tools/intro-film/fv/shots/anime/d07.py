@@ -140,7 +140,7 @@ def build():
     c = A.cmix
     s.cam.data.lens = 40
     s.cam.data.clip_start, s.cam.data.clip_end = 0.05, 400.0
-    sdir = LD.light(s, LD.lin('ink900', 'sky900', 0.4), LD.lin('sky900', 'nexusSteel', 0.4), LD.lin('nexusIce', 'nexusSteel', 0.35), 155.0, 34.0)
+    sdir = LD.light(s, LD.lin('ink900', 'sky900', 0.5), LD.lin('sky900', 'nexusSteel', 0.52), LD.lin('nexusIce', 'nexusSteel', 0.35), 155.0, 34.0)
     s.toon.t1.default_value, s.toon.t2.default_value = 0.22, 0.62
     L.sky(s, [(-1, 'ink900'), (1, 'ink900')])
     hall(s, (0.0, -6.0, 1.6))
@@ -167,12 +167,17 @@ def build():
         for k in range(8):
             y = 2.0 + k * 3.6
             rows.append(F.Baked(s, frames, loc=(side * 4.3, y, 0.0), rot=-side * 90.0 + 180.0 * 0, scale=proto.scale, name='andro%d_%d' % (side, k)))
-    # Lichtkegel von der Decke (additiv), Staub im Licht / light cones from the ceiling (additive), dust in the light
-    AT.shafts(s, [((0.0, 1.0, 10.0), (0.0, 0.5, 0.0), 0.6, 3.2), ((-4.3, 9.2, 10.0), (-4.3, 9.2, 0.0), 0.4, 2.2), ((4.3, 16.4, 10.0), (4.3, 16.4, 0.0), 0.4, 2.2),
+    # Lichtkegel von der Decke (additiv), Staub im Licht; die Kamera steht schon, damit die Baender quer zum Blick stehen.
+    # Zwei breite Kegel fallen schraeg auf den Helden: die erste Sekunde liest sich als Halle im Dunst, nicht als Flaeche
+    # light cones from the ceiling (additive), dust in the light; the camera is placed first so that the ribbons stand
+    # across the view. Two wide cones fall obliquely onto the hero: the first second reads as a hall in haze, not flat
+    s.look(Vector((0.75, -3.4, 1.25)), Vector((0.0, 0.0, 1.25)))
+    AT.shafts(s, [((-3.4, 1.6, 10.0), (-0.5, 0.3, 0.0), 0.8, 3.6), ((2.6, 3.4, 10.0), (1.1, 1.8, 0.0), 0.6, 2.8),
+                  ((0.0, 1.0, 10.0), (0.0, 0.5, 0.0), 0.6, 3.2), ((-4.3, 9.2, 10.0), (-4.3, 9.2, 0.0), 0.4, 2.2), ((4.3, 16.4, 10.0), (4.3, 16.4, 0.0), 0.4, 2.2),
                   ((-2.0, 5.0, 10.0), (-1.2, 6.2, 0.0), 0.5, 2.6), ((2.4, 11.0, 10.0), (3.0, 12.0, 0.0), 0.5, 2.8), ((-1.0, 20.0, 10.0), (-0.4, 21.0, 0.0), 0.6, 3.0)],
-              c('nexusSteel', 'nexusGlow', 0.45), alpha=0.24, name='d07_shafts')
+              c('nexusSteel', 'nexusGlow', 0.45), alpha=0.4, name='d07_shafts')
     # kalter Dunst zwischen den Tiefenschichten / cold haze between the depth layers
-    for y, a in ((6.0, 0.12), (11.0, 0.14), (19.0, 0.18)):
+    for y, a in ((2.6, 0.12), (6.0, 0.18), (11.0, 0.2), (19.0, 0.24)):
         AT.haze_bank(s, (-10.0, y), (10.0, y), 0.0, 6.0, c('nexusSteel', 'ink900', 0.35), alpha=a, name='d07_bank')
     dust = AT.Particles(s, 'd07_dust', 120, ((-2.5, -1.5, 0.2), (2.5, 3.0, 6.0)), (0.05, 0.02, 0.04), (0.006, 0.014), c('nexusIce', 'nexusSteel', 0.4), mode='flake', seed=5, sway=0.2, alpha=0.6, shape='disc')
     LD.finish(s, sdir, LD.lin('ink900', 'nexusSteel', 0.15), LD.lin('nexusGlow', 'nexusIce', 0.3), LD.lin('nexusSteel', 'ink900', 0.4), haze_range=(6.0, 60.0, 0.75), rim_width=0.4, bounce_amount=0.2)

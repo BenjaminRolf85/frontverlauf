@@ -312,6 +312,9 @@ function coatCells(): Cell[] {
 const NEUTRAL = moodArt('neutral', dravon.side ?? 1);
 export const FACES: Record<string, MoodArt> = {
   neutral: NEUTRAL,
+  // Akt VI (F01): der Befehl im Zorn, die Zeichnung der Bueste in der Stimmung 'angry' (Brauen tief, Zornesfalten, Mund offen)
+  // act VI (F01): the order given in anger, the bust's drawing in the 'angry' mood (brows low, frown lines, mouth open)
+  order: moodArt('angry', dravon.side ?? 1),
   // verengte Augen: Lider halb zu, Brauen innen tief / narrowed eyes: lids half closed, brows low inside
   narrow: { ...NEUTRAL, browIn: () => -0.06, browOut: () => 0.02, upper: () => 0.24, lower: () => 0.26, iris: 0.96, frown: 0.95, forehead: 0.5 },
   narrowhalf: { ...NEUTRAL, browIn: () => -0.03, browOut: () => 0.01, upper: () => 0.12, lower: () => 0.13, iris: 0.98, frown: 0.6, forehead: 0.42 },
