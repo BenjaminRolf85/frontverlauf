@@ -51,8 +51,8 @@ export function buildFilmScore(): FilmEvent[] {
 
   // ---- Akt I: die alte Welt Meridons, der Grosse Stillstand / act I: Meridon's old world, the Great Standstill ----
   const a1 = S('a01');
-  fx(a1 + 1.2, 'page', (x, w) => x.page(w));                       // die Seite schlaegt um / the page turns
-  fx(a1 + 2.2, 'quill', (x, w) => x.chalk(w, 1.6, 0.45, 4600));     // die Feder schreibt / the quill writes
+  fx(a1 + 1.2, 'page', (x, w) => x.page(w, 1.7));                       // die Seite schlaegt um / the page turns
+  fx(a1 + 2.2, 'quill', (x, w) => x.chalk(w, 1.6, 0.9, 4600));     // die Feder schreibt / the quill writes
   const a2 = S('a02');
   cue(a2 + 0.5, 'horn', 0.55); cue(a2 + 1.8, 'engine', 0.3); cue(a2 + 4.3, 'bell', 0.3);
   fx(a2, 'wind', (x, w) => x.wind(w, 6.2, 0.5, 300));
@@ -83,14 +83,14 @@ export function buildFilmScore(): FilmEvent[] {
 
   // ---- Akt III: Verdan / act III: Verdan ----
   const c1 = S('c01');
-  fx(c1 + 0.5, 'flags', (x, w) => x.flag(w, 5.4, 0.9));
+  fx(c1 + 0.5, 'flags', (x, w) => x.flag(w, 5.4, 2.2));
   fx(c1, 'wind', (x, w) => x.wind(w, 6.1, 0.5, 520));
   // C02: die Kreidegrenze zieht sich (0,2 bis 3,35 s), fuenf Figuren werden gesetzt / the chalk border draws itself, five pieces are set
   const c2 = S('c02');
-  fx(c2 + 0.2, 'chalk', (x, w) => x.chalk(w, 3.15, 0.7));
-  for (const at of [1.197, 1.757, 2.317, 2.877, 3.437]) fx(c2 + at, 'piece', (x, w) => x.tap(w));
+  fx(c2 + 0.2, 'chalk', (x, w) => x.chalk(w, 3.15, 1.1));
+  for (const at of [1.197, 1.757, 2.317, 2.877, 3.437]) fx(c2 + at, 'piece', (x, w) => x.tap(w, 1.5));
   const c3 = S('c03');
-  fx(c3 + 0.1, 'crickets', (x, w) => x.crickets(w, 3.9));
+  fx(c3 + 0.1, 'crickets', (x, w) => x.crickets(w, 3.9, 2.6));
   fx(c3, 'wind', (x, w) => x.wind(w, 4.1, 0.45, 460));
 
   // ---- Akt IV: Sternfall / act IV: Starfall ----
@@ -153,13 +153,13 @@ export function buildFilmScore(): FilmEvent[] {
   const f2 = S('f02');
   fx(f2, 'engines', (x, w) => x.engines(w, 5.3, 0.4));
   fx(f2, 'wind', (x, w) => x.wind(w, 5.2, 0.5, 400));
-  fx(f2 + 0.4, 'flags', (x, w) => x.flag(w, 4.4, 0.45));
+  fx(f2 + 0.4, 'flags', (x, w) => x.flag(w, 4.4, 1.2));
   cue(f2 + 0.2, 'heavyEngine', 0.55); cue(f2 + 2.6, 'heavyEngine', 0.5);
   // F03: der Finger verschmiert die Kreide (0,2 bis 1,15 s), die Front zieht sich (1,25 bis 3,05 s), dann die Wueste
   // F03: the finger smears the chalk (0.2 to 1.15 s), the front draws itself (1.25 to 3.05 s), then the desert
   const f3 = S('f03');
-  fx(f3 + 0.2, 'smear', (x, w) => x.smear(w, 0.95));
-  fx(f3 + 1.25, 'chalk', (x, w) => x.chalk(w, 1.8, 1, 3000));
+  fx(f3 + 0.2, 'smear', (x, w) => x.smear(w, 0.95, 2.4));
+  fx(f3 + 1.25, 'chalk', (x, w) => x.chalk(w, 1.8, 2.8, 3000));
   fx(f3 + 2.4, 'wind', (x, w) => x.wind(w, 3.4, 0.6, 380));
   fx(KEY.title, 'titleHit', (x, w) => x.titleHit(w));
   fx(KEY.title + 0.7, 'engines', (x, w) => x.engines(w, 4.2, 0.22));

@@ -110,7 +110,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   let mix: HTMLAudioElement | null = null;
   const dropMix = () => {
     if (!mix) return;
-    mix.pause(); mix.removeAttribute('src'); mix.load();
+    mix.pause(); mix.removeAttribute('src'); mix.load(); mix.remove();
     mix = null;
     if (!closed) video.muted = sfx.muted;
   };
@@ -120,6 +120,9 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     mix.volume = sfx.volume;
     mix.addEventListener('error', dropMix);
     mix.src = mixSrc.src;
+    mix.className = 'intro-film-mix';
+    mix.setAttribute('aria-hidden', 'true');
+    stage.appendChild(mix);
     video.muted = true;
   }
   /** Mischung an das Bild binden: laeuft und haelt mit ihm, wird bei Versatz nachgezogen / tie the mix to the picture: runs and stops with it, is pulled along on drift */
@@ -134,7 +137,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     } else if (!run && !mix.paused) mix.pause();
     else if (run && Math.abs(mix.currentTime - video.currentTime) > FILM_MIX_DRIFT) mix.currentTime = video.currentTime;
   };
-  const dropMixSilent = () => { if (mix) { mix.pause(); mix = null; } };
+  const dropMixSilent = () => { if (mix) { mix.pause(); mix.remove(); mix = null; } };
 
   let closed = false;
   let raf = 0;
@@ -207,7 +210,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     clearTimeout(stall); clearTimeout(holdTimer); clearTimeout(hintTimer);
     disarm.disconnect();
     video.pause();
-    if (mix) { mix.pause(); mix.removeAttribute('src'); mix.load(); mix = null; }
+    if (mix) { mix.pause(); mix.removeAttribute('src'); mix.load(); mix.remove(); mix = null; }
     video.removeAttribute('src');
     for (const s of Array.from(video.querySelectorAll('source'))) s.remove();
     video.load();

@@ -1,44 +1,168 @@
 {
-  "comment": "Musik des Introfilms (136 s) aus den Stuecken des Spiels (public/music). at/end: Filmzeit in s, in der das Stueck zu hoeren ist; from: Stelle im Stueck, die bei 'at' erklingt; fadeIn/fadeOut: Ein- und Ausblendung in s innerhalb von at..end; gain: Feinkorrektur in dB. Jedes Stueck wird ueber seinen Ausschnitt auf musicLufs gebracht. duck: Absenkungen der ganzen Musik (dB) mit Rampen. Die Anker ('anchor': Stelle im Stueck -> Filmzeit) sind gemessen (Huellkurven der Stuecke) und stehen nur zur Erklaerung da. / Intro film music (136 s) from the game's tracks (public/music). at/end: film time in s during which the piece is heard; from: the place in the piece that sounds at 'at'; fadeIn/fadeOut: fades in s inside at..end; gain: fine correction in dB. Each piece is brought to musicLufs over its excerpt. duck: dips of the whole music (dB) with ramps. The anchors ('anchor': place in the piece -> film time) were measured (the pieces' envelopes) and are there for explanation only.",
-  "musicLufs": -19,
-  "sfxGainDb": -3,
-  "masterLufs": -16,
-  "voice": { "comment": "Sprecher (voice/<lang>.flac): Pegel der gesprochenen Teile, Absenkung von Musik und Geraeuschen unter jeder Zeile, Rampe, Vor- und Nachlauf in s / narration: level of the spoken parts, dip of music and effects under every line, ramp, lead and tail in s", "lufs": -15, "duckDb": -9, "ramp": 0.3, "pre": 0.05, "post": 0.12 },
-  "endFade": 1.2,
-  "cues": [
+ "comment": "Tonspur des Introfilms (136 s). score: die Musik, die music.py ohne --score nimmt; scores: 'dawn' = die eigene Filmmusik, 'game' = der fruehere Schnitt aus vier Stuecken des Spiels (zum Vergleich: music.py --score game). sfxGainDb, masterLufs, endFade und voice gelten fuer beide. / the intro film's soundtrack (136 s). score: the music music.py takes without --score; scores: 'dawn' = the film's own score, 'game' = the earlier cut from four of the game's tracks (to compare: music.py --score game). sfxGainDb, masterLufs, endFade and voice apply to both.",
+ "score": "dawn",
+ "sfxGainDb": -3,
+ "masterLufs": -16,
+ "endFade": 1.2,
+ "voice": {
+  "comment": "Sprecher (voice/<lang>.flac): Pegel der gesprochenen Teile, Absenkung von Musik und Geraeuschen unter jeder Zeile, Rampe, Vor- und Nachlauf in s / narration: level of the spoken parts, dip of music and effects under every line, ramp, lead and tail in s",
+  "lufs": -15,
+  "duckDb": -9,
+  "ramp": 0.3,
+  "pre": 0.05,
+  "post": 0.12
+ },
+ "scores": {
+  "dawn": {
+   "comment": "'Dieselpunk Dawn' (tools/intro-film/music/dieselpunk-dawn.mp3, 129,9 s, 136 BPM, Takt 1,764 s; fuer diesen Film gemacht, vom Eigentuemer geliefert) traegt die ganzen 136 s. Das Stueck ist 6 s kuerzer als der Film: es beginnt mit dem Film, wird zum Grossen Stillstand ausgeblendet (13,2 bis 16 s, danach Stille mit dem Summen von NEXUS) und setzt bei 19,0 s an der Stelle 12,54 s wieder ein. Die Naht liegt damit in der Stille und ist nicht zu hoeren (2,5 s des Stuecks erklingen nach der Pause noch einmal); keine Zeitdehnung. Ab 19 s gilt Filmzeit = Stueckzeit + 6,46 s: der Schlag des Stuecks bei 51,56 s faellt auf den Einschlag (58,02 s), sein Schlussakkord bei 125,99 s auf Slogan und Titel (132,45 s), der Ausklang reicht bis 136 s. level: gemessene Lautheit des ganzen Stuecks, damit beide Teile gleich laut sind und der Anstieg zum Schluss bleibt. duck: Absenkungen (dB) mit Rampe hinein (ramp) und heraus (rampOut). / 'Dieselpunk Dawn' (made for this film, supplied by the owner) carries all 136 s. The piece is 6 s shorter than the film: it starts with the film, is faded out for the Great Standstill (13.2 to 16 s, then silence with the NEXUS hum) and re-enters at 19.0 s from 12.54 s. So the seam lies in the silence and cannot be heard (2.5 s of the piece sound once more after the pause); no time-stretching. From 19 s film time = piece time + 6.46 s: the piece's hit at 51.56 s falls on the impact (58.02 s), its final chord at 125.99 s on tagline and title (132.45 s), the tail reaches 136 s. level: measured loudness of the whole piece so both parts are equally loud and the rise towards the end stays. duck: dips (dB) with a ramp in (ramp) and out (rampOut).",
+   "musicLufs": -19,
+   "cues": [
     {
-      "track": "menu-last-trumpet-call", "at": 0.4, "end": 16.0, "from": 0.0, "fadeIn": 0.0, "fadeOut": 1.8, "gain": 0,
-      "anchor": "3.6 -> 4.0",
-      "note": "Akt I, die alte Welt: der Trompetenruf, sein erster grosser Einsatz faellt auf den Schnitt zum Hafen; mit dem Stillstand faellt die Musik weg / act I, the old world: the trumpet call, its first big entry lands on the cut to the harbour; the music drops out with the Standstill"
+     "file": "music/dieselpunk-dawn.mp3",
+     "at": 0.08,
+     "end": 16.0,
+     "from": 0.0,
+     "fadeIn": 0.05,
+     "fadeOut": 2.8,
+     "level": -16.5
     },
     {
-      "track": "tense-2", "at": 19.0, "end": 33.6, "from": 0.0, "fadeIn": 0.4, "fadeOut": 2.6, "gain": -2.5,
-      "anchor": "4.4 -> 23.4",
-      "note": "Akt II, die Verteilungskriege: Not und Staub, verhalten; ein Akzent liegt auf dem Schlag der Schranke; ueber dem Kind blendet es aus / act II, the distribution wars: need and dust, held back; an accent sits on the barrier's slam; it fades over the child"
-    },
-    {
-      "track": "menu-last-trumpet-call", "at": 33.0, "end": 50.2, "from": 54.6, "fadeIn": 2.0, "fadeOut": 3.4, "gain": 0.5,
-      "anchor": "56.6 -> 35.0",
-      "note": "Akt III, Verdan: die grosse Stelle des Trompetenrufs beginnt mit den Bannern (Hoffnung) und klingt ueber dem stillen Land aus / act III, Verdan: the trumpet call's big passage starts with the banners (hope) and dies away over the quiet land"
-    },
-    {
-      "track": "tense-1", "at": 52.0, "end": 76.5, "from": 17.65, "fadeIn": 0.05, "fadeOut": 1.0, "gain": 0,
-      "anchor": "23.65 -> 58.0",
-      "note": "Akt IV, der Sternfall: setzt mit dem Blitz ein; die stille Stelle des Stuecks liegt unter dem Sturz, sein Schlag auf dem Einschlag; danach Wrack, Kult, NEXUS, Zyrr / act IV, the Starfall: enters with the flash; the piece's quiet passage lies under the fall, its hit on the impact; then wreck, cult, NEXUS, Zyrr"
-    },
-    {
-      "track": "final-stand-1", "at": 75.2, "end": 120.5, "from": 1.2, "fadeIn": 0.5, "fadeOut": 1.0, "gain": 0,
-      "anchor": "2.0 -> 76.0",
-      "note": "Akt V, die Erben des Wracks: ein durchgehender Marsch, sein Einsatz faellt auf den Schnitt zu den Korvat; 135 BPM, die Schnitte alle 8 s liegen auf Schlaegen (18 Schlaege) / act V, the heirs of the wreck: one continuous march, its entry lands on the cut to the Korvat; 135 BPM, the cuts every 8 s lie on beats (18 beats)"
-    },
-    {
-      "track": "victory-triumphal-march", "at": 119.5, "end": 136.0, "from": 91.7, "fadeIn": 0.6, "fadeOut": 0.0, "gain": 0.5,
-      "anchor": "104.6 -> 132.4",
-      "note": "Akt VI, Wettlauf und Titel: der Schluss des Triumphmarsches; sein Schlussakkord faellt auf den Slogan / act VI, race and title: the end of the triumphal march; its final chord lands on the tagline"
+     "file": "music/dieselpunk-dawn.mp3",
+     "at": 19.0,
+     "end": 136.0,
+     "from": 12.54,
+     "fadeIn": 0.5,
+     "level": -16.5,
+     "anchor": "51.56 -> 58.02 (Einschlag / impact), 125.99 -> 132.45 (Schlussakkord / final chord)"
     }
-  ],
-  "duck": [
-    { "at": 57.55, "end": 57.9, "gain": -30, "ramp": 0.04, "note": "0,4 s Stille vor dem Einschlag / 0.4 s of silence before the impact" },
-    { "at": 116.0, "end": 119.4, "gain": -2.5, "ramp": 0.1, "note": "Platz fuer die Schlaege der Comicfelder / room for the comic panels' hits" }
-  ]
+   ],
+   "duck": [
+    {
+     "at": 31.0,
+     "end": 35.0,
+     "gain": -5,
+     "ramp": 0.8,
+     "note": "B04 das Kind: still / the child: quiet"
+    },
+    {
+     "at": 44.8,
+     "end": 48.7,
+     "gain": -6,
+     "ramp": 0.8,
+     "note": "C03 stilles Land / quiet land"
+    },
+    {
+     "at": 48.5,
+     "end": 52.0,
+     "gain": -14,
+     "ramp": 0.9,
+     "rampOut": 0.06,
+     "note": "D01 der Hirte: fast Stille, die Musik kehrt mit dem Blitz zurueck / the shepherd: nearly silence, the music returns with the flash"
+    },
+    {
+     "at": 57.5,
+     "end": 58.0,
+     "gain": -34,
+     "ramp": 0.06,
+     "rampOut": 0.02,
+     "note": "Stille vor dem Einschlag / the silence before the impact"
+    },
+    {
+     "at": 116.0,
+     "end": 119.4,
+     "gain": -2.5,
+     "ramp": 0.2,
+     "note": "F01 Schlaege der Comicfelder / hits of the comic panels"
+    }
+   ]
+  },
+  "game": {
+   "comment": "Musik des Introfilms (136 s) aus den Stuecken des Spiels (public/music). at/end: Filmzeit in s, in der das Stueck zu hoeren ist; from: Stelle im Stueck, die bei 'at' erklingt; fadeIn/fadeOut: Ein- und Ausblendung in s innerhalb von at..end; gain: Feinkorrektur in dB. Jedes Stueck wird ueber seinen Ausschnitt auf musicLufs gebracht. duck: Absenkungen der ganzen Musik (dB) mit Rampen. Die Anker ('anchor': Stelle im Stueck -> Filmzeit) sind gemessen (Huellkurven der Stuecke) und stehen nur zur Erklaerung da. / Intro film music (136 s) from the game's tracks (public/music). at/end: film time in s during which the piece is heard; from: the place in the piece that sounds at 'at'; fadeIn/fadeOut: fades in s inside at..end; gain: fine correction in dB. Each piece is brought to musicLufs over its excerpt. duck: dips of the whole music (dB) with ramps. The anchors ('anchor': place in the piece -> film time) were measured (the pieces' envelopes) and are there for explanation only.",
+   "musicLufs": -19,
+   "cues": [
+    {
+     "track": "menu-last-trumpet-call",
+     "at": 0.4,
+     "end": 16.0,
+     "from": 0.0,
+     "fadeIn": 0.0,
+     "fadeOut": 1.8,
+     "gain": 0,
+     "anchor": "3.6 -> 4.0",
+     "note": "Akt I, die alte Welt: der Trompetenruf, sein erster grosser Einsatz faellt auf den Schnitt zum Hafen; mit dem Stillstand faellt die Musik weg / act I, the old world: the trumpet call, its first big entry lands on the cut to the harbour; the music drops out with the Standstill"
+    },
+    {
+     "track": "tense-2",
+     "at": 19.0,
+     "end": 33.6,
+     "from": 0.0,
+     "fadeIn": 0.4,
+     "fadeOut": 2.6,
+     "gain": -2.5,
+     "anchor": "4.4 -> 23.4",
+     "note": "Akt II, die Verteilungskriege: Not und Staub, verhalten; ein Akzent liegt auf dem Schlag der Schranke; ueber dem Kind blendet es aus / act II, the distribution wars: need and dust, held back; an accent sits on the barrier's slam; it fades over the child"
+    },
+    {
+     "track": "menu-last-trumpet-call",
+     "at": 33.0,
+     "end": 50.2,
+     "from": 54.6,
+     "fadeIn": 2.0,
+     "fadeOut": 3.4,
+     "gain": 0.5,
+     "anchor": "56.6 -> 35.0",
+     "note": "Akt III, Verdan: die grosse Stelle des Trompetenrufs beginnt mit den Bannern (Hoffnung) und klingt ueber dem stillen Land aus / act III, Verdan: the trumpet call's big passage starts with the banners (hope) and dies away over the quiet land"
+    },
+    {
+     "track": "tense-1",
+     "at": 52.0,
+     "end": 76.5,
+     "from": 17.65,
+     "fadeIn": 0.05,
+     "fadeOut": 1.0,
+     "gain": 0,
+     "anchor": "23.65 -> 58.0",
+     "note": "Akt IV, der Sternfall: setzt mit dem Blitz ein; die stille Stelle des Stuecks liegt unter dem Sturz, sein Schlag auf dem Einschlag; danach Wrack, Kult, NEXUS, Zyrr / act IV, the Starfall: enters with the flash; the piece's quiet passage lies under the fall, its hit on the impact; then wreck, cult, NEXUS, Zyrr"
+    },
+    {
+     "track": "final-stand-1",
+     "at": 75.2,
+     "end": 120.5,
+     "from": 1.2,
+     "fadeIn": 0.5,
+     "fadeOut": 1.0,
+     "gain": 0,
+     "anchor": "2.0 -> 76.0",
+     "note": "Akt V, die Erben des Wracks: ein durchgehender Marsch, sein Einsatz faellt auf den Schnitt zu den Korvat; 135 BPM, die Schnitte alle 8 s liegen auf Schlaegen (18 Schlaege) / act V, the heirs of the wreck: one continuous march, its entry lands on the cut to the Korvat; 135 BPM, the cuts every 8 s lie on beats (18 beats)"
+    },
+    {
+     "track": "victory-triumphal-march",
+     "at": 119.5,
+     "end": 136.0,
+     "from": 91.7,
+     "fadeIn": 0.6,
+     "fadeOut": 0.0,
+     "gain": 0.5,
+     "anchor": "104.6 -> 132.4",
+     "note": "Akt VI, Wettlauf und Titel: der Schluss des Triumphmarsches; sein Schlussakkord faellt auf den Slogan / act VI, race and title: the end of the triumphal march; its final chord lands on the tagline"
+    }
+   ],
+   "duck": [
+    {
+     "at": 57.55,
+     "end": 57.9,
+     "gain": -30,
+     "ramp": 0.04,
+     "note": "0,4 s Stille vor dem Einschlag / 0.4 s of silence before the impact"
+    },
+    {
+     "at": 116.0,
+     "end": 119.4,
+     "gain": -2.5,
+     "ramp": 0.1,
+     "note": "Platz fuer die Schlaege der Comicfelder / room for the comic panels' hits"
+    }
+   ]
+  }
+ }
 }

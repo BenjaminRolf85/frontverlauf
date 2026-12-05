@@ -62,19 +62,23 @@ def main():
     ap.add_argument('--sfx', default=os.path.join(HERE, '.cache', 'sfx.wav'))
     ap.add_argument('--out', default=os.path.join(HERE, '.cache', 'soundtrack.wav'))
     ap.add_argument('--music-only', action='store_true')
+    ap.add_argument('--score', default='', help='which music from music.json scores (default: its "score"); --score game = the earlier cut from the game tracks')
     ap.add_argument('--voice', default='', help='language of the narration stem, e.g. de')
     a = ap.parse_args()
     cfg = json.load(open(os.path.join(HERE, 'music.json')))
+    score = cfg['scores'][a.score or cfg['score']]
     D = json.load(open(os.path.join(ROOT, 'src', 'intro', 'film.json')))['duration']
     N = int(round(D * SR))
     music = np.zeros((N, 2), np.float32)
-    for c in cfg['cues']:
+    for c in score['cues']:
         at, end = float(c['at']), min(float(D), float(c['end']))
-        seg = decode(os.path.join(ROOT, 'public', 'music', c['track'] + '.mp3'), c['from'], end - at)
+        # 'file': eigene Datei des Films (relativ zu tools/intro-film); 'track': Stueck des Spiels / the film's own file; a track of the game
+        path = os.path.join(HERE, c['file']) if c.get('file') else os.path.join(ROOT, 'public', 'music', c['track'] + '.mp3')
+        seg = decode(path, c['from'], end - at)
         # jedes Stueck einzeln auf denselben Pegel, damit kein Sprung am Uebergang entsteht
         # each piece on its own to the same level, so there is no jump at the transition
-        level = lufs(seg)
-        seg *= 10 ** (((cfg['musicLufs'] - level if level is not None else 0.0) + c.get('gain', 0)) / 20)
+        level = c['level'] if 'level' in c else lufs(seg)
+        seg *= 10 ** (((score['musicLufs'] - level if level is not None else 0.0) + c.get('gain', 0)) / 20)
         fi, fo = int(c.get('fadeIn', 0) * SR), int(c.get('fadeOut', 0) * SR)
         if fi:
             seg[:fi] *= hsin(fi)[:, None]
@@ -83,13 +87,14 @@ def main():
         i0 = int(round(at * SR))
         n = min(len(seg), N - i0)
         music[i0:i0 + n] += seg[:n]
-        print('%-26s %6.2f-%6.2f from %6.2f  %s LUFS' % (c['track'], at, end, c['from'], level))
+        print('%-26s %6.2f-%6.2f from %6.2f  %s LUFS' % (os.path.basename(c.get('file') or c['track']), at, end, c['from'], level))
     # Absenkungen: Verstaerkung in dB, linear ueber 'ramp' hinein und heraus / dips: gain in dB, linear over 'ramp' in and out
     env = np.zeros(N, np.float32)
     t = np.arange(N, dtype=np.float32) / SR
-    for d in cfg.get('duck', []):
+    for d in score.get('duck', []):
         r = max(1e-3, float(d.get('ramp', 0.05)))
-        k = np.clip(np.minimum((t - d['at']) / r, (d['end'] - t) / r), 0.0, 1.0)
+        ro = max(1e-3, float(d.get('rampOut', r)))
+        k = np.clip(np.minimum((t - d['at']) / r, (d['end'] - t) / ro), 0.0, 1.0)
         env += k * float(d['gain'])
     music *= (10 ** (env / 20))[:, None]
     mix = music
