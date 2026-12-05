@@ -1,9 +1,9 @@
 {
- "comment": "Tonspur des Introfilms (136 s). score: die Musik, die music.py ohne --score nimmt; scores: 'dawn' = die eigene Filmmusik, 'game' = der fruehere Schnitt aus vier Stuecken des Spiels (zum Vergleich: music.py --score game). sfxGainDb, masterLufs, endFade und voice gelten fuer beide. / the intro film's soundtrack (136 s). score: the music music.py takes without --score; scores: 'dawn' = the film's own score, 'game' = the earlier cut from four of the game's tracks (to compare: music.py --score game). sfxGainDb, masterLufs, endFade and voice apply to both.",
- "score": "dawn",
+ "comment": "Tonspur des Introfilms (136 s). score: die Musik, die music.py ohne --score nimmt; scores: 'film' = die Filmmusik des Projektinhabers, 'dawn' = ihre erste Fassung \"Dieselpunk Dawn\" (mit Naht in der Stille des Stillstands), 'game' = der fruehere Schnitt aus vier Stuecken des Spiels (zum Vergleich: music.py --score dawn oder --score game). sfxGainDb, masterLufs, endFade und voice gelten fuer beide. / the intro film's soundtrack (136 s). score: the music music.py takes without --score; scores: 'film' = the project owner's film score, 'dawn' = its first version \"Dieselpunk Dawn\" (with a seam in the standstill's silence), 'game' = the earlier cut from four of the game's tracks (to compare: music.py --score dawn or --score game). sfxGainDb, masterLufs, endFade and voice apply to both.",
+ "score": "film",
  "sfxGainDb": -3,
  "masterLufs": -16,
- "endFade": 1.2,
+ "endFade": 1.0,
  "voice": {
   "comment": "Sprecher (voice/<lang>.flac): Pegel der gesprochenen Teile, Absenkung von Musik und Geraeuschen unter jeder Zeile, Rampe, Vor- und Nachlauf in s / narration: level of the spoken parts, dip of music and effects under every line, ramp, lead and tail in s",
   "lufs": -15,
@@ -13,6 +13,68 @@
   "post": 0.12
  },
  "scores": {
+  "film": {
+   "comment": "Die Filmmusik (tools/intro-film/music/intro-video-music.mp3, 138,7 s, vom Projektinhaber fuer diesen Film geliefert) laeuft ungeschnitten und ungedehnt ueber die ganzen 136 s. Sie beginnt 0,28 s im Stueck, damit ihr grosser Schlag (130,405 s im Stueck) 0,125 s nach dem Titelschlag (130,0 s) liegt; ihr Schlag bei 52,12 s liegt dann 0,16 s vor dem Blitz (52,0 s), beides laesst sich mit einem Versatz unter 0,3 s nicht zugleich genau treffen. Nach 136 s folgt im Stueck nur noch Ausklang (laut bis 135,3 s, danach faellt der Pegel); er wird mit endFade ausgeblendet. Das Stueck hat kaum leise Stellen, deshalb formt die Mischung es (duck: dB, Rampe hinein 'ramp', heraus 'rampOut'). / The film score (138.7 s, supplied by the project owner for this film) runs uncut and unstretched across all 136 s. It starts 0.28 s into the piece so that its big hit (130.405 s in the piece) lies 0.125 s after the title hit (130.0 s); its hit at 52.12 s then lies 0.16 s before the flash (52.0 s); an offset below 0.3 s cannot hit both exactly. After 136 s the piece only rings out (loud until 135.3 s, then the level falls); endFade fades it. The piece has hardly any quiet passages, so the mix shapes it (duck: dB, ramp in 'ramp', out 'rampOut').",
+   "musicLufs": -20.5,
+   "cues": [
+    {
+     "file": "music/intro-video-music.mp3",
+     "at": 0.0,
+     "end": 136.0,
+     "from": 0.28,
+     "fadeIn": 0.04,
+     "level": -15.7,
+     "anchor": "52.12 -> 51.84 (Blitz / flash 52.0), 130.405 -> 130.125 (Titelschlag / title hit 130.0)"
+    }
+   ],
+   "duck": [
+    {
+     "at": 13.2,
+     "end": 19.1,
+     "gain": -26,
+     "ramp": 2.8,
+     "rampOut": 0.5,
+     "note": "der Grosse Stillstand: die Musik sinkt mit dem Stromausfall fast weg, es bleibt das Summen von NEXUS / the Great Standstill: the music sinks almost away with the power failure, the NEXUS hum remains"
+    },
+    {
+     "at": 31.0,
+     "end": 35.0,
+     "gain": -5,
+     "ramp": 0.8,
+     "note": "B04 das Kind: still / the child: quiet"
+    },
+    {
+     "at": 44.8,
+     "end": 48.7,
+     "gain": -6,
+     "ramp": 0.8,
+     "note": "C03 stilles Land / quiet land"
+    },
+    {
+     "at": 48.5,
+     "end": 52.0,
+     "gain": -14,
+     "ramp": 0.9,
+     "rampOut": 0.06,
+     "note": "D01 der Hirte: fast Stille, die Musik kehrt mit dem Blitz zurueck / the shepherd: nearly silence, the music returns with the flash"
+    },
+    {
+     "at": 57.5,
+     "end": 58.0,
+     "gain": -34,
+     "ramp": 0.06,
+     "rampOut": 0.02,
+     "note": "Stille vor dem Einschlag / the silence before the impact"
+    },
+    {
+     "at": 116.0,
+     "end": 119.4,
+     "gain": -2.5,
+     "ramp": 0.2,
+     "note": "F01 Schlaege der Comicfelder / hits of the comic panels"
+    }
+   ]
+  },
   "dawn": {
    "comment": "'Dieselpunk Dawn' (tools/intro-film/music/dieselpunk-dawn.mp3, 129,9 s, 136 BPM, Takt 1,764 s; fuer diesen Film gemacht, vom Eigentuemer geliefert) traegt die ganzen 136 s. Das Stueck ist 6 s kuerzer als der Film: es beginnt mit dem Film, wird zum Grossen Stillstand ausgeblendet (13,2 bis 16 s, danach Stille mit dem Summen von NEXUS) und setzt bei 19,0 s an der Stelle 12,54 s wieder ein. Die Naht liegt damit in der Stille und ist nicht zu hoeren (2,5 s des Stuecks erklingen nach der Pause noch einmal); keine Zeitdehnung. Ab 19 s gilt Filmzeit = Stueckzeit + 6,46 s: der Schlag des Stuecks bei 51,56 s faellt auf den Einschlag (58,02 s), sein Schlussakkord bei 125,99 s auf Slogan und Titel (132,45 s), der Ausklang reicht bis 136 s. level: gemessene Lautheit des ganzen Stuecks, damit beide Teile gleich laut sind und der Anstieg zum Schluss bleibt. duck: Absenkungen (dB) mit Rampe hinein (ramp) und heraus (rampOut). / 'Dieselpunk Dawn' (made for this film, supplied by the owner) carries all 136 s. The piece is 6 s shorter than the film: it starts with the film, is faded out for the Great Standstill (13.2 to 16 s, then silence with the NEXUS hum) and re-enters at 19.0 s from 12.54 s. So the seam lies in the silence and cannot be heard (2.5 s of the piece sound once more after the pause); no time-stretching. From 19 s film time = piece time + 6.46 s: the piece's hit at 51.56 s falls on the impact (58.02 s), its final chord at 125.99 s on tagline and title (132.45 s), the tail reaches 136 s. level: measured loudness of the whole piece so both parts are equally loud and the rise towards the end stays. duck: dips (dB) with a ramp in (ramp) and out (rampOut).",
    "musicLufs": -19,

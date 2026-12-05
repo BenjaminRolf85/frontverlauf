@@ -227,20 +227,20 @@ python3 tools/intro-film/final.py --out ZIEL --encode                        # 1
   Bild in jeder Sekunde; Regel im Kopf von `final.py`). / joins of shots and acts (no black frame), captions (no
   overlap, none across a change of act), the flash measurement after WCAG 2.3.1 (at most three full-frame flashes in
   any one second; the rule is in the head of `final.py`).
-- Ton / sound: die Filmmusik "Dieselpunk Dawn" (`music/dieselpunk-dawn.mp3`, vom Projektinhaber geliefert, 130 s,
-  136 BPM) traegt den ganzen Film. Sie ist 6 s kuerzer als der Film: sie wird zum Grossen Stillstand ausgeblendet und
-  setzt bei 19 s 6,46 s versetzt wieder ein; die Naht liegt in der Stille, keine Zeitdehnung. Dadurch faellt ihr Schlag
-  bei 51,56 s auf den Einschlag (58,0 s) und ihr Schlussakkord auf Slogan und Titel (132,4 s). Weil das Stueck keine
-  leisen Stellen hat, formt die Mischung es (`music.json`, `duck`): Stillstand, Kind, stilles Land, Hirte, Pause vor dem
-  Einschlag. Der fruehere Schnitt aus vier Stuecken des Spiels bleibt waehlbar: `music.py --score game`. Geraeusche an
+- Ton / sound: die Filmmusik des Projektinhabers (`music/intro-video-music.mp3`, 138,7 s) laeuft ungeschnitten und
+  ungedehnt ueber den ganzen Film, 0,28 s versetzt: ihr grosser Schlag liegt 0,125 s nach dem Titelschlag (130,0 s),
+  ihr Schlag bei 52,1 s kurz vor dem Blitz; nach 136 s folgt nur Ausklang, der ausgeblendet wird. Weil das Stueck kaum
+  leise Stellen hat, formt die Mischung es (`music.json`, `duck`): Stillstand, Kind, stilles Land, Hirte, Pause vor dem
+  Einschlag. Waehlbar zum Vergleich: `music.py --score dawn` (erste Fassung "Dieselpunk Dawn", 6 s kuerzer, mit einer
+  Naht in der Stille des Stillstands) und `--score game` (frueherer Schnitt aus vier Stuecken des Spiels). Geraeusche an
   den Schluesselmomenten (`KEY` in `src/intro/filmScore.ts`: Schlagbaum, Blitz, Stille und Einschlag, Schlaege der
-  Comicfelder, Titelschlag; dazu Kreide, Fahnen, Motoren). / the film score "Dieselpunk Dawn" (supplied by the project
-  owner, 130 s, 136 BPM) carries the whole film. It is 6 s shorter than the film: it is faded out for the Great
-  Standstill and re-enters at 19 s offset by 6.46 s; the seam lies in the silence, no time-stretching. So its hit at
-  51.56 s falls on the impact (58.0 s) and its final chord on tagline and title (132.4 s). As the piece has no quiet
-  passages the mix shapes it (`music.json`, `duck`): standstill, child, quiet land, shepherd, the pause before the
-  impact. The earlier cut from four of the game's tracks stays selectable: `music.py --score game`. Effects at the key
-  moments (`KEY` in `src/intro/filmScore.ts`).
+  Comicfelder, Titelschlag; dazu Kreide, Fahnen, Motoren). / the project owner's film score (138.7 s) runs uncut and
+  unstretched across the whole film, offset by 0.28 s: its big hit lies 0.125 s after the title hit (130.0 s), its hit
+  at 52.1 s just before the flash; after 136 s only its ring-out follows, which is faded. As the piece has hardly any
+  quiet passages the mix shapes it (`music.json`, `duck`): standstill, child, quiet land, shepherd, the pause before
+  the impact. Selectable to compare: `music.py --score dawn` (the first version "Dieselpunk Dawn", 6 s shorter, with a
+  seam in the standstill's silence) and `--score game` (the earlier cut from four of the game's tracks). Effects at the
+  key moments (`KEY` in `src/intro/filmScore.ts`).
 - Sprecher / narration: je Sprache eine eigene, austauschbare Spur (`voice/<lang>.flac`, Zeiten `voice/<lang>.json`,
   gebaut von `voice.py`, das einzelne Zeilen verschiebt). `music.py --voice` senkt Musik und Geraeusche unter jeder
   Zeile um 9 dB mit Rampen von 0,3 s und legt die Stimme auf -15 LUFS darueber. Das Video traegt nur Musik und
