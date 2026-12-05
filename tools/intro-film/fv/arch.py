@@ -205,6 +205,9 @@ def warehouse(mb, R, w, d, pal, h=9.0, sign=None, lit=0.3):
 
 # ---------- Die grosse Bank / the grand bank ----------
 BANK_W, BANK_D = 104.0, 62.0
+# Konsolen des Balkons am Eckpavillon: 'box' (gestufte Kloetze, wie bisher) oder 'scroll' (Voluten, A03 ab Stufe C1)
+# consoles of the corner pavilion's balcony: 'box' (stepped blocks, as before) or 'scroll' (volutes, A03 from stage C1)
+CONSOLE = 'box'
 
 
 def bank(mb, pal, lit=0.85, cols=10, gate='shut', flutes=False):
@@ -256,6 +259,10 @@ def bank(mb, pal, lit=0.85, cols=10, gate='shut', flutes=False):
         bx0, bx1 = ex - 6.8, ex + 6.8
         mb.box(bx0, by0, bz - 0.5, bx1, by1, bz, trim, bottom=True, g0=0.5, g1=0.5)
         for cx in (bx0 + 0.9, ex - 2.3, ex + 2.3, bx1 - 0.9):
+            if CONSOLE == 'scroll':
+                from . import verdan_props as VP
+                VP.console(mb, cx, 0.9, by1, by0 + 0.5, bz - 0.5, bz - 2.6, stone2)
+                continue
             mb.box(cx - 0.45, by0 + 0.5, bz - 1.5, cx + 0.45, by1, bz - 0.5, stone2, bottom=True, g0=0.4, g1=0.5)
             mb.box(cx - 0.45, by0 + 1.9, bz - 2.6, cx + 0.45, by1, bz - 1.5, stone2, bottom=True, g0=0.35, g1=0.4)
         nb = int((bx1 - bx0) / 0.62)

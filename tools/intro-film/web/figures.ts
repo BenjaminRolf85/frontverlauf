@@ -16,6 +16,7 @@ import { CIVIL_FIGURES } from './figureCivil';
 import { buildNexus } from './figureNexus';
 import { buildZyrr, FACES as ZYRR_FACES, zyrrFaceAtlas } from './figureZyrr';
 import { buildCultist, buildVesper, FACES as VESPER_FACES, vesperFaceAtlas } from './figureVesper';
+import { VERDAN_FIGURES } from './figureVerdan';
 
 /** Feinheit der Figuren in der Menge / fineness of the figures in a crowd */
 const CROWD = 0.5;
@@ -73,3 +74,5 @@ for (const face of Object.keys(ZYRR_FACES)) if (face !== 'neutral') FIGURES[`fig
 FIGURES.fig_nexus_body = () => buildNexus('body');
 FIGURES.fig_nexus_head = () => buildNexus('head');
 FIGURES.fig_nexus_eye = () => buildNexus('eye');
+// Akt III Verdan: Banner der fuenf Voelker, Reichsbanner / act III Verdan: banners of the five peoples, realm banner
+for (const [name, make] of Object.entries(VERDAN_FIGURES)) FIGURES[name] = make;

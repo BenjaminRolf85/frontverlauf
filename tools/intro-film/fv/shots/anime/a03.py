@@ -28,6 +28,7 @@ from ... import meridon as M
 from ... import people as PE
 from ... import poses_people as PP
 from ... import scenery as S
+from ... import verdan_props as VP
 from ... import world as W
 from . import a02 as A02
 
@@ -56,6 +57,9 @@ def build():
     s.sun.data.shadow_maximum_resolution = 0.025
     cam = (CAM[0], CAM[1], YARD_Z + 1.3)
     s.look(cam, (CAM[0] - 1.0, 95, 12))
+    # Stufe C1: Voluten statt gestufter Kloetze unter dem Balkon des Eckpavillons (oben links im Bild)
+    # stage C1: volutes instead of stepped blocks below the corner pavilion's balcony (upper left in the picture)
+    AR.CONSOLE = 'scroll'
     city = M.Meridon(s, cam, lit=0.55, glass=c('sunDusk', 'sky700', 0.45), far=False, ships=False, people=False, rows=[0, 1, 2, 3, 4], mirror=False, ink=1.6, avenue=False)
     b = city.bank
     pal = city.pal
@@ -70,9 +74,13 @@ def build():
     mb.box(x0 + 0.25, y0 + 0.25, tz - 0.95, x1 - 0.25, y1, tz - 0.6, stone2, bottom=True, g0=0.45, g1=0.5)
     cons = np.linspace(x0 + 1.0, x1 - 1.0, 5)
     for cx in cons:
-        mb.box(cx - 0.55, y0 + 0.7, tz - 2.0, cx + 0.55, y1, tz - 0.95, stone2, bottom=True, g0=0.4, g1=0.5)
-        mb.box(cx - 0.55, y0 + 2.4, tz - 3.3, cx + 0.55, y1, tz - 2.0, stone2, bottom=True, g0=0.35, g1=0.4)
+        # Stufe C1: Pfeiler als Pilaster (Basis, Kanneluren, Kapitell), darauf eine Volutenkonsole statt gestufter Kloetze
+        # stage C1: the piers as pilasters (base, flutes, capital) carrying a scroll console instead of stepped blocks
         mb.box(cx - 0.7, y1 - 0.9, YARD_Z, cx + 0.7, y1, tz - 3.3, stone, g0=0.0, g1=0.35)
+        VP.pilaster(mb, cx, y1 - 0.9, YARD_Z, tz - 3.3, 1.2, stone, stone2)
+        VP.console(mb, cx, 1.1, y1 - 1.26, y0 + 0.7, tz - 0.95, tz - 3.35, stone2)
+    # Zahnschnittgesims unter der Vorderkante der Terrasse / dentil cornice below the terrace's front edge
+    VP.cornice(mb, x0 + 0.25, x1 - 0.25, y0 + 0.62, tz - 1.62, stone2, depth=0.36)
     # Gelaender aus Schmiedeeisen zwischen Steinpfeilern: duenne Staebe, durch die man die Gesellschaft von unten sieht
     # (eine steinerne Balustrade verdeckt sie aus der Untersicht bis zum Scheitel)
     # a wrought-iron rail between stone pedestals: thin bars through which the party shows from below (a stone
@@ -106,7 +114,7 @@ def build():
     for bx in (x0 + 1.4, x1 - 1.4, (x0 + x1) / 2 + 3.2):
         mb.revolve(bx, y1 - 0.9, [(0.42, tz), (0.5, tz + 0.7), (0.44, tz + 0.72)], c('rust', 'paper300', 0.4), n=8)
         mb.tube((bx, y1 - 0.9, tz + 0.7), (bx, y1 - 0.9, tz + 1.5), 0.06, pal.dark, n=4)
-        mb.revolve(bx, y1 - 0.9, [(0.0, tz + 1.3), (0.62, tz + 1.75), (0.7, tz + 2.2), (0.5, tz + 2.75), (0.0, tz + 3.0)], c('treeDark', 'ink700', 0.25), n=9)
+        VP.bush(mb, R, bx, y1 - 0.9, tz + 1.35, 0.62, [c('treeDark', 'ink700', 0.3), c('treeDark', 'forest500', 0.35), c('forest500', 'treeDark', 0.3), c('forest500', 'grass500', 0.3)], n=6)
     tx, ty = (x0 + x1) / 2 - 2.6, y1 - 1.3
     mb.box(tx - 1.3, ty - 0.55, tz + 0.2, tx + 1.3, ty + 0.55, tz + 0.82, c('paper50', 'sunDusk', 0.12), bottom=True)
     for k, bxx in enumerate((-0.8, -0.3, 0.35, 0.85)):
@@ -134,10 +142,9 @@ def build():
         else:
             for dx in (-0.6, 0.0, 0.6):
                 lights.tube((ax + dx, wy - 0.03, YARD_Z), (ax + dx, wy - 0.03, YARD_Z + 2.0 + math.sqrt(max(0.0, 1.25 ** 2 - dx * dx))), 0.03, c('timber', 'ink700', 0.5), n=3)
-    # Fugen des Sockels: lange gezeichnete Linien / the podium's joints: long drawn lines
-    lights.ink = 0.0
-    for zz in np.arange(YARD_Z + 0.9, tz - 1.0, 0.9):
-        lights.tube((78.0, y1 + 0.02 - 0.5, float(zz)), (108.0, y1 + 0.02 - 0.5, float(zz)), 0.022, c('paper200', 'sky700', 0.5), n=3)
+    # Wandlaternen zwischen den Boegen (Stufe C1) / wall lanterns between the arches (stage C1)
+    for lx in (cons[1] - 0.95, cons[2] + 0.95, cons[3] - 0.95, cons[4] + 0.95):
+        VP.wall_lamp(lights, cam, float(lx), 94.97, YARD_Z + 3.1, pal.lamp, pal.dark, halo_mat=1, size=1.1)
     lights.build(s, 'a03_lights', [city.mats[0], city.halo, city.pool], weld=False, shadow=False)
     # Lichthof hinter der Gesellschaft: Ursprung weit hinten, damit er vor den Figuren gezeichnet wird
     # halo behind the party: origin far back so it is drawn before the figures
@@ -186,8 +193,8 @@ def build():
 
     # ----- Hof: Kisten, Faesser, Karren / the yard: crates, barrels, a cart -----
     yard = W.MeshB()
-    AR.crates(yard, R, 97.6, 91.6, YARD_Z, 8, pal, spread=1.5, plain=True, size=(0.7, 1.1))
-    AR.crates(yard, R, 85.2, 92.4, YARD_Z, 5, pal, spread=1.0, plain=True, size=(0.6, 1.0))
+    crate_stack(yard, R, 97.6, 91.6, YARD_Z, 8, spread=1.5, size=(0.7, 1.1))
+    crate_stack(yard, R, 85.2, 92.4, YARD_Z, 5, spread=1.0, size=(0.6, 1.0))
     for (bx, by) in ((100.6, 90.2), (101.5, 90.9), (100.9, 91.8)):
         yard.revolve(bx, by, [(0.34, YARD_Z), (0.42, YARD_Z + 0.5), (0.34, YARD_Z + 1.0), (0.0, YARD_Z + 1.0)], c('timber', 'ink700', 0.3), n=10)
         yard.ink = 0.0
@@ -197,11 +204,12 @@ def build():
     # vorn rahmen Ladung und Saecke das Bild (links und rechts angeschnitten, im Schatten) / in front, cargo and sacks
     # frame the picture (cut by the frame left and right, in the shade)
     Rf = np.random.default_rng(77)
-    AR.crates(yard, Rf, 96.4, 79.6, YARD_Z, 4, pal, spread=0.7, plain=True, size=(0.7, 1.0))
+    crate_stack(yard, Rf, 96.4, 79.6, YARD_Z, 4, spread=0.7, size=(0.7, 1.0))
     lite = [c('timber', 'paper300', k) for k in (0.35, 0.5, 0.6)]
-    for (kx, ky, kz, ks, kr, kc) in ((88.3, 79.6, 0.0, 0.8, 8, 0), (89.25, 79.9, 0.0, 0.8, -6, 1), (88.7, 79.7, 0.8, 0.62, 14, 2)):
+    stencil = c('ink700', 'timber', 0.4)
+    for (kx, ky, kz, ks, kr, kc) in ((88.3, 79.6, 0.0, 0.8, 8, 0), (89.25, 79.9, 0.0, 0.8, -6, 1), (88.7, 79.7, 0.81, 0.62, 14, 2)):
         yard.push(kx, ky, YARD_Z + kz, rot=kr)
-        yard.cbox(0, 0, 0, ks * 1.3, ks, ks, lite[kc], top=c('timber', 'paper200', 0.65))
+        VP.crate(yard, Rf, ks * 1.3, ks, ks, lite[kc], stencil=stencil)
         yard.pop()
     for (bx, by) in ((97.6, 81.2),):
         yard.revolve(bx, by, [(0.34, YARD_Z), (0.42, YARD_Z + 0.5), (0.34, YARD_Z + 1.0), (0.0, YARD_Z + 1.0)], c('timber', 'ink700', 0.3), n=10)
@@ -210,6 +218,7 @@ def build():
             yard.revolve(bx, by, [(0.4, YARD_Z + zz), (0.4, YARD_Z + zz + 0.06)], c('ink700', 'smoke700', 0.4), n=10, cap=False)
         yard.ink = 1.0
     yard.build(s, 'yard', city.mats, ink=1.6, cam=cam)
+    dress_wall(s, R, cam, cons, tz, city)
     cart = W.MeshB()
     wood = c('timber', 'ink700', 0.35)
     CART0 = (88.0 + 3.72, 87.2)
@@ -309,3 +318,69 @@ def build():
         party.update(t)
     s.on(update)
     return s
+
+
+def crate_stack(mb, R, x, y, z, n, spread=1.0, size=(0.7, 1.0)):
+    """
+    Kistenstapel aus gezeichneten Kisten (Bretter, Leisten, Strebe, Schablonenzeichen), dazwischen Faesser; einige
+    Kisten stehen auf anderen. / A stack of drawn crates (boards, battens, brace, stencil marks) with barrels between;
+    some crates stand on others.
+    """
+    c = A.cmix
+    cols = [c('timber', 'paper300', k) for k in (0.3, 0.45, 0.58)] + [c('timber', 'meridonTeal', 0.18), c('rust', 'paper300', 0.45)]
+    inks = [c('ink700', 'timber', 0.4), c('red700', 'ink700', 0.4), c('meridonTeal', 'ink700', 0.45)]
+    placed = []
+    for _ in range(n):
+        cx, cy = x + R.uniform(-spread, spread), y + R.uniform(-spread * 0.5, spread * 0.5)
+        if R.random() < 0.2:
+            mb.revolve(cx, cy, [(0.32, z), (0.4, z + 0.5), (0.32, z + 0.95), (0.0, z + 0.95)], c('timber', 'rust', 0.4), n=14)
+            continue
+        sz = R.uniform(*size)
+        w = sz * R.uniform(1.0, 1.5)
+        zz = z
+        for (px, py, pw, ph) in placed:
+            if abs(px - cx) < (pw + w) * 0.35 and abs(py - cy) < 0.5 and R.random() < 0.6:
+                zz = z + ph
+                break
+        mb.push(cx, cy, zz, rot=R.uniform(-12, 12))
+        VP.crate(mb, R, w, sz, sz, cols[int(R.integers(0, len(cols)))], stencil=inks[int(R.integers(0, len(inks)))] if R.random() < 0.8 else None)
+        mb.pop()
+        placed.append((cx, cy, w, sz + (zz - z)))
+
+
+def dress_wall(s, R, cam, cons, tz, city):
+    """
+    Der Sockel unter der Terrasse (Stufe C1): Bossenwerk mit Fase und versetzten Fugen statt grosser flacher Flaechen,
+    Plakate zwischen den Pfeilern, Wasserlaeufe und Moos. / The podium below the terrace (stage C1): rustication with a
+    chamfer and staggered joints instead of large flat planes, posters between the piers, water runs and moss.
+    """
+    c = A.cmix
+    wall_y = 95.04
+    arches = (cons[0] + (cons[1] - cons[0]) / 2, cons[1] + (cons[2] - cons[1]) / 2, cons[3] + (cons[4] - cons[3]) / 2)
+
+    def skip(x, z):
+        if any(abs(x - a) < 1.55 and z < YARD_Z + 3.55 for a in arches):
+            return True
+        return any(abs(x - cx) < 0.78 for cx in cons)
+    mb = W.MeshB()
+    VP.rustication(mb, R, 74.0, 110.0, YARD_Z, tz - 0.9, wall_y, course=0.82, block=1.64, depth=0.08, color=c('paper200', 'rock400', 0.4), skip=skip)
+    # Sockelstreifen am Boden / a plinth strip at the foot
+    mb.box(74.0, wall_y - 0.16, YARD_Z, 110.0, wall_y - 0.02, YARD_Z + 0.32, c('rock400', 'paper300', 0.5), sides='s')
+    mb.build(s, 'a03_wall', city.mats, ink=1.3, cam=cam)
+    # Plakate und Flecken als Karten / posters and stains as cards
+    pm = [W.sprite_mat('a03_poster%d' % k, tex=VP.poster_image('a03_poster_img%d' % k, 11 + k, kind=k)) for k in range(4)]
+    sm = W.sprite_mat('a03_stains', tex=VP.stains_image('a03_stains_img', 5))
+    sm.node_tree.nodes['tex'].extension = 'REPEAT'
+    cards = W.MeshB()
+    for k, (px_, pz_, pw_, rot_) in enumerate(((cons[1] + 1.05, YARD_Z + 1.5, 0.95, 2.0), (cons[2] - 1.2, YARD_Z + 1.7, 0.85, -3.0), (cons[2] + 2.2, YARD_Z + 1.35, 1.0, 1.0),
+                                                (cons[4] - 1.15, YARD_Z + 1.6, 0.9, -2.0))):
+        ph_ = pw_ * 1.4
+        a = math.radians(rot_)
+        ca_, sa_ = math.cos(a), math.sin(a)
+        corners = [(-pw_ / 2, -ph_ / 2), (pw_ / 2, -ph_ / 2), (pw_ / 2, ph_ / 2), (-pw_ / 2, ph_ / 2)]
+        pts = [(px_ + u * ca_ - v * sa_, wall_y - 0.1 - 0.002 * k, pz_ + ph_ / 2 + u * sa_ + v * ca_) for (u, v) in corners]
+        cards.face(pts, (1, 1, 1), mat=k, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    cards.face([(74.0, wall_y - 0.12, YARD_Z), (110.0, wall_y - 0.12, YARD_Z), (110.0, wall_y - 0.12, tz - 0.9), (74.0, wall_y - 0.12, tz - 0.9)], (1, 1, 1), mat=4,
+               uvs=[(0, 0), (4, 0), (4, 1), (0, 1)])
+    ob = cards.build(s, 'a03_cards', pm + [sm], weld=False, shadow=False)
+    return ob

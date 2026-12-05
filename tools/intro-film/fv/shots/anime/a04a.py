@@ -51,11 +51,15 @@ def build():
     R = np.random.default_rng(13)
     s.cam.data.lens = 90
     s.cam.data.clip_start, s.cam.data.clip_end = 0.05, 4000.0
-    key_w, dw = A.sun_rot(-158.0, 12.0)
+    # Stufe C1: Hauptlicht von der Seite (vorher fast von vorn: das Gesicht lag als flache Scheibe im Licht); die
+    # Grenze zwischen Licht und Schatten laeuft ueber Nase und Wange und gibt dem Kopf Form
+    # stage C1: the key from the side (before almost frontal: the face lay in the light as a flat disc); the edge
+    # between light and shade runs across nose and cheek and gives the head form
+    key_w, dw = A.sun_rot(-108.0, 16.0)
     key_c, dc = A.sun_rot(-58.0, 26.0)
     s.sunlight(rot=tuple(key_w))
     L.sky(s, [(-1, 'ink900'), (-0.1, tuple(A.lin(c('sky900', 'ink900', 0.3)))), (0.25, tuple(A.lin(c('sky800', 'sunDusk', 0.12)))), (1, tuple(A.lin(c('sky900', 'ink900', 0.5))))])
-    fig = PE.person(s, 'banker', loc=(0, 0, 0), rot=-14, pieces=PIECES, crease_k=1.5)
+    fig = PE.person(s, 'banker', loc=(0, 0, 0), rot=-26, pieces=PIECES, crease_k=1.5)
     fig.set_pose({**PP.GLASS, 'chest': [-4, 0, 6], 'neck': [2, 0, 4], 'head': [-1, 1, 6]})
     fig.track([(0.0, {**PP.GLASS, 'chest': [-4, 0, 6], 'neck': [2, 0, 4], 'head': [-1, 1, 6]}), (T3 - 0.02, {**PP.GLASS, 'chest': [-4, 0, 6], 'neck': [2, 0, 4], 'head': [-1, 1, 6]}),
                (T3 + 0.16, {**PP.GLASS, 'chest': [-5, 0, 6], 'neck': [1, 0, 4], 'head': [-2.5, 1, 6]}, L.ease_out)])

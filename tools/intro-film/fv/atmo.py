@@ -326,7 +326,7 @@ def puff_atlas(name, seeds, dark, light, rim=None, **kw):
     return W.image(name, img), [(i / k + 0.004, 0.0, (i + 1) / k - 0.004, 1.0) for i in range(k)]
 
 
-def _column_tex(seed, dark, mid, light, size=(256, 1024), lumps=15, light_dir=(0.7, -0.45), t1=0.12, t2=0.7):
+def _column_tex(seed, dark, mid, light, size=(256, 1024), lumps=15, light_dir=(0.7, -0.45), t1=0.12, t2=0.7, stretch=1.0, rough=0.0):
     """
     Gemalte Rauchsaeule als senkrecht kachelbares Band: Haufen aus Halbkugeln (Blumenkohl), aus ihrer Woelbung drei
     flache Toene (Licht, Mitte, Schatten) mit harter Kante. Die Ballen wiederholen sich ueber den oberen und unteren
@@ -348,11 +348,21 @@ def _column_tex(seed, dark, mid, light, size=(256, 1024), lumps=15, light_dir=(0
         cx = w * (0.5 + (-1, 1, 0)[k] * R.uniform(0.14, 0.2) + R.uniform(-0.04, 0.04))
         r = w * (R.uniform(0.2, 0.29) if k < 2 else R.uniform(0.26, 0.33))
         discs.append((cx, cy, r))
+    # stretch > 1: laengliche Ballen (Rauch, der zieht, statt Blumenkohl); rough: unruhiger Rand aus in y periodischen
+    # Wellen (das Band bleibt nahtlos) / stretch > 1: elongated lumps (smoke that drifts instead of cauliflower); rough:
+    # a restless edge from waves periodic in y (the band stays seamless)
     for cx, cy, r in discs:
         for dy in (-h, 0, h):
-            d2 = (xx - cx) ** 2 + (yy - cy - dy) ** 2
+            d2 = (xx - cx) ** 2 + ((yy - cy - dy) / stretch) ** 2
             np.maximum(sdf, r - np.sqrt(d2), out=sdf)
             np.maximum(hgt, np.sqrt(np.maximum(r * r - d2, 0.0)), out=hgt)
+    if rough:
+        wav = np.zeros((h, w), np.float32)
+        for k in range(5):
+            per = int(R.integers(2, 9))
+            wav += np.sin(2 * np.pi * per * yy / h + R.uniform(0, 6.28) + xx / w * R.uniform(1, 4)) / (k + 1)
+        sdf += wav * rough * w * 0.06
+        hgt += wav * rough * w * 0.03
     alpha = np.clip(sdf / 1.3 + 0.5, 0, 1)
     # Normale aus der Hoehe (gekachelt abgeleitet), Lichtband je Bildpunkt / normal from the height (derived with wrap), light band per pixel
     gy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.5
@@ -374,7 +384,7 @@ class Column:
     """
 
     def __init__(self, shot, name, origin, dark, mid, light, width=(3.0, 20.0), rise=90.0, wind=(40.0, 0.0), speed=0.05, seed=1, alpha=0.96, keep=0.5, nseg=40, repeat=1.0,
-                 fade=0.5, light_dir=(0.7, -0.45), layers=2):
+                 fade=0.5, light_dir=(0.7, -0.45), layers=2, lumps=15, stretch=1.0, rough=0.0):
         self.shot, self.origin = shot, np.asarray(origin, np.float64)
         self.width, self.rise, self.wind, self.speed, self.nseg, self.fade, self.alpha = width, rise, np.array([wind[0], wind[1], 0.0]), speed, nseg, fade, alpha
         self.layers = []
@@ -382,7 +392,7 @@ class Column:
             back = k == 0 and layers > 1
             dk = np.asarray(dark, np.float32) * (0.82 if back else 1.0)
             img = W.image('%s_%d' % (name, k), _column_tex(seed + 7 * k, dk, np.asarray(mid, np.float32) * (0.8 if back else 1.0), np.asarray(light if not back else mid, np.float32),
-                                                        light_dir=light_dir))
+                                                        light_dir=light_dir, lumps=lumps, stretch=stretch, rough=rough))
             mat = W.sprite_mat('%s_%d' % (name, k), tex=img, attr_col=True, keep=keep)
             mat.node_tree.nodes['tex'].extension = 'REPEAT'
             n = nseg
@@ -497,7 +507,10 @@ class Burst:
     outwards from the origin, slow down, grow and fade.
     """
 
-    def __init__(self, shot, name, atlas, origin, t0, n=10, life=1.2, reach=3.0, size=(0.3, 1.6), alpha=0.9, seed=1, up=0.6, tint=(1, 1, 1), spread=(1.0, 1.0)):
+    def __init__(self, shot, name, atlas, origin, t0, n=10, life=1.2, reach=3.0, size=(0.3, 1.6), alpha=0.9, seed=1, up=0.6, tint=(1, 1, 1), spread=(1.0, 1.0), hold=0.0):
+        # hold: bis zu diesem Anteil der Lebenszeit bleibt die Karte deckend (gezeichneter Staub statt Schleier)
+        # hold: up to this share of the life the card stays opaque (drawn dust instead of a veil)
+        self.hold = hold
         img, uvs = atlas
         R = np.random.default_rng(seed)
         self.shot, self.n, self.t0, self.life, self.reach, self.size, self.alpha = shot, n, t0, life, reach, size, alpha
@@ -533,7 +546,7 @@ class Burst:
         k = 1 - (1 - p) ** 3
         pos = self.origin + self.dir * (k * self.reach * self.var)[:, None]
         sz = (self.size[0] + (self.size[1] - self.size[0]) * k) * self.var * (p > 0)
-        a = (1 - p) ** 1.4 * self.alpha * (p > 0)
+        a = np.clip((1 - p) / (1 - self.hold), 0, 1) ** 1.4 * self.alpha * (p > 0)
         rv, uv_ = np.outer(sz, right), np.outer(sz * self.aspect, upv)
         v = np.empty((n, 4, 3))
         v[:, 0] = pos - rv - uv_
