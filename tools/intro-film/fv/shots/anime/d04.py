@@ -90,7 +90,7 @@ def build():
     from ... import people as PE
     from ... import figure as F
     # der Hirte steht nah vor der Kamera (gross im Bild) / the shepherd stands close before the camera (large in frame)
-    sx, sy = CAMP[0] + 4.4, CAMP[1] - 16.4
+    sx, sy = CAMP[0] + 3.7, CAMP[1] - 14.2
     shep = PE.person(s, 'oldman', loc=(sx, sy, H(sx, sy)), rot=0.0, pose=WATCH)
     shep.track([(0.0, WATCH), (0.3, WATCH), (1.0, SHIELD, L.ease_io), (DUR, SHIELD)])
     shep.update(0.0)

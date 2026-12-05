@@ -343,6 +343,29 @@ aufhebt, damit der Staub am Boden liegen bleibt. E1c: ein zweites Randlicht aus 
 ist eine Haltung, nach dem Freigeben 45 s warten (`read -t 45 <> <(:)`), dann erst wieder verlangen; `flock` ist nicht
 fair, eine Schlange, die sofort wieder verlangt, laesst die anderen verhungern.
 
+## Akt VI Wettlauf, Front, Titel (Stufe F1)
+
+| Datei | Inhalt |
+| --- | --- |
+| `fv/race.py` | der Ort des Sternfalls am Tag (`lights`, `day_sky`, `ground`, `wreck`, `haze`), `Column` (Kolonne eines Volkes mit Bannern, Film-Panzer fuer Korvat), `Dust` (Staubfahnen als gezeichnete Ballen), `Tracks`, `Front` |
+| `fv/shots/anime/f01.py` | ein Anfuehrer im Hochformat fuer die Comicfelder (`FV_F01=<volk>`), Zeichnung `order` (Zorn) in `web/figure<Volk>.ts` |
+| `fv/shots/anime/f02.py`, `f03.py`, `f04.py` | Wettlauf, Kartentisch mit gelber Linie, Wueste mit Front und fuenf Fuehrungsfahrzeugen (F03 Teil b und F04 sind eine Einstellung) |
+| `act6.py` | schneidet Akt VI: Comicfelder (F01), Ueberblendung Tisch zu Wueste (F03), Titel mit Aufprallbild (F04) |
+
+Was dieser Akt gelehrt hat:
+
+- **Grobe Ferne unter die Mitte legen.** Ein Gelaende mit 100 m je Feld stoesst zwischen seinen Stuetzpunkten durch das
+  feine Gelaende (glatte Duenen ohne Rippel, verdeckte Linien). `race.ground` senkt die Ferne im Bereich der Mitte ab.
+- **Reihenfolge durchscheinender Netze** haengt am Abstand des Ursprungs zur Kamera: Bodenzeichnungen (Schatten,
+  Spuren) bekommen einen fernen Ursprung (`FAR_ORIGIN`), der Staub den Ursprung an der Kamera.
+- **Gelb auf Sand braucht Dunkel.** Die Front traegt einen dunklen Hof, einen Tuscherand und einen hellen Kern; ein
+  additiver Schein allein verschwindet auf hellem Boden. Auslaufende Raender als Deckung je Ecke, nicht ueber `hfade`.
+- **Staub als Koerper.** `dust_tiles` malt Ballen aus Kugeln mit drei harten Tonstufen; der Staub ist heller als der
+  Sand, die Schattenseite sandig dunkel. Ballen dicht vor der Kamera schrumpfen weg.
+- **Bildaufbau vorab rechnen.** Kolonnen und Kamera wurden ohne Blender als Projektion gerechnet (Ort im Bild, Groesse
+  in Bildpunkten, Sichtlinie gegen die Duenen), erst dann gerendert.
+- Zeiten bei 1920 x 1080, 5 Proben: F02 etwa 29 s je Bild, F04 etwa 20 s, F03 etwa 12 s, F01 unter 10 s je Standbild.
+
 # English
 
 Film only (Blender side, `tools/intro-film/fv/`); the game is untouched. The places of acts I and II are built with
@@ -663,3 +686,26 @@ materials and call `rim_units` again).
 **Lock.** Coordinator's rule: at most 24 frames per hold of the shared lock, a build with its stills is one hold, after
 releasing wait 45 s (`read -t 45 <> <(:)`) before requesting again; `flock` is not fair, a queue that asks again at
 once starves the others.
+
+## Act VI race, front, title (stage F1)
+
+| File | Content |
+| --- | --- |
+| `fv/race.py` | the Starfall site by day (`lights`, `day_sky`, `ground`, `wreck`, `haze`), `Column` (a people's column with banners, the film tank for Korvat), `Dust` (dust plumes as drawn lumps), `Tracks`, `Front` |
+| `fv/shots/anime/f01.py` | one leader in portrait format for the comic panels (`FV_F01=<people>`), the `order` drawing (anger) in `web/figure<People>.ts` |
+| `fv/shots/anime/f02.py`, `f03.py`, `f04.py` | the race, the map table with the yellow line, the desert with the front and five lead vehicles (F03 part b and F04 are one shot) |
+| `act6.py` | cuts act VI: comic panels (F01), the dissolve from table to desert (F03), the title with its impact frame (F04) |
+
+What this act taught:
+
+- **Put the coarse distance below the middle.** A terrain with 100 m per cell pokes through the fine terrain between
+  its samples (smooth dunes without ripples, hidden lines). `race.ground` lowers the distance within the middle area.
+- **The draw order of blended meshes** follows the distance of the origin to the camera: ground drawings (shadows,
+  tracks) get a far origin (`FAR_ORIGIN`), the dust has its origin at the camera.
+- **Yellow on sand needs dark.** The front carries a dark halo, an ink edge and a bright core; an additive glow alone
+  vanishes on bright ground. Fading edges as alpha per corner, not through `hfade`.
+- **Dust as bodies.** `dust_tiles` paints lumps from spheres with three hard tone steps; the dust is lighter than the
+  sand, the shade side a sandy dark. Lumps right before the camera shrink away.
+- **Compute the composition first.** Columns and camera were computed without Blender as a projection (place in
+  frame, size in pixels, line of sight against the dunes), and only then rendered.
+- Timings at 1920 x 1080, 5 samples: F02 about 29 s per frame, F04 about 20 s, F03 about 12 s, F01 below 10 s per still.

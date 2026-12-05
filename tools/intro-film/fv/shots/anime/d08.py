@@ -82,7 +82,7 @@ def build():
     # Dreibeiner der Zyrr; alle mit Lichtsaum / survivors in three groups in depth: near left at the breach, on the hull
     # right, far back on the ridge a Zyrr tripod; all with a rim of light
     greys = []
-    for i, (dx, dy, r, sc) in enumerate(((-3.4, -5.6, 20.0, 0.2), (-1.3, -7.4, 5.0, 0.19), (2.5, -6.4, -10.0, 0.19), (-5.4, -8.0, 30.0, 0.18),
+    for i, (dx, dy, r, sc) in enumerate(((-5.6, -5.6, 20.0, 0.2), (-3.7, -7.6, 5.0, 0.19), (6.6, -9.2, -10.0, 0.19), (-7.6, -8.2, 30.0, 0.18),
                                          (9.0, -22.0, -20.0, 0.16), (11.5, -24.0, -5.0, 0.15), (7.0, -25.5, 10.0, 0.15),
                                          (-14.0, -40.0, 15.0, 0.16), (-11.0, -43.0, 0.0, 0.16), (-16.5, -44.0, 25.0, 0.15), (-12.5, -47.0, 5.0, 0.15))):
         p = hull_point(M, *off(dx, dy))

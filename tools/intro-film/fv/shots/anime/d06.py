@@ -365,20 +365,33 @@ def build():
     em = W.sprite_mat('d06_eyes', attr_col=True, add=True, shape='disc', keep=1.0)
     eb = W.MeshB()
     for sx in (-1, 1):
-        eb.card((sx * 0.036, 0.0, 0.0), 0.07, 0.04, (0.0, -10.0, 0.0), A.hexc('flash100'), mat=0, alpha=1.0)
-        eb.card((sx * 0.036, -0.002, 0.0), 0.16, 0.09, (0.0, -10.0, 0.0), c('vesperEmber', 'red500', 0.3), mat=0, alpha=0.7)
+        eb.card((sx * 0.036, 0.0, 0.0), 0.09, 0.05, (0.0, -10.0, 0.0), A.hexc('flash100'), mat=0, alpha=1.0)
+        eb.card((sx * 0.036, -0.002, 0.0), 0.24, 0.13, (0.0, -10.0, 0.0), c('vesperEmber', 'yellow400', 0.35), mat=0, alpha=0.9)
     eyes_ob = eb.build(s, 'd06_eyes', [em], weld=False, shadow=False)
+    # Schatten der Kapuze ueber den Augen: auf dem hellen Gesicht gluehen sie sonst nicht (Hell auf Hell)
+    # the hood's shadow across the eyes: on the bright face they otherwise do not glow (light on light)
+    sm_ = W.sprite_mat('d06_eyeshade', attr_col=True, shape='disc', keep=1.0)
+    sb = W.MeshB()
+    sb.card((0.0, 0.0, 0.012), 0.34, 0.2, (0.0, -10.0, 0.0), c('ink900', 'vesperBlood', 0.35), mat=0, alpha=0.85)
+    shade_ob = sb.build(s, 'd06_eyeshade', [sm_], weld=False, shadow=False)
 
     def update(t):
         p = L.ease_io(L.clamp(t / DUR))
         s.cam.data.lens = LENS0 + (LENS1 - LENS0) * p
-        s.look(CAM0.lerp(CAM1, p), AIM0.lerp(AIM1, p))
+        cpos = CAM0.lerp(CAM1, p)
+        s.look(cpos, AIM0.lerp(AIM1, p))
         mal.update(t)
         e = mal.world('eyes')
-        eyes_ob.location = e + Vector((0.0, -0.2, 0.0))
+        # zur Kamera hin versetzt (sie steht tief): sonst liegen die Punkte im Bild auf der Kapuze statt auf den Augen
+        # offset towards the camera (it stands low): otherwise the dots land on the hood instead of on the eyes in frame
+        to_cam = (cpos - e).normalized()
+        eyes_ob.location = e + to_cam * 0.2
         eyes_ob.rotation_euler = (0.0, 0.0, math.radians(-4.0))
         k_eye = L.clamp((t - 0.95) / 0.2)
         L.hide(eyes_ob, k_eye <= 0.0)
+        shade_ob.location = e + to_cam * 0.17
+        shade_ob.rotation_euler = eyes_ob.rotation_euler
+        L.hide(shade_ob, k_eye <= 0.0)
         bell.update(t)
         for f, ph, r in cult:
             # Wellen des Jubels: niederwerfen und Arme heben, versetzt je Reihe / waves of rejoicing: prostrate and raise the arms, offset per row
