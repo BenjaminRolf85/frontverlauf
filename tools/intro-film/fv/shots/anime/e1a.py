@@ -20,6 +20,8 @@ DUR = 3.0
 PLAN = [
     ('cav', -47, 14.5, 3, 4), ('cav', -17, 10, 4, 5), ('cav', 16, 13, 4, 4), ('cav', 44, 8, 5, 5), ('cav', 84, 12, 4, 5), ('cav', 128, 8, 4, 5), ('cav', 190, 12, 3, 5), ('cav', 270, 9, 3, 5),
     ('tanks', 96, 0, 11, 17), ('inf', 36, -11.5, 8, 8), ('inf', 86, -12, 8, 8), ('inf', 150, -12, 6, 8),
+    # Fusstruppen diesseits der Reiter fuellen den leeren Vordergrund rechts / foot troops this side of the riders fill the bare foreground on the right
+    ('inf', 6, 27.5, 6, 6), ('inf', 44, 26.5, 7, 6),
 ]
 # Kamera: Ort an der Strasse (Weg s, Abstand d), Hoehe am Anfang und am Ende, Blickrichtung (Azimut)
 # camera: place at the road (distance s, offset d), height at the start and the end, view azimuth

@@ -195,6 +195,154 @@ Neue Farben waren nicht noetig: alles ist aus vorhandenen Tokens gemischt (`A.cm
 ---
 
 <a name="english"></a>
+
+## Heimaten der Anfuehrer (Stufe H1: Dravon, Velkar)
+
+Die Heimaten von Akt V sind Orte wie Meridon, gebaut fuer drei Einstellungen je Volk: a) Totale der Heimat mit Heer,
+b) der Anfuehrer in seiner Heimat vor seinem Heer, c) Nahaufnahme. Vorlagen: `fv/dravon.py` (Festung, Nacht, Regen) und
+`fv/velkar.py` (Forschungsstadt im Eis, Polarlicht), Einstellungen `fv/shots/anime/e2a.py … e3c.py`.
+
+| Datei | Inhalt |
+|---|---|
+| `fv/troops.py` | Fusstruppen in Bloecken aus den `_crowd`-Soldaten: `Ranks.block(kit, at, heading, ranks, files, march=…, officer=…, banner=…, mix=…)`, vier Entfernungsklassen, Gleichschritt (`drill`), Tempo aus der Schrittlaenge (`stride`) |
+| `fv/dravon.py` | Lageplan, gemalter Hof (`paint_yard`), eigene Fassadenfelder (`_cell`, `facade_mats`), Bauteile (`tower`, `merlons`, `gun`, `barracks`, `bunker`, `floodlight`, `hanging_banner`), `Searchlight`, `Breath`, Himmel mit Gebirge (`_mountains`), `lights`, `finish`, Klasse `Dravon` |
+| `fv/velkar.py` | Lageplan, Kuppeln (`dome`), `lab_tower`, `algae_tower`, `coil`, `Arc` (Lichtboegen), `Aurora` (bewegte Vorhaenge), `Glow` (Lichthof an der Figur), gemaltes Versuchsfeld mit Alpha (`paint_plaza`), Spiegeleis (`S.Water` + `S.mirror`), `bridge`, `Drones`, Klasse `Velkar` |
+| `fv/shots/anime/h1sheet.py` | Spielmodelle neben einem Soldaten (`FV_SHEET=velkar|dravon`): Groesse und Zustand pruefen |
+| `homelands.py` | Schnitt je Volk (MP4), Standbilder, Kontaktbogen, 1:1-Ausschnitte der Glieder, Bewegungspruefung (Aenderung je Bild, Streifen) |
+
+**Die Kamera zuerst (wichtigste Lehre).** Steht der Anfuehrer auf einer Flaeche, die hinter ihm weiterlaeuft, verdeckt
+deren Kante bei tiefer Kamera alles, was naeher als mehrere hundert Meter am Boden liegt: das Heer ist weg. Er braucht
+einen schmalen Stand (Fels, Kanzel, Bug, Bruecke), hinter dem es frei abfaellt. Faustregel: Kamera 0,6 bis 0,85 m ueber
+seinen Sohlen, 7 bis 8 m entfernt, Brennweite 62; der Boden ist dann ab `D = (Standhoehe + 0,6) / tan(7 Grad)`
+sichtbar. Bei 8 m Standhoehe sind das 70 m, ein Soldat ist dort rund 90 Bildpunkte gross (1080p), bei 14 m Standhoehe
+nur noch 50. Also: Standhoehe hoechstens etwa 8 m, die ersten Bloecke 70 bis 110 m entfernt, die Groesse des Ortes
+kommt von den Bauten dahinter (Mauern 27 m, Tuerme 40 m, Kuppeln 80 m), nicht von der Hoehe des Stands. Ein Gelaender
+oder eine Lauffläche vor ihm deckt einen Streifen ab (Velkar: Soldaten zwischen 77 und 121 m lagen genau hinter der
+Bruecke): Deckstreifen ausrechnen, bevor das Heer gestellt wird.
+
+**Drei Einstellungen, zwei Blickrichtungen.** a) blickt mit dem Anfuehrer (ueber seine Schulter, Kran) oder tief ueber
+das Land, b) zeigt ihn von vorn: die Bloecke stehen ihm zugewandt, also sieht b) ihre Gesichter. Beide Einstellungen
+zeigen verschiedene Haelften des Ortes; die Figur behaelt Standort, Drehung und Pose (`e2b.commander`, `e3b.director`),
+die Heere stehen je Einstellung in einem eigenen `PLAN` nur dort, wo die Kamera hinsieht. Der Himmel laesst sich drehen
+(`sky(..., turn=…)`), c) dreht das Hauptlicht zum Gesicht.
+
+**Heer.** `T.Ranks(shot, cam, atlas='fig-<volk>-army', banner='fig_<volk>_banner', tint=…)`; `block()` backt nur die
+Klassen, die der Block braucht (nah voll, bis 58 m halbe Dreiecke, bis 120 m 16 % mit Huelle, dahinter 4,5 % ohne
+Tusche und ohne Schattenwurf). Stehende Bloecke: drei Haltungen je Ausruestung, Massstab +-3,5 %, Drehung +-2,5 Grad,
+Offizier vor der Mitte, Fahnentraeger; Abwechslung zwischen den Bloecken ueber die Ausruestung (Dravon: Stahlhelm mit
+Tornister und Bajonett auf dem Ruecken, Barett mit Gewehr bei Fuss, Offizier in Schwarz). Marsch: 24 Phasen bei einem
+Schrittzyklus je Sekunde, das Standbein laeuft linear (der Fuss steht), `stride()` liefert das Tempo. Nachts
+`tint=('dravonBlack', 0.42)` und das Randlicht in zwei Gaengen (`finish`: Heer schmal 0,2, Figur breit), sonst werden
+kleine Gestalten ganz hell.
+
+**Boden.** Ein Maler an Weltkoordinaten (`paint_yard`, `paint_plaza`) in zwei Schichten (ganz, nah je Einstellung);
+grosse Zeichen im Boden (Kreisboegen um den Stand, Emblem) ordnen das Bild von oben. Ein Emblem, das flach gesehen
+wird, in Blickrichtung strecken (Dravon 30 x 54 m). Lichtkreise der Lampen gehoeren in den Maler. Spiegelnder Boden
+(Eis, Wasser): `S.Water` mit `speed` nahe 0 ueber `S.mirror(...)`; eigene `arch_mat` dafuer in `S._SPEC` eintragen,
+Geraet auf dem Eis einzeln spiegeln.
+
+**Licht bei Nacht.** Drei Baender wie in der Probe der Figur, Hauptlicht im Ruecken, Dunst dunkel (Dravon 110 / 760 /
+0,8, Velkar 110 / 560 / 0,84), Lichter mit `keep`. Scheinwerferkegel sparsam: einer hinter dem Kopf, keiner quer durchs
+Bild nah an der Kamera (wird zur milchigen Flaeche). Kegel, Lichtboegen, Polarlicht, Lichthoefe sind additive Netze, die
+je Bild neu gesetzt werden.
+
+**Hinweise fuer Alvenia und Meridon.** Alvenia (Morgen, Weiss-Blau-Gold): Valen auf einer schmalen Treppenwange oder
+Kanzel vor der Kathedrale, Paladine kniend in Bloecken (`TROOP_KNEEL`, `STANCE` erweitern), Pilgerzug als `march` mit
+`poses.march`, Lichtsaeule als additiver Kegel (`Searchlight` mit `spot=False`), Berge wie `_mountains` in hell; a) als
+Kranfahrt ueber ihre Schulter zum Platz. Meridon (Sonnenuntergang auf See): Nerezza auf der Brueckennock (schmal, frei
+ueber dem Wasser), die Flotte als Spielmodelle auf `S.Water` mit Spiegelbild und Kielwasser, Matrosen und Marine an Deck
+des eigenen Schiffs in `Ranks`-Bloecken (Deckhoehe als `ground`), a) tief ueber das Wasser; `fv/meridon.py` liefert
+Kraene und Kais fuer den Inselstuetzpunkt. Die fuenf Heimaten unterscheiden sich in Tageszeit und Grundfarbe: Korvat
+Abend orange, Dravon Nacht schwarz-gold im Regen, Velkar Polarnacht tuerkis-gruen, Alvenia Morgen weiss-blau, Meridon
+Sonnenuntergang tuerkis-orange.
+
+**Zeiten** (4 Kerne ohne GPU, 1080p, 5 Proben, Schatten 0,5 / 0,05, waehrend ein zweiter Lauf rechnete): siehe Tabelle
+im englischen Teil.
+
+## Heimaten der Anfuehrer (Stufe H2: Alvenia, Meridon, Korvat-Feinschliff)
+
+| Datei | Inhalt |
+|---|---|
+| `fv/alvenia.py` | Kathedralstadt am Morgen: Pilgertreppe, Kanzel, Platz der Wache mit Laeufer und Sonnenkranz, Terrassen, Kathedrale (`cathedral`, `rose`, `spire`, `flying`), Lazarettfluegel, Glockentuerme mit `Bell`, Lichtsaeule `Pillar`, Lichtfinger `Shafts`, gemalte Gipfel (`_peaks`), Klasse `Alvenia`, Heerplan `plan()` |
+| `fv/meridon_now.py` | Meridon heute: die Stadt aus `fv/meridon.py` im Tageslicht (ohne Handelsschiffe, Laternen und NEXUS), Filmschiffe in wahrem Massstab (`flagship` mit `bridge_wing`, `destroyer`, `privateer`, `landing_boat`), `turret`, `funnel`, `halyard` (Signalflaggen), `rail`, `buoy`, Sperrballone, Werft mit Helling, Kraene mit Geschuetzrohren, Klasse `Ship` (Fahrt, Kielwasser, Rauch mit eigenem Wind, Flagge), Klasse `MeridonNow` |
+| `fv/korvat_tank.py` | Filmpanzer der Korvat (Laufwerk, Kette mit Gliedern, gegossener Turm, rotes Band, Stern) statt des Spielmodells |
+| `homelands.py` | jetzt alle fuenf Voelker, dazu `--act5` fuer `act5.mp4` und `act5-sheet.jpg` |
+
+**Spielmodelle aus der Naehe.** Die Schiffe und der Korvat-Panzer des Spiels sind dick und kurz und wirken in einer
+Totale wie Spielzeug (Kontrollbogen `h2sheet`). Wo ein Fahrzeug mehr als etwa 80 Bildpunkte hat, eine Filmfassung in
+wahrem Massstab aus `W.MeshB` bauen (Schlachtschiff 172 m, Zerstoerer 112 m, Panzer 6,8 m): wenige grosse Formen,
+gezeichnete Einzelheiten (Bullaugen, Streifen, Signalflaggen, Turmband), Tusche nach Entfernung mit `W.add_ink`.
+Flaechen mit `_f` (Normale nach aussen) statt doppelseitig, sonst franst die Tuschehuelle aus.
+
+**Meridon: die Nock und die Kamera.** Eine Kamera ueber der Plattform sieht nichts vom Schiff. Gut ist die Kamera vor
+der Nock ueber dem Wasser, knapp ueber Deckshoehe, Blick achteraus: die Admiralin gross gegen den Himmel, die Stadt mit
+der Bank am Ende der Fluchtlinie, die Flotte rechts. Ein Kurs von 180 Grad (Heck zur Stadt) legt die Bank neben sie.
+Die vordere Reling der Plattform entfaellt (sie schnitt ihr durch die Beine). Aus dieser Kamera verdeckt die Plattform
+das Deck: Matrosen an der Reling (`e5b.crew`, `FV_E5_CREW=1`) sind nur aus hoeherer Kamera sichtbar. Das Flaggschiff
+liegt still (`bob` 0), sonst gleiten ihre Fuesse auf dem schwankenden Deck.
+
+**Wasser und bewegte Kamera.** Die Wellenstriche von `S.Water` liegen in Polarkoordinaten um den Bezugspunkt: bei einer
+Fahrt von 30 m zeigen sie Kreise. Bezugspunkt = Mitte der Fahrt und Fahrten unter etwa 10 m (E5a: 9 m mit Kran).
+
+**Tageslicht in Meridon.** Leuchtende Fenster ferner Bauten schweben im Dunst als Quadrate (NEXUS): im Tageslicht
+ausblenden. Rauch der Schiffe zieht mit dem Fahrtwind achteraus (`Ship(wind=...)`).
+
+**Korvat-Feinschliff.** Die Rauchfahne der Absturzstelle ist eine einzige Bahn, die sich weich in die Fahne legt (kein
+Knick an der Sperrschicht; `paint_sky_korvat`, Fassung `SKYV`). Felsen: `facet_rock(..., detail=…)` gibt den
+Bruchflaechen drei Toene, gezackte Risse und Flechten. E1c: Hauptlicht fast von vorn und hoeher (Azimut 168, Hoehe 30)
+und ein weniger rosa Schattenton; graues Haar im Schattenband wurde sonst rosa. E1a: zwei Fussblocks diesseits der
+Reiter fuellen den leeren Vordergrund.
+
+**Zeiten** (1080p, 5 Proben, Schatten 0,5 / 0,05; drei Stufen teilten sich die Sperre): E4a 41 s je Bild, E4b 41,
+E4c 27; E5a 11,5, E5b 12, E5c 10; E1a 29, E1b 31, E1c 7. Aufbau 55 s (Meridon) bis 160 s (Alvenia). Eine Renderschlange
+holt sich die gemeinsame Sperre am besten je ganzer Einstellung: kleine Abschnitte verlieren jedes Mal das Rennen um die
+Sperre gegen die anderen Stufen. In der Sperre nicht noch auf andere Prozesse warten (Verklemmung), und Warteschleifen
+mit `read -t N <> <(:)` statt `read -t N < /dev/null` (das kehrt sofort zurueck und frisst Rechenzeit).
+
+## Nacharbeit Akt V (Stufe H3)
+
+**E5b, die Nock als Schlachtschiff.** Planken lesen sich als Holzsteg. `steel_deck` zeichnet Stahlplatten in zwei Toenen
+mit versetzten Stoessen, dunklen Naehten und Nietreihen (heller Kopf, dunkler Schlagschatten), `coaming` die Stahlkante,
+`searchlight` einen Scheinwerfer auf Saeule (quer nach aussen gerichtet, damit er aus der Kamera vor der Nock im Profil
+steht; von vorn wirkte das Glas wie ein Gong hinter ihrem Kopf). `funnel(..., detail=True)` gibt dem Schornstein schwarze
+Kanten am Band, Mantelringe, Leiter und Pfeife, `cowl_vent` Hutzenluefter. Die Kamera steht einen Meter ueber der
+Plattform und ist sieben Grad nach innen gedreht, der Kurs (189) dreht mit, damit die Bank hinter ihr bleibt: links der
+Schornstein als Streifen, die Mannschaft (`e5b.crew`, jetzt Standard) in der Tiefe rechts von ihr. Das Steuerhaus liegt
+elf Meter innen neben ihr und kommt mit keiner Kamera, die sie gross zeigt und die Stadt hinter ihr behaelt, ins Bild.
+Rauch: der Wind der Rauchfahne ist die ganze Strecke ueber ihr Leben (`Ship(wind=...)`); 90 m achteraus und
+`rise` 12 bringen die Fahne ins Bild, `smoke_k` 0,55 haelt sie klein genug.
+
+**Segel aus der Naehe.** `square_sail` zeichnet Rahsegel mit Bahnen in zwei Toenen, Naehten, Bauch (unten tiefer als an
+der Rah), Bogen im Unterliek und Reffband; `privateer` setzt sie auf `AR.sailship(..., sails=False)`, dazu Besan,
+gewoelbte Vorsegel, Stage, Pardunen, Wanten mit Webeleinen, Brassen, Schoten und am Rumpf Barghoelzer, offene Pforten mit
+roten Deckeln, Rueste, Heckgalerie, Galionsfigur.
+
+**Gezeichnetes Wasser (E5a).** `DrawnWater`: Wellenkaemme als helle Striche mit breitem dunklem Tal, Ringe um die Tonne
+und ihr Spiegelbild als zitternde Farbbaender (ein Wasserpunkt in der Entfernung D liegt im Bild dort, wo der
+Spiegelpunkt der Hoehe h liegt, wenn D = D0 H / (h + H), H = Kamerahoehe). Zwei Lehren: (1) halb durchsichtige Flaechen
+sortiert Eevee nach dem Ursprung des Objekts; liegt er weiter weg als der des Wassers, deckt das Wasser die Striche zu.
+Der Ursprung von `DrawnWater` liegt deshalb bei der Kamera, und die Kielwellen (`kelvin`) gehoeren in dieses Netz (je
+Bild mit der Matrix des Schiffs mitgefuehrt), nicht an das Schiff. (2) Flach auf dem Wasser verkuerzt sich jeder Strich
+mit H / D: bei 140 m und 3 m Kamerahoehe auf ein Fuenfzigstel. Breiten mit der Entfernung wachsen lassen (`ws`).
+
+**E4a, die Pilgertreppe.** `_step_detail`: dunkle Kante unter jeder Nase, blaugraues Band auf der Setzstufe, abgetretene
+Laufspuren, Flecken, Kerzen, der blaue Laeufer mit Goldborte und Sternen ueber Tritt und Setzstufe; die Absaetze sind
+jetzt Steinplatten auf Hoehe der letzten Stufe (der gemalte Boden liegt im Treppenlauf 1,2 m tiefer, Truppen auf einem
+Absatz schwebten sonst). Kniende Gruppen auf der Treppe: Plan-Eintrag `('kneelat', x, y, Glieder, Rotten, Richtung,
+Blickpunkt x, y, Fahne)`.
+
+**E4b.** Kniende von vorn lesen sich wie Stehende: die Ehrenwache neben dem Laeufer kniet jetzt im Profil, zum Laeufer
+gewandt. Das Heranfahren (0,9 m) fuehrt die Neigung so nach, dass Fuesse und Schwertspitze auf derselben Bildzeile
+bleiben.
+
+**Korvat.** `DrawnDust`: Staubfahnen hinter beiden Ketten aus gemalten Wolkenkarten (`atmo.Trail`), deren Wind die Fahrt
+aufhebt, damit der Staub am Boden liegen bleibt. E1c: ein zweites Randlicht aus der tiefen Sonne (die Markierung
+`fv_rim` an den Materialien loeschen und `rim_units` noch einmal rufen).
+
+**Sperre.** Regel des Koordinators: hoechstens 24 Bilder je Haltung der gemeinsamen Sperre, ein Aufbau mit Standbildern
+ist eine Haltung, nach dem Freigeben 45 s warten (`read -t 45 <> <(:)`), dann erst wieder verlangen; `flock` ist nicht
+fair, eine Schlange, die sofort wieder verlangt, laesst die anderen verhungern.
+
 # English
 
 Film only (Blender side, `tools/intro-film/fv/`); the game is untouched. The places of acts I and II are built with
@@ -356,3 +504,162 @@ No new colours were needed: everything is mixed from existing tokens (`A.cmix`).
 - The realm banner, the banners and the pieces on their bases (C02) are the same models at three sizes; they stand
   ready for F04 (title).
 
+
+## The leaders' homelands (stage H1: Dravon, Velkar)
+
+The homelands of act V are places like Meridon, built for three shots per people: a) a wide shot of the homeland with
+its army, b) the leader in his land before his army, c) a close-up. Templates: `fv/dravon.py` (fortress, night, rain)
+and `fv/velkar.py` (research city in the ice, aurora), shots `fv/shots/anime/e2a.py … e3c.py`.
+
+| File | Content |
+|---|---|
+| `fv/troops.py` | foot troops in blocks from the `_crowd` soldiers: `Ranks.block(kit, at, heading, ranks, files, march=…, officer=…, banner=…, mix=…)`, four distance classes, marching in step (`drill`), pace from the stride length (`stride`) |
+| `fv/dravon.py` | site plan, painted yard (`paint_yard`), own facade cells (`_cell`, `facade_mats`), parts (`tower`, `merlons`, `gun`, `barracks`, `bunker`, `floodlight`, `hanging_banner`), `Searchlight`, `Breath`, sky with mountains (`_mountains`), `lights`, `finish`, class `Dravon` |
+| `fv/velkar.py` | site plan, domes (`dome`), `lab_tower`, `algae_tower`, `coil`, `Arc`, `Aurora` (moving curtains), `Glow` (halo on the figure), painted test field with alpha (`paint_plaza`), mirror ice (`S.Water` + `S.mirror`), `bridge`, `Drones`, class `Velkar` |
+| `fv/shots/anime/h1sheet.py` | game models next to a soldier (`FV_SHEET=velkar|dravon`): check size and condition |
+| `homelands.py` | the cut per people (MP4), stills, contact sheet, 1:1 crops of the ranks, motion check (change per frame, strips) |
+
+**The camera first (the main lesson).** If the leader stands on a surface that continues behind him, its edge hides,
+for a low camera, everything on the ground closer than several hundred metres: the army is gone. He needs a narrow
+stand (rock, pulpit, prow, bridge) with a free drop behind it. Rule of thumb: camera 0.6 to 0.85 m above his soles, 7
+to 8 m away, lens 62; the ground is then visible from `D = (stand height + 0.6) / tan(7 degrees)`. At a stand height of
+8 m that is 70 m, where a soldier is about 90 pixels tall (1080p); at 14 m only 50. So: stand height about 8 m at most,
+the first blocks 70 to 110 m away; the place's size comes from the buildings behind (walls 27 m, towers 40 m, domes 80
+m), not from the height of the stand. A rail or deck in front of him hides a strip (Velkar: soldiers between 77 and
+121 m lay exactly behind the bridge): work out the hidden strip before placing the army.
+
+**Three shots, two view directions.** a) looks with the leader (over his shoulder, crane) or low across the land, b)
+shows him from the front: the blocks face him, so b) sees their faces. The two shots show different halves of the
+place; the figure keeps place, rotation and pose (`e2b.commander`, `e3b.director`), the armies stand per shot in their
+own `PLAN` only where the camera looks. The sky can be turned (`sky(..., turn=…)`), c) turns the key to the face.
+
+**Army.** `T.Ranks(shot, cam, atlas='fig-<people>-army', banner='fig_<people>_banner', tint=…)`; `block()` bakes only
+the classes the block needs (near full, up to 58 m half the triangles, up to 120 m 16 % with a hull, beyond 4.5 %
+without ink and without cast shadows). Standing blocks: three stances per kit, scale +-3.5 %, rotation +-2.5 degrees,
+an officer in front of the centre, a standard bearer; variation between blocks through the kit (Dravon: steel helmet
+with pack and bayonet on the back, beret with rifle at order arms, officer in black). Marching: 24 phases at one stride
+cycle per second, the standing leg runs linearly (the foot rests), `stride()` returns the pace. At night
+`tint=('dravonBlack', 0.42)` and rim light in two passes (`finish`: army narrow 0.2, figure broad), otherwise small
+figures turn all bright.
+
+**Ground.** One painter at world coordinates (`paint_yard`, `paint_plaza`) in two layers (whole, near per shot); large
+signs in the ground (arcs around the stand, an emblem) order the picture from above. Stretch an emblem that is seen at a
+shallow angle along the view (Dravon 30 x 54 m). The lamps' pools of light belong in the painter. A mirroring ground
+(ice, water): `S.Water` with `speed` near 0 above `S.mirror(...)`; register own `arch_mat`s in `S._SPEC` for it, mirror
+machines on the ice one by one.
+
+**Light at night.** Three bands as in the figure's proof, the key from behind, dark haze (Dravon 110 / 760 / 0.8,
+Velkar 110 / 560 / 0.84), lights with `keep`. Searchlight cones sparingly: one behind the head, none across the
+picture close to the camera (it turns into a milky plane). Cones, arcs, aurora, halos are additive meshes rebuilt per
+frame.
+
+**Notes for Alvenia and Meridon.** Alvenia (morning, white-blue-gold): Valen on a narrow stair cheek or pulpit in front
+of the cathedral, paladins kneeling in blocks (`TROOP_KNEEL`, extend `STANCE`), the pilgrims' procession as `march` with
+`poses.march`, the pillar of light as an additive cone (`Searchlight` with `spot=False`), mountains like `_mountains`
+in light tones; a) as a crane move over her shoulder towards the square. Meridon (sunset at sea): Nerezza on the bridge
+wing (narrow, free above the water), the fleet as game models on `S.Water` with mirror images and wakes, sailors and
+marines on the deck of her own ship in `Ranks` blocks (deck height as `ground`), a) low across the water;
+`fv/meridon.py` provides cranes and quays for the island base. The five homelands differ in time of day and base
+colour: Korvat evening orange, Dravon night black-gold in the rain, Velkar polar night teal-green, Alvenia morning
+white-blue, Meridon sunset teal-orange.
+
+**Timings** (4 cores without a GPU, 1080p, 5 samples, shadows 0.5 / 0.05, while a second run was rendering):
+
+| | s per frame / s je Bild | build / Aufbau |
+|---|---|---|
+| E2a Dravon, over the shoulder, about 2700 soldiers, the nearest 30 m away (72 frames) | 53 mean (70 at the start) | 92 s |
+| E2b Dravon, hero shot, about 2700 soldiers from 70 m (96 frames) | 32 | 70 s |
+| E2c Dravon, close-up with four blocks (24 frames) | 17 | 15 to 26 s |
+| E3a Velkar, wide pan with mirror ice (72 frames) | 28 | 20 s |
+| E3b Velkar, hero shot, 480 soldiers, tanks, walkers, drones (96 frames) | 31 | 19 s |
+| E3c Velkar, close-up without the army (24 frames) | 17 | 15 s |
+
+First painting of a place (yard or plaza in two layers, sky): 2 to 3 minutes, cached afterwards. Baking the army: a
+standing block costs 3 poses per kit and class, a marching one 24 phases (about a minute for the far classes); only the
+classes in use are baked. Memory 4 to 5.5 GB per shot. Half-size test stills (4 samples) took 15 to 50 s. The export
+of a soldier kit takes about 10 s, of a leader piece 40 to 50 s. Never run two render queues at once: a second queue
+started by mistake cost a shot through lack of memory (exit 137): render the shots one after another from a single
+script that holds a lock (`flock`) and sets `FV_RESUME=1`.
+
+## The leaders' homelands (stage H2: Alvenia, Meridon, Korvat polish)
+
+| File | Content |
+|---|---|
+| `fv/alvenia.py` | the cathedral city in the morning: pilgrims' stair, pulpit, square of the vigil with runner and sunburst, terraces, cathedral (`cathedral`, `rose`, `spire`, `flying`), hospital wings, bell towers with `Bell`, the pillar of light `Pillar`, light shafts `Shafts`, painted peaks (`_peaks`), class `Alvenia`, army plan `plan()` |
+| `fv/meridon_now.py` | Meridon today: the city of `fv/meridon.py` in daylight (no trade ships, lamps or NEXUS), film ships at true scale (`flagship` with `bridge_wing`, `destroyer`, `privateer`, `landing_boat`), `turret`, `funnel`, `halyard` (signal flags), `rail`, `buoy`, barrage balloons, shipyard with slipway, cranes with gun barrels, class `Ship` (headway, wake, smoke with its own wind, ensign), class `MeridonNow` |
+| `fv/korvat_tank.py` | the Korvat film tank (running gear, track with links, cast turret, red band, star) instead of the game model |
+| `homelands.py` | now all five peoples, plus `--act5` for `act5.mp4` and `act5-sheet.jpg` |
+
+**Game models close up.** The game's ships and the Korvat tank are thick and short and read as toys in a wide shot
+(check sheet `h2sheet`). Where a vehicle is larger than about 80 pixels, build a film version at true scale from
+`W.MeshB` (battleship 172 m, destroyer 112 m, tank 6.8 m): few large shapes, drawn detail (portholes, stripes, signal
+flags, turret band), ink by distance with `W.add_ink`. Faces through `_f` (normal pointing out) instead of double
+sided, otherwise the ink hull frays.
+
+**Meridon: the bridge wing and the camera.** A camera above the platform sees nothing of the ship. What works is a
+camera forward of the wing above the water, just above deck height, looking aft: the admiral large against the sky,
+the city with the bank at the end of the vanishing line, the fleet on the right. A course of 180 degrees (stern to the
+city) puts the bank beside her. The platform's forward rail is left out (it cut across her legs). From this camera the
+platform hides the deck: sailors at the rail (`e5b.crew`, `FV_E5_CREW=1`) only show from a higher camera. The flagship
+lies still (`bob` 0), otherwise her feet slide on the rolling deck.
+
+**Water and a moving camera.** The ripple dashes of `S.Water` live in polar coordinates around the reference point: a
+30 m move shows circles. Reference = the middle of the move, and moves under about 10 m (E5a: 9 m with a crane).
+
+**Daylight in Meridon.** Lit windows of far buildings float as squares in the haze (NEXUS): hide them by day. Ship
+smoke streams astern with the headwind (`Ship(wind=...)`).
+
+**Korvat polish.** The crash site's plume is a single path that bends softly into the banner (no kink at the
+inversion; `paint_sky_korvat`, version `SKYV`). Rocks: `facet_rock(..., detail=…)` gives the fracture planes three
+tones, jagged cracks and lichen. E1c: key almost from the front and higher (azimuth 168, elevation 30) and a less pink
+shadow tone; grey hair turned pink in the shadow band otherwise. E1a: two foot blocks this side of the riders fill the
+bare foreground.
+
+**Timings** (1080p, 5 samples, shadows 0.5 / 0.05; three stages shared the lock): E4a 41 s per frame, E4b 41, E4c 27;
+E5a 11.5, E5b 12, E5c 10; E1a 29, E1b 31, E1c 7. Build 55 s (Meridon) to 160 s (Alvenia). A render queue best takes the
+shared lock per whole shot: small chunks lose the race for the lock to the other stages every time. Inside the lock do
+not wait for other processes as well (deadlock), and wait in loops with `read -t N <> <(:)` instead of
+`read -t N < /dev/null` (which returns at once and burns CPU).
+
+## Act V polish (stage H3)
+
+**E5b, the wing as a battleship.** Planks read as a wooden dock. `steel_deck` draws steel plates in two tones with
+staggered butts, dark seams and rivet rows (light head, dark cast shadow), `coaming` the steel kerb, `searchlight` a
+searchlight on a pedestal (aimed outboard so that it stands in profile from the camera forward of the wing; seen from
+the front its glass looked like a gong behind her head). `funnel(..., detail=True)` gives the funnel black edges on the
+band, casing rings, a ladder and a whistle, `cowl_vent` cowl ventilators. The camera stands one metre above the platform
+turned seven degrees inboard, the course (189) turns with it so the bank stays behind her: on the left the funnel as a
+strip, the crew (`e5b.crew`, now default) in depth to her right. The wheelhouse lies eleven metres inboard beside her
+and comes into no camera that shows her large and keeps the city behind her. Smoke: a trail's wind is the whole
+distance over its life (`Ship(wind=...)`); 90 m astern and `rise` 12 bring the plume into the picture, `smoke_k` 0.55
+keeps it small enough.
+
+**Sails close up.** `square_sail` draws square sails with cloths in two tones, seams, a belly (deeper below than at the
+yard), a curved foot and a reef band; `privateer` sets them on `AR.sailship(..., sails=False)`, plus a spanker, curved
+headsails, stays, backstays, shrouds with ratlines, braces, sheets and on the hull wales, open ports with red lids,
+channels, a stern gallery and a figurehead.
+
+**Drawn water (E5a).** `DrawnWater`: wave crests as light strokes with a broad dark trough, rings around the buoy and its
+reflection as trembling colour bands (a water point at distance D lies in the picture where the mirror point of height
+h lies when D = D0 H / (h + H), H = camera height). Two lessons: (1) Eevee sorts semi-transparent surfaces by the
+object's origin; if it lies further away than the water's, the water covers the strokes. So the origin of
+`DrawnWater` lies at the camera, and the wakes (`kelvin`) belong in this mesh (carried with the ship's matrix every
+frame), not on the ship. (2) Flat on the water every stroke foreshortens by H / D: at 140 m and a 3 m camera height to a
+fiftieth. Let widths grow with the distance (`ws`).
+
+**E4a, the pilgrims' stair.** `_step_detail`: a dark line below every nose, a blue-grey band on the riser, worn tracks,
+blotches, candles, the blue runner with a gold border and stars over tread and riser; the landings are now stone slabs
+at the height of the last step (the painted ground lies 1.2 m lower inside the stair, troops on a landing floated
+otherwise). Kneeling groups on the stair: plan entry `('kneelat', x, y, ranks, files, heading, view point x, y,
+banner)`.
+
+**E4b.** Kneeling figures seen from the front read as standing: the guard of honour beside the runner now kneels in
+profile, facing it. The push-in (0.9 m) follows the tilt so that feet and sword tip stay on the same picture row.
+
+**Korvat.** `DrawnDust`: dust trails behind both tracks from painted cloud cards (`atmo.Trail`) whose wind cancels the
+travel so the dust stays on the ground. E1c: a second rim light from the low sun (delete the `fv_rim` marker on the
+materials and call `rim_units` again).
+
+**Lock.** Coordinator's rule: at most 24 frames per hold of the shared lock, a build with its stills is one hold, after
+releasing wait 45 s (`read -t 45 <> <(:)`) before requesting again; `flock` is not fair, a queue that asks again at
+once starves the others.
