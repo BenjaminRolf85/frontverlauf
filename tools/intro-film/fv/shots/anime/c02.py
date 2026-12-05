@@ -486,7 +486,7 @@ def build():
         # Stufe C2: weiter Anflug und Abflug, damit die Hand ganz aus dem Bild ist, bevor sie ein- oder ausgeblendet wird
         # (sonst sprang sie am oberen Rand, Bild 79-80) / stage C2: longer approach and departure so the hand is fully out
         # of the picture before it is shown or hidden (otherwise it popped at the top edge, frames 79-80)
-        lift = Vector((0.1, 0.8, 0.55))
+        lift = Vector((0.05, 0.3, 0.22))
         top = tg + POLE + Vector((0, 0, PIECE_H * 0.62))
         if t < ta:
             a = L.ease_out(L.clamp((t - (ta - T_APP)) / T_APP))
