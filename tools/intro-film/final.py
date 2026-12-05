@@ -155,7 +155,7 @@ def cut(a):
     subs = json.load(open(os.path.join(ROOT, 'src', 'i18n', a.lang + '.json')))['intro']['film']['sub']
     master = os.path.join(a.out, 'master.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-framerate', str(FPS), '-i', '-',
-                           '-c:v', 'libx264', '-preset', 'fast', '-crf', '10', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+                           '-c:v', 'libx264', '-preset', 'fast', '-crf', '12', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
                            '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', master], stdin=subprocess.PIPE)
     lum, shots, two, one = [], [], [], []
     prev_small, joins, black, same = None, [], [], []

@@ -129,7 +129,7 @@ def build():
         return x < rx - 1.7
     # Stufe C2: gemalte Aehrenbueschel statt spitzer Halme (nah grob, fern dicht; kein Flimmern)
     # stage C2: painted ear tufts instead of spiky blades (coarse near, dense far; no flicker)
-    wheat = VF.Field(s, 'c03_wheat', in_field, tuple(CAM), (0.0, 40.0), hz3, n=int(os.environ.get('FV_WHEAT', '2000')), d=(2.2, 46.0), fov=38.0, seed=7, height=(0.82, 1.2))
+    wheat = VF.Field(s, 'c03_wheat', in_field, tuple(CAM), (0.0, 40.0), hz3, n=int(os.environ.get('FV_WHEAT', '2000')), d=(2.2, 46.0), fov=38.0, seed=7, height=(0.82, 1.2), coarse_until=3.4, mass_from=(3.4, 4.8))
 
     def on_verge(x, y):
         rx = 4.2 - 0.012 * y - 3.0 * math.sin(y / 55.0)
