@@ -216,7 +216,11 @@ def tanker(mb, color=None, stripe='hazard', round_cab=False):
         mb.face([(4.67, sy * 0.86 + 0.14 * math.cos(t), 1.72 + 0.14 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 10, endpoint=False)][::-1], A.cmix('dust300', 'paper100', 0.5))
     mb.box(4.72, -1.3, 0.78, 4.9, 1.3, 1.04, dark, bottom=True)
     # Fahrerhaus: Kasten mit rundem Dach, geteilte Scheibe, Tuerfenster, Trittbrett / cab: a box with a round roof, split screen, door windows, running board
-    if round_cab:
+    if round_cab == 'curved':
+        # Stufe C2: Fahrerhaus mit schraeger Scheibe und gewoelbtem Dach (verdan_truck) / stage C2: cab with a slanted screen and a curved roof
+        from .verdan_truck import cab
+        cab(mb, c, c2, dark, steel)
+    elif round_cab:
         # Querschnitt mit runden oberen Ecken, entlang x ausgezogen / cross section with round upper corners, extruded along x
         sec = [(-1.12, 1.16), (-1.12, 2.92)] + [(-1.12 + 0.42 - 0.42 * math.cos(a), 2.92 + 0.42 * math.sin(a)) for a in np.linspace(0.2, math.pi / 2, 5)]
         sec += [(-p[0], p[1]) for p in sec[::-1]]
@@ -244,7 +248,7 @@ def tanker(mb, color=None, stripe='hazard', round_cab=False):
             q = [(p[0], sy * 1.12, p[1]) for p in roof] + [(3.0, sy * 1.12, 3.05), (1.7, sy * 1.12, 3.05)]
             mb.face(q if sy > 0 else q[::-1], c2)
     glass = A.cmix('sky800', 'smoke400', 0.3)
-    for sy in (-1, 1):
+    for sy in ((-1, 1) if round_cab != 'curved' else ()):
         y0, y1 = (0.06, 0.98) if sy > 0 else (-0.98, -0.06)
         fxw = 3.01 if round_cab else 2.92
         mb.face([(fxw, y0, 2.36), (fxw, y1, 2.36), (fxw, y1, 2.98), (fxw, y0, 2.98)], glass)

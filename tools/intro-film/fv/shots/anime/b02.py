@@ -241,12 +241,14 @@ def build():
         items = [(((i + 0.5 - n / 2) * wd * 0.8 + float(R.uniform(-0.3, 0.3)) * wd, y, -wd * 0.03), wd * float(R.uniform(0.8, 1.3)), wd * 0.16, a * float(R.uniform(0.6, 1.0)), None, duv[i % 3])
                  for i in range(n)]
         dust.append(AT.Cards(s, 'dust%d' % k, dimg, items, cam=tuple(cam0), drift=(v, 0, 0)))
-    pimg = AT.puff_atlas('b02_burst', (4, 7, 11), c('mud500', 'dust300', 0.4), c('dust300', 'flash100', 0.35), rim=c('flash100', 'dust300', 0.3), size=(256, 192), n=7, flat_base=False)
+    # Stufe C2: flache, seitlich weggedrueckte Staubbaenke statt runder Ballen (lasen wie Watte) / stage C2: flat dust banks pushed sideways instead of round lumps (they read as cotton)
+    from ... import verdan_dust as VD
+    pimg = VD.dust_atlas('b02_burst', (4, 7, 11, 15), c('mud700', 'mud500', 0.4), c('mud500', 'dust300', 0.45), c('dust300', 'paper100', 0.25))
     # Staubstoss (Stufe C1): deckend gezeichnet, hinter dem Pfosten und am Boden, wenige Ballen; keine durchscheinenden
     # Wolken mehr ueber dem Baum / dust burst (stage C1): drawn opaque, behind the post and at the ground, few lumps; no
     # translucent clouds over the boom any more
-    burst = AT.Burst(s, 'burst', pimg, (fx + 0.25, 0.55, 0.2), T_HIT, n=6, life=1.0, reach=1.1, size=(0.08, 0.3), alpha=1.0, seed=3, up=0.35, spread=(1.0, 0.4), hold=0.7)
-    burst2 = AT.Burst(s, 'burst2', pimg, (fx + 0.6, 0.35, 0.02), T_HIT + 0.04, n=7, life=1.3, reach=1.5, size=(0.1, 0.36), alpha=1.0, seed=5, up=0.1, spread=(1.0, 0.4), hold=0.7)
+    burst = AT.Burst(s, 'burst', pimg, (fx + 0.25, 0.55, 0.12), T_HIT, n=6, life=1.0, reach=1.3, size=(0.12, 0.42), alpha=1.0, seed=3, up=0.18, spread=(1.0, 0.4), hold=0.7)
+    burst2 = AT.Burst(s, 'burst2', pimg, (fx + 0.6, 0.35, 0.0), T_HIT + 0.04, n=7, life=1.3, reach=1.7, size=(0.14, 0.5), alpha=1.0, seed=5, up=0.06, spread=(1.0, 0.4), hold=0.7)
     ash = AT.Particles(s, 'ash', 160, ((-4, -3, 0), (16, 22, 9)), (1.2, -0.1, -0.5), (0.008, 0.024), c('scorch900', 'mud700', 0.4), mode='flake', seed=5, sway=0.4, alpha=0.9, shape='disc')
 
     sky, spec = B03.war_sky(s, (0.0, 0.0, 0.0), name='sky_b02')

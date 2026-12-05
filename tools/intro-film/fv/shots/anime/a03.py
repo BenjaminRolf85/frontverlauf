@@ -29,6 +29,7 @@ from ... import people as PE
 from ... import poses_people as PP
 from ... import scenery as S
 from ... import verdan_props as VP
+from ... import verdan_wall as VW
 from ... import world as W
 from . import a02 as A02
 
@@ -219,6 +220,8 @@ def build():
         yard.ink = 1.0
     yard.build(s, 'yard', city.mats, ink=1.6, cam=cam)
     dress_wall(s, R, cam, cons, tz, city)
+    # Stufe C2: Fugengrund, Kassetten, Laden, Rohre, Lichtflecken / stage C2: joint ground, coffers, shop, pipes, light patches
+    VW.dress_lower(s, R, cam, cons, tz, city, TER, YARD_Z)
     cart = W.MeshB()
     wood = c('timber', 'ink700', 0.35)
     CART0 = (88.0 + 3.72, 87.2)
@@ -372,7 +375,7 @@ def dress_wall(s, R, cam, cons, tz, city):
     sm = W.sprite_mat('a03_stains', tex=VP.stains_image('a03_stains_img', 5))
     sm.node_tree.nodes['tex'].extension = 'REPEAT'
     cards = W.MeshB()
-    for k, (px_, pz_, pw_, rot_) in enumerate(((cons[1] + 1.05, YARD_Z + 1.5, 0.95, 2.0), (cons[2] - 1.2, YARD_Z + 1.7, 0.85, -3.0), (cons[2] + 2.2, YARD_Z + 1.35, 1.0, 1.0),
+    for k, (px_, pz_, pw_, rot_) in enumerate(((cons[1] + 1.05, YARD_Z + 1.5, 0.95, 2.0), (cons[2] - 1.2, YARD_Z + 1.7, 0.85, -3.0), (cons[0] - 1.6, YARD_Z + 1.35, 1.0, 1.0),
                                                 (cons[4] - 1.15, YARD_Z + 1.6, 0.9, -2.0))):
         ph_ = pw_ * 1.4
         a = math.radians(rot_)

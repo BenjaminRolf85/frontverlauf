@@ -24,6 +24,8 @@ from ... import lib as L
 from ... import people as PE
 from ... import scenery as S
 from ... import verdan as V
+from ... import verdan_field as VF
+from ... import verdan_arch as VA
 from ... import world as W
 
 DUR = 4.0
@@ -109,7 +111,7 @@ def build():
     s.sun.data.shadow_maximum_resolution = 0.03
     s.toon.set_light(A.lin(c('flowerViolet', 'skyDawn', 0.45) * 0.5 + c('olive600', 'sky700', 0.3) * 0.5), A.lin(c('sunDawn', 'paper100', 0.55)), A.lin(c('paper50', 'sunDawn', 0.3)))
     s.toon.t1.default_value, s.toon.t2.default_value = 0.1, 0.42
-    mats = S.facade_mats(s, glass=c('sky700', 'skyDawn', 0.35))
+    mats = VA.mats(s, c('sky700', 'skyDawn', 0.35))
 
     # ----- Boden: nah gemalt, fern das gemeinsame Land (Felder, Fluss) / ground: painted near, far the shared land -----
     near_area = (-60.0, -4.0, 60.0, 96.0)
@@ -124,9 +126,10 @@ def build():
 
     def in_field(x, y):
         rx = 4.2 - 0.012 * y - 3.0 * math.sin(y / 55.0)
-        return x < rx - 1.7 and math.hypot(x - CAM.x, y - CAM.y) > 1.4
-    wheat = K.Grass(s, (-6.0, 9.0), 13.0, int(os.environ.get('FV_GRASS', '9000')), seed=7, keep=in_field, dense=1.2, flowers=0.01, tall=0.7, size=1.15, height=hz3, cols=wheat_cols,
-                    bloom=A.lin(c('flowerRed', 'red500', 0.2)))
+        return x < rx - 1.7
+    # Stufe C2: gemalte Aehrenbueschel statt spitzer Halme (nah grob, fern dicht; kein Flimmern)
+    # stage C2: painted ear tufts instead of spiky blades (coarse near, dense far; no flicker)
+    wheat = VF.Field(s, 'c03_wheat', in_field, tuple(CAM), (0.0, 40.0), hz3, n=int(os.environ.get('FV_WHEAT', '2000')), d=(2.2, 46.0), fov=38.0, seed=7, height=(0.82, 1.2))
 
     def on_verge(x, y):
         rx = 4.2 - 0.012 * y - 3.0 * math.sin(y / 55.0)
@@ -200,18 +203,9 @@ def build():
     gz = hz3(gx, gy) - 0.4
     wall, roof = c('paper50', 'paper200', 0.35), c('red700', 'soil500', 0.35)
     ch.push(gx, gy, gz, rot=-14, scale=1.15)
-    ch.box(-7.0, -16.0, 0.0, 7.0, 16.0, 11.0, wall, mat=S.MAT['grand'], bay=3.5, floor=11.0)
-    ch.gable(-7.0, -16.0, 7.0, 16.0, 11.0, 6.5, roof, wall=wall, axis='y', over=0.5)
-    ch.box(-3.6, -22.0, 0.0, 3.6, -15.0, 25.0, wall, mat=S.MAT['slit'], bay=3.6, floor=4.0)
-    ch.frustum(-3.8, -22.2, 3.8, -14.8, 25.0, 2.0, 0.6, c('smoke700', 'sky700', 0.35))
-    ch.revolve(0, -18.5, [(2.9, 27.0), (2.2, 30.0), (0.2, 38.0), (0.05, 39.5)], c('smoke700', 'teal500', 0.3), n=8)
-    ch.revolve(0, 18.0, [(0.001, 0.0), (5.5, 0.0), (5.5, 9.0), (4.0, 13.5), (0.001, 15.5)], wall, n=16)
-    # Krankenfluegel mit vielen Fenstern / the hospital wing with many windows
-    ch.box(7.0, -8.0, 0.0, 38.0, 6.0, 9.0, c('paper100', 'skyDawn', 0.25), mat=S.MAT['res'], bay=3.0, floor=3.0)
-    ch.gable(7.0, -8.0, 38.0, 6.0, 9.0, 3.5, roof, wall=c('paper100', 'skyDawn', 0.25), axis='x', over=0.4)
-    ch.box(20.0, -8.6, 0.0, 26.0, -8.0, 7.0, c('paper50', 'white', 0.3))
-    ch.box(22.4, -8.8, 3.2, 23.6, -8.6, 6.2, c('verdanRed', 'red700', 0.2))
-    ch.box(21.4, -8.8, 4.2, 24.6, -8.6, 5.2, c('verdanRed', 'red700', 0.2))
+    # Stufe C2: gezeichnete Architektur (Strebepfeiler, Spitzbogenfenster, Ziegel, Turm mit Uhr und Helm, Krankenfluegel)
+    # stage C2: drawn architecture (buttresses, lancets, tiles, tower with clock and spire, hospital wing)
+    VA.hospital_church(ch, c, wall, c('paper100', 'skyDawn', 0.25), roof, c('smoke700', 'teal500', 0.3), c('verdanRed', 'red700', 0.2), c('ink700', 'smoke700', 0.2))
     ch.pop()
     # Baeume um die Kirche, Hecken / trees round the church, hedges
     pts = [(gx + R.uniform(-70, 70), gy + R.uniform(-40, 60)) for _ in range(30)]
@@ -228,7 +222,18 @@ def build():
     for (x, y, n_, sp) in ((180.0, 420.0, 6, 30.0), (-320.0, 520.0, 9, 50.0), (700.0, 900.0, 18, 110.0), (-900.0, 1200.0, 22, 140.0)):
         V.village(farm, R, x, y, n_, sp, church=n_ > 10, scale=1.0 + y / 2000.0, height=hz3)
     farm.build(s, 'c03_farms', mats, ink=1.0, cam=tuple(CAM), ink_max=1500)
-    flag = AT.Flag(s, (gx + 0.3, gy - 18.0, gz + 39.0), 3.6, 2.4, c('paper50', 'white', 0.4), stripe=('verdanRed', lambda u, v: (0.38 < u < 0.6) or (0.36 < v < 0.64)), wind=(1.0, 0.25), seed=3, amp=0.8, nx=14, ny=8)
+    # Rotkreuzfahne an einem Mast auf dem Risalit des Krankenfluegels (nah genug, dass das Kreuz liest)
+    # the red cross flag on a pole on the hospital wing's pavilion (close enough for the cross to read)
+    fa = math.radians(-14.0)
+    fx, fy = 23.0 * 1.15, -6.0 * 1.15
+    fpx, fpy = gx + fx * math.cos(fa) - fy * math.sin(fa), gy + fx * math.sin(fa) + fy * math.cos(fa)
+    fz = gz + 13.7 * 1.15
+    pole = W.MeshB()
+    pole.ink = 0.5
+    pole.cyl(fpx, fpy, fz - 0.5, 0.12, 9.0, c('paper50', 'smoke400', 0.3), n=6, r2=0.08)
+    pole.revolve(fpx, fpy, [(0.001, fz + 8.5), (0.22, fz + 8.6), (0.001, fz + 8.9)], c('brass400', 'yellow400', 0.2), n=8)
+    pole.build(s, 'c03_flagpole', mats, ink=1.0, cam=tuple(CAM))
+    flag = AT.Flag(s, (fpx - 0.1, fpy, fz + 8.3), 5.4, 3.6, c('paper50', 'white', 0.4), stripe=('verdanRed', lambda u, v: (0.38 < u < 0.6) or (0.36 < v < 0.64)), wind=(1.0, 0.25), seed=3, amp=0.8, nx=20, ny=12)
 
     # ----- Frachter auf dem Fluss, Kran am Anleger / freighter on the river, crane at the landing -----
     sx0 = SHIP_X[0]
@@ -345,7 +350,7 @@ def build():
         p = L.ease_io(L.seg(t, 0.0, DUR))
         s.look(CAM + Vector((0.4 * p, 0.0, 0.0)), aim0.lerp(aim1, p))
         W.clock(t)
-        wheat.update(t, 0.9)
+        wheat.update(t, 1.0)
         grass.update(t, 0.6)
         guard.update(t)
         flag.update(t)

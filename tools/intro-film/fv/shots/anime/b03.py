@@ -232,7 +232,7 @@ def build():
     # ----- Tankwagen und Wracks / the fuel truck and wrecks -----
     mb = W.MeshB()
     mb.push(TRUCK[0], TRUCK[1], h(*TRUCK) + 0.05, rot=TRUCK_ROT, scale=TRUCK_SCALE)
-    P.tanker(mb, round_cab=True)
+    P.tanker(mb, round_cab='curved')
     mb.pop()
     mb.build(s, 'tanker', mats, ink=1.6)
     fg = W.MeshB()
