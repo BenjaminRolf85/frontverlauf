@@ -102,7 +102,8 @@ def main():
             df = np.abs(np.asarray(ims[k + 1], np.float32) - np.asarray(ims[k], np.float32))
             sheet.paste(Image.fromarray(np.clip(df * 4.0, 0, 255).astype(np.uint8)), (k * tw + tw // 2, y + 16 + th + 4))
     strip(worst - 2, 150, 'sechs Bilder um die groesste Spitze, darunter die Differenzen x4 / six frames around the largest spike, their differences x4 below')
-    cx, cy = (960, 540) if not a.crop else [int(v) for v in a.crop.split(',')]
+    fw, fh = Image.open(os.path.join(a.frames, files[0])).size
+    cx, cy = (fw // 2, fh // 2) if not a.crop else [int(v) for v in a.crop.split(',')]
     mid = n // 2 - 3
     y2 = 150 + 2 * (th + 4) + 20
     d.text((8, y2), '1:1-Ausschnitt aus der Mitte der Einstellung / 1:1 crop from the middle of the shot', fill=(239, 230, 198), font=font(13))

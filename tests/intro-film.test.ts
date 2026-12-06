@@ -190,9 +190,11 @@ describe('Spieler: Wahl des Intros, Quellen, Ton / player: choice of the intro, 
     expect(chooseIntro({ animations: true, reducedMotion: false })).toBe('canvas');
     expect(chooseIntro({ animations: true, reducedMotion: false, canPlayType: can('probably'), filmFailed: true })).toBe('canvas');
   });
-  it('gross: 1080p; klein: 720p zuerst, 1080p als Ersatz / large: 1080p; small: 720p first, 1080p as fallback', () => {
+  it('gross: 1080p zuerst, 720p als Ersatz; klein: 720p zuerst, 1080p als Ersatz / large: 1080p first, 720p as fallback; small: 720p first, 1080p as fallback', () => {
     const s = filmSources('./');
-    expect(s.map((x) => x.src)).toEqual([`./${FILM_FILES.mp4}`]);
+    expect(s.map((x) => x.src)).toEqual([`./${FILM_FILES.mp4}`, `./${FILM_FILES.small}`]);
+    // ein Geraet, das nur die kleine Fassung abspielt, bekommt trotzdem den Film / a device that only plays the small version still gets the film
+    expect(chooseIntro({ animations: true, reducedMotion: false, canPlayType: (t) => (t.includes('64001f') ? 'probably' : '') })).toBe('film');
     const k = filmSources('./', true);
     expect(k.map((x) => x.src)).toEqual([`./${FILM_FILES.small}`, `./${FILM_FILES.mp4}`]);
     for (const x of [...s, ...k]) { expect(x.src.startsWith('./intro/')).toBe(true); expect(x.type.startsWith('video/mp4')).toBe(true); }

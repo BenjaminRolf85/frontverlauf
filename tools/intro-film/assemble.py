@@ -51,7 +51,7 @@ def main():
     # Bildrate der Einzelbilder (Vorschau: aus film.json, 12, im Video auf 24 gehalten; Film: 24) und Massstab der
     # 1280x720-Leinwand / frame rate of the frames (preview: from film.json, 12, held to 24 in the video; film: 24) and
     # scale of the 1280x720 canvas
-    rfps, fps = prof.get('renderFps') or film['renderFps'], film['fps']
+    rfps, fps = prof.get('renderFps') or 12, film['fps']
     k = float(prof['scale'])
     W, H = int(round(1280 * k)), int(round(720 * k))
 

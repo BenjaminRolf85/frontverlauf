@@ -63,7 +63,7 @@ def main():
     res = {}
     for k, (line, s0, s1, at) in enumerate(parts):
         # Rand um die Zeile, hoechstens die halbe Luecke zum Nachbarn / a margin round the line, at most half the gap to the neighbour
-        pre = min(0.05, (s0 - parts[k - 1][2]) / 2) if k else 0.05
+        pre = min(0.05, (s0 - parts[k - 1][2]) / 2) if k else min(0.05, s0, at)
         post = min(0.1, (parts[k + 1][1] - s1) / 2) if k + 1 < len(parts) else 0.1
         seg = src[int((s0 - pre) * SR):int((s1 + post) * SR)].copy()
         f = int(0.012 * SR)

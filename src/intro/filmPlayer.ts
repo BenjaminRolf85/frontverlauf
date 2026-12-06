@@ -211,6 +211,9 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   };
 
   video.addEventListener('playing', started);
+  // Mischung auch ohne Bildschleife am Bild halten (im Hintergrund-Tab ruht requestAnimationFrame)
+  // keep the mix on the picture without the frame loop too (requestAnimationFrame rests in a background tab)
+  for (const ev of ['waiting', 'stalled', 'playing', 'pause', 'ended', 'seeked'] as const) video.addEventListener(ev, syncMix);
   video.addEventListener('loadeddata', started, { once: true });
   // Fehler der letzten Quelle bedeutet: keine Quelle spielbar / an error on the last source means: no source is playable
   video.querySelector('source:last-of-type')?.addEventListener('error', fail);

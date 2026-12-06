@@ -81,7 +81,10 @@ export interface FilmSource { src: string; type: string }
 /** Quellen in der Reihenfolge, in der der Browser sie versucht / the sources in the order the browser tries them */
 export function filmSources(base: string, small = false): FilmSource[] {
   const main = { src: `${base}${FILM_FILES.mp4}`, type: MP4 };
-  return small ? [{ src: `${base}${FILM_FILES.small}`, type: MP4_SMALL }, main] : [main];
+  const low = { src: `${base}${FILM_FILES.small}`, type: MP4_SMALL };
+  // beide Fassungen, die passende zuerst: kann ein Geraet nur eine abspielen, nimmt der Browser die andere
+  // both versions, the fitting one first: if a device can only play one, the browser takes the other
+  return small ? [low, main] : [main, low];
 }
 
 /** Tondatei mit Sprecher fuer die Sprache, oder null (dann Musik und Geraeusche aus dem Video) / the audio file with narration for the language, or null (then music and effects from the video) */
