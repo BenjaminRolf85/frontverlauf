@@ -131,13 +131,27 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     const run = !video.paused && !video.ended && video.readyState >= 3;
     if (run && mix.paused) {
       mix.currentTime = video.currentTime;
-      const p = mix.play();
-      // Ton verweigert (Autoplay): stumm weiter, wie beim Video / sound refused (autoplay): continue muted, as with the video
-      if (p && typeof p.catch === 'function') p.catch((e: unknown) => { if (!(e instanceof DOMException && e.name === 'AbortError')) dropMixSilent(); });
+      startMix();
     } else if (!run && !mix.paused) mix.pause();
     else if (run && Math.abs(mix.currentTime - video.currentTime) > FILM_MIX_DRIFT) mix.currentTime = video.currentTime;
   };
-  const dropMixSilent = () => { if (mix) { mix.pause(); mix.remove(); mix = null; } };
+  // Ton verweigert (Autoplay ohne Nutzergeste, etwa iOS): stumm weiter wie beim Video, die Mischung bleibt aber erhalten
+  // und startet mit der naechsten Geste im Dialog (Antippen, Taste).
+  // Sound refused (autoplay without a user gesture, e.g. iOS): continue muted as with the video, but the mix is kept and
+  // starts with the next gesture in the dialog (tap, key).
+  let mixLocked = false;
+  const startMix = () => {
+    if (!mix || mixLocked) return;
+    const p = mix.play();
+    if (p && typeof p.catch === 'function') p.catch((e: unknown) => { if (!(e instanceof DOMException && e.name === 'AbortError')) mixLocked = true; });
+  };
+  const unlockMix = () => {
+    if (!mix || !mixLocked || closed) return;
+    mixLocked = false;
+    mix.currentTime = video.currentTime;
+    startMix();
+  };
+  for (const ev of ['pointerup', 'click', 'keydown'] as const) box.addEventListener(ev, unlockMix);
 
   let closed = false;
   let raf = 0;
@@ -182,6 +196,10 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   };
 
   const play = () => {
+    // Mischung in derselben Nutzergeste freischalten wie das Video; syncMix haelt sie an, bis das Bild laeuft
+    // unlock the mix in the same user gesture as the video; syncMix holds it until the picture runs
+    mixLocked = false;
+    startMix();
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch((e: unknown) => {

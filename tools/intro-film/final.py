@@ -60,7 +60,8 @@ def shot_frames(roots, acts=None):
             continue
         if s['act'] == 6:
             if six is None:
-                six = act6.frames(roots[0])
+                # Akt VI liegt in einem Ordner: der erste, der den Titel (anime.f04) enthaelt / act VI lives in one folder: the first that holds the title (anime.f04)
+                six = act6.frames(next((r for r in roots if os.path.isdir(os.path.join(r, 'anime.f04'))), roots[0]))
             for _ in range(n):
                 shot, i, im = next(six)
                 if shot != s['id'] or im is None:
