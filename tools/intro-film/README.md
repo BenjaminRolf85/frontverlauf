@@ -2,11 +2,11 @@
 
 Der Introfilm "Die Vorgeschichte" (Drehbuch: `docs/intro-film.md`) wird vollstaendig aus Code gebaut: Spielmodelle
 exportieren, Einstellungen in Blender aufbauen und rendern, Klangspur rechnen, mit ffmpeg zusammensetzen.
-Ergebnis: `public/intro/frontverlauf-intro.webm`, `.mp4` und `-poster.webp`.
+Ergebnis: `public/intro/frontverlauf-intro.mp4`, `-720.mp4`, `-mix-de.m4a` und `-poster.webp`.
 
 The intro film "The backstory" (script: `docs/intro-film.md`) is built entirely from code: export the game models,
 build and render the shots in Blender, render the soundtrack, assemble with ffmpeg.
-Result: `public/intro/frontverlauf-intro.webm`, `.mp4` and `-poster.webp`.
+Result: `public/intro/frontverlauf-intro.mp4`, `-720.mp4`, `-mix-de.m4a` and `-poster.webp`.
 
 ## Bausteine / parts
 
