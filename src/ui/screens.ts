@@ -77,6 +77,17 @@ export function openIntro(host: ScreenHost, onClose?: () => void) {
   })).catch(() => onClose?.());
 }
 
+/**
+ * Prolog einmal beim ersten Start zeigen, nach dem Intro (main.ts ruft das beim Schliessen des Intros).
+ * Show the prologue once on first start, after the intro (main.ts calls this when the intro closes).
+ */
+export function firstStartPrologue(host: ScreenHost) {
+  if (host.settings.prologueSeen) return;
+  host.settings.prologueSeen = true;
+  host.applySettings();
+  openPrologue(host.root);
+}
+
 // ---------- Hauptmenue / main menu ----------
 export function mainMenu(host: ScreenHost): HTMLElement {
   const n = document.createElement('div');
@@ -108,14 +119,8 @@ export function mainMenu(host: ScreenHost): HTMLElement {
       tutorialPrompt(host, () => n.replaceWith(setupScreen(host)));
     },
     rules: () => rulesDialog(host.root),
-    // vor dem ersten Kampagnenstart einmal das Intro / the intro once before the first campaign start
-    campaign: () => {
-      const toCampaign = () => { if (n.isConnected) n.replaceWith(campaignScreen(host)); };
-      if (host.settings.introSeen) { toCampaign(); return; }
-      host.settings.introSeen = true;
-      host.applySettings();
-      openIntro(host, toCampaign);
-    },
+    // das Intro laeuft bei jedem Start des Spiels (main.ts), nicht mehr vor der Kampagne / the intro runs on every start of the game (main.ts), no longer before the campaign
+    campaign: () => { if (n.isConnected) n.replaceWith(campaignScreen(host)); },
     tutorial: () => host.startTutorial(),
     import: () => host.loadFromFile(),
     settings: () => settingsDialog(host, render),
@@ -123,13 +128,6 @@ export function mainMenu(host: ScreenHost): HTMLElement {
     story: () => openPrologue(host.root),
     intro: () => openIntro(host),
   });
-  // Prolog einmal beim ersten Start zeigen / show the prologue once on first start
-  if (!host.settings.prologueSeen) {
-    host.settings.prologueSeen = true;
-    host.applySettings();
-    // an die UI-Wurzel haengen: das Menue wird nach der VR-Erkennung neu aufgebaut / attach to the UI root: the menu is rebuilt after XR detection
-    setTimeout(() => openPrologue(host.root), 300);
-  }
   n.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-seg="lang"]');
     if (b) { host.settings.lang = b.dataset.value as 'de' | 'en'; setLanguage(host.settings.lang); host.applySettings(); render(); }

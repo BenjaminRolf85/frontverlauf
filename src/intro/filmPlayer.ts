@@ -67,6 +67,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
       <p class="intro-caption" data-caption hidden></p>
     </div>
     <p class="intro-loading" role="status">${esc(t('intro.loading'))}</p>
+    <div class="intro-film-gate" hidden><button type="button" class="btn primary" data-action="start">${icon('play')}<span>${esc(t('intro.start'))}</span></button></div>
     <p class="sr-only" aria-live="polite" data-live></p>
     <p class="intro-hint" hidden>${esc(t('intro.skipHint'))}</p>
     <div class="intro-bar">
@@ -166,8 +167,19 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     d.close();
   };
   // ohne erstes Bild nach der Wartezeit: 2D-Intro / no first frame after the wait: 2D intro
-  const stall = window.setTimeout(fail, STALL_MS);
+  let stall = window.setTimeout(fail, STALL_MS);
   const started = () => { clearTimeout(stall); loading?.remove(); };
+  // Ton ohne Nutzergeste verweigert (Start beim Laden der Seite): nicht stumm abspielen, sondern einen Startknopf ueber
+  // dem Vorschaubild zeigen; ein Antippen startet den Film mit Ton.
+  // Sound refused without a user gesture (start on page load): do not play muted, show a start button over the poster
+  // instead; one tap starts the film with sound.
+  const gate = box.querySelector<HTMLElement>('.intro-film-gate')!;
+  const showGate = () => {
+    clearTimeout(stall);
+    if (loading) loading.hidden = true;
+    gate.hidden = false;
+    gate.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  };
 
   const frame = () => {
     if (closed) return;
@@ -203,8 +215,8 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch((e: unknown) => {
-        // Autoplay mit Ton verweigert: stumm weiter / autoplay with sound refused: continue muted
-        if (e instanceof DOMException && e.name === 'NotAllowedError' && !video.muted) { video.muted = true; void video.play().catch(fail); }
+        // Autoplay mit Ton verweigert: Startknopf / autoplay with sound refused: start button
+        if (e instanceof DOMException && e.name === 'NotAllowedError' && !closed) showGate();
         else if (!(e instanceof DOMException && e.name === 'AbortError')) fail();
       });
     }
@@ -248,6 +260,12 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   box.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
     if (a === 'skip') d.close();
+    else if (a === 'start') {
+      gate.hidden = true;
+      if (loading?.isConnected) loading.hidden = false;
+      clearTimeout(stall); stall = window.setTimeout(fail, STALL_MS);
+      play();
+    }
     else if (a === 'replay') {
       replay.hidden = true;
       video.currentTime = 0;

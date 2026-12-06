@@ -3984,6 +3984,7 @@
     "skip": "Skip",
     "skipHint": "Tap again or press and hold to skip",
     "loading": "Loading intro …",
+    "start": "Start intro",
     "back": "Back",
     "next": "Next",
     "slide": "Frame {n} of {total}",

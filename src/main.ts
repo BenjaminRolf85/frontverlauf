@@ -21,6 +21,7 @@ import { Hud, cityName, unitName } from './ui/hud';
 import {
   slotsDialog, confirmDialog, detailsDialog, diplomacyDialog, gameOverScreen, grandDialog, handoverScreen, mainMenu, pauseMenu,
   researchDialog, rewardDialog, type ScreenHost,
+  openIntro, firstStartPrologue,
 } from './ui/screens';
 import { TUTORIAL_CONFIG, Tutorial } from './ui/tutorial';
 import { Minimap } from './ui/minimap';
@@ -352,6 +353,9 @@ function boot() {
   host.applySettings();
   hud.show(false);
   host.showMenu();
+  // Intro bei jedem Start des Spiels, ueberspringbar; danach beim allerersten Start der Prolog
+  // the intro on every start of the game, skippable; after it the prologue on the very first start
+  openIntro(host, () => firstStartPrologue(host));
   void xr.detect().then(() => { if (menuNode) { const fresh = mainMenu(host); menuNode.replaceWith(fresh); menuNode = fresh; } });
   (window as unknown as { __game: Controller }).__game = game;
 }

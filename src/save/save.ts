@@ -17,7 +17,7 @@ export interface Settings {
   tutorialDone: boolean;
   /** Prolog schon gesehen / prologue already seen */
   prologueSeen?: boolean;
-  /** Intro vor dem ersten Kampagnenstart schon gezeigt / intro already shown before the first campaign start */
+  /** frueher: Intro vor dem ersten Kampagnenstart gezeigt; das Intro laeuft jetzt bei jedem Start / formerly: intro shown before the first campaign start; the intro now runs on every start */
   introSeen?: boolean;
   barks: boolean;
   /** Funksprueche der Anfuehrer / leader dispatches */
