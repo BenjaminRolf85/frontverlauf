@@ -26,6 +26,11 @@
 }
 .intro-progress { position: absolute; left: 0; right: 0; bottom: 0; height: var(--c-intro-progress-height); background: var(--c-intro-ink-soft); pointer-events: none; }
 .intro-progress > i { display: block; height: 100%; background: var(--c-intro-hazard); transform-origin: left center; transform: scaleX(0); }
+/* Startknopf, wenn der Browser Ton ohne Antippen verweigert / start button when the browser refuses sound without a tap */
+.intro-film-gate { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.intro-film-gate[hidden] { display: none; }
+.intro-film-gate > .btn { pointer-events: auto; font-size: var(--p-font-size-xl); translate: 0 var(--c-intro-film-gate-shift); }
+.intro-loading[hidden] { display: none; }
 .intro-loading {
   position: absolute; inset: 0; margin: 0; display: grid; place-items: center; text-align: center; padding: var(--p-space-4);
   color: var(--c-intro-paper); font-family: var(--p-font-display); font-size: var(--p-font-size-xl);

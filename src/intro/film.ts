@@ -50,20 +50,21 @@ export const overlayKey = (key: string) => (key === 'boom' ? 'intro.boom' : key 
 
 /**
  * Dateien unter public/intro: der Film in 1080p und eine kleine Fassung in 720p fuer Telefone und den Datensparmodus
- * (beide MP4 mit H.264 und AAC; ihre Tonspur ist Musik und Geraeusche ohne Sprecher), dazu je Sprache mit Sprecher eine
- * fertige Mischung (Sprecher ueber abgesenkter Musik und Geraeuschen) als eigene Tondatei. Fehlt die Mischung einer
- * Sprache, spielt der Film dort Musik und Geraeusche mit Untertiteln, nie die Stimme einer anderen Sprache.
+ * (beide MP4 mit H.264 und AAC). Ihre Tonspur ist die fertige Mischung: deutscher Sprecher ueber Musik und
+ * Geraeuschen; sie laeuft in jeder Spielsprache, die Untertitel folgen der Spielsprache. `mix` kann je Sprache eine
+ * eigene Tondatei nennen (etwa einen englischen Sprecher), die der Player dann statt der Tonspur des Videos spielt;
+ * derzeit gibt es keine.
  * Files under public/intro: the film in 1080p and a small version in 720p for phones and data saver mode (both MP4
- * with H.264 and AAC; their audio track is music and effects without narration), plus for every language with a
- * narrator a finished mix (narration over dipped music and effects) as its own audio file. If a language has no mix,
- * the film plays music and effects with captions there, never the voice of another language.
+ * with H.264 and AAC). Their audio track is the finished mix: German narration over music and effects; it plays in
+ * every game language, the captions follow the game language. `mix` can name a separate audio file per language (an
+ * English narrator, say), which the player then plays instead of the video's audio track; there is none at present.
  */
 export const FILM_FILES = {
   mp4: 'intro/frontverlauf-intro.mp4',
   small: 'intro/frontverlauf-intro-720.mp4',
   poster: 'intro/frontverlauf-intro-poster.webp',
   /** Mischung mit Sprecher je Sprache / the mix with narration per language */
-  mix: { de: 'intro/frontverlauf-intro-mix-de.m4a' } as Readonly<Record<string, string | undefined>>,
+  mix: {} as Readonly<Record<string, string | undefined>>,
 } as const;
 
 const MP4 = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';

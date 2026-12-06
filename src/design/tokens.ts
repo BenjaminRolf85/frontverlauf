@@ -885,6 +885,11 @@ export const components = {
      * Narrator card at the start ("From the Chronicle of Verdan", intro.film.narrator): plate at the top of the picture, slightly tilted.
      */
     filmNarratorSize: 'clamp(15px, 5cqh, 46px)', filmNarratorTop: '15%', filmNarratorTilt: '-2deg',
+    /**
+     * Startknopf (Ton ohne Antippen verweigert): Versatz aus der Bildmitte nach unten, unter den Titel des Vorschaubilds.
+     * Start button (sound refused without a tap): offset down from the picture's centre, below the poster's title.
+     */
+    filmGateShift: 'min(13vw, 23vh)',
   },
 } as const;
 

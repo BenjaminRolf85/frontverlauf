@@ -3984,6 +3984,7 @@
     "skip": "Überspringen",
     "skipHint": "Nochmal tippen oder gedrückt halten zum Überspringen",
     "loading": "Intro wird geladen …",
+    "start": "Intro starten",
     "back": "Zurück",
     "next": "Weiter",
     "slide": "Bild {n} von {total}",

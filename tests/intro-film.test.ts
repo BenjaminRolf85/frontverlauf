@@ -199,9 +199,8 @@ describe('Spieler: Wahl des Intros, Quellen, Ton / player: choice of the intro, 
     expect(k.map((x) => x.src)).toEqual([`./${FILM_FILES.small}`, `./${FILM_FILES.mp4}`]);
     for (const x of [...s, ...k]) { expect(x.src.startsWith('./intro/')).toBe(true); expect(x.type.startsWith('video/mp4')).toBe(true); }
   });
-  it('Sprecher je Sprache: Deutsch hat eine Mischung, Englisch (noch) keine und bekommt nie die deutsche / narration per language: German has a mix, English has none (yet) and never gets the German one', () => {
-    expect(filmMix('./', 'de')?.src).toBe('./intro/frontverlauf-intro-mix-de.m4a');
-    expect(filmMix('./', 'de')?.type.startsWith('audio/mp4')).toBe(true);
+  it('Sprecher steckt in der Tonspur des Videos; eigene Mischungen je Sprache sind moeglich, derzeit gibt es keine / the narration is in the video\'s audio track; separate mixes per language are possible, there is none at present', () => {
+    expect(filmMix('./', 'de')).toBeNull();
     expect(filmMix('./', 'en')).toBeNull();
     expect(filmMix('./', 'fr')).toBeNull();
     // jede Mischung hat ihre Quelle im Werkzeug (Sprecherspur und Zeiten) / every mix has its source in the tools (stem and times)

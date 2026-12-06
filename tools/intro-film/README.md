@@ -2,11 +2,11 @@
 
 Der Introfilm "Die Vorgeschichte" (Drehbuch: `docs/intro-film.md`) wird vollstaendig aus Code gebaut: Spielmodelle
 exportieren, Einstellungen in Blender aufbauen und rendern, Klangspur rechnen, mit ffmpeg zusammensetzen.
-Ergebnis: `public/intro/frontverlauf-intro.mp4`, `-720.mp4`, `-mix-de.m4a` und `-poster.webp`.
+Ergebnis: `public/intro/frontverlauf-intro.mp4`, `-720.mp4` und `-poster.webp`.
 
 The intro film "The backstory" (script: `docs/intro-film.md`) is built entirely from code: export the game models,
 build and render the shots in Blender, render the soundtrack, assemble with ffmpeg.
-Result: `public/intro/frontverlauf-intro.mp4`, `-720.mp4`, `-mix-de.m4a` and `-poster.webp`.
+Result: `public/intro/frontverlauf-intro.mp4`, `-720.mp4` and `-poster.webp`.
 
 ## Bausteine / parts
 
@@ -243,19 +243,19 @@ python3 tools/intro-film/final.py --out ZIEL --encode                        # 1
   key moments (`KEY` in `src/intro/filmScore.ts`).
 - Sprecher / narration: je Sprache eine eigene, austauschbare Spur (`voice/<lang>.flac`, Zeiten `voice/<lang>.json`,
   gebaut von `voice.py`, das einzelne Zeilen verschiebt). `music.py --voice` senkt Musik und Geraeusche unter jeder
-  Zeile um 9 dB mit Rampen von 0,3 s und legt die Stimme auf -15 LUFS darueber. Das Video traegt nur Musik und
-  Geraeusche; die Mischung mit Sprecher ist eine eigene Tondatei je Sprache (`FILM_FILES.mix` in `src/intro/film.ts`),
-  die der Spieler statt der Tonspur des Videos spielt und am Bild haelt. Sprachen ohne Mischung (derzeit Englisch)
-  hoeren Musik und Geraeusche und lesen die Untertitel. Englischer Sprecher spaeter: Aufnahme und Zeiten durch
+  Zeile um 9 dB mit Rampen von 0,3 s und legt die Stimme auf -15 LUFS darueber. Die Tonspur beider Videos ist
+  die deutsche Mischung mit Sprecher (`film.mp4` aus `final.py --encode --voices de`; die 720p-Fassung bekommt dieselbe
+  Tonspur); sie laeuft in jeder Spielsprache, die Untertitel folgen der Spielsprache. Eine eigene Tondatei je Sprache
+  (`FILM_FILES.mix` in `src/intro/film.ts`) spielt der Spieler statt der Tonspur des Videos. Englischer Sprecher spaeter: Aufnahme und Zeiten durch
   `voice.py --lang en`, `music.py --voice en`, `final.py --encode --voices de,en`, Eintrag `en` in `FILM_FILES.mix`.
   / per language its own, exchangeable stem (`voice/<lang>.flac`, times `voice/<lang>.json`, built by `voice.py`,
   which shifts single lines). `music.py --voice` dips music and effects by 9 dB under every line with ramps of 0.3 s
-  and puts the voice on top at -15 LUFS. The video only carries music and effects; the mix with narration is its own
-  audio file per language (`FILM_FILES.mix` in `src/intro/film.ts`), which the player plays instead of the video's
-  audio track and keeps on the picture. Languages without a mix (English for now) hear music and effects and read the
-  captions. An English narrator later: recording and times through `voice.py --lang en`, `music.py --voice en`,
+  and puts the voice on top at -15 LUFS. The audio track of both videos is the German mix with narration
+  (`film.mp4` from `final.py --encode --voices de`; the 720p version gets the same track); it plays in every game
+  language, the captions follow the game language. A separate audio file per language (`FILM_FILES.mix` in
+  `src/intro/film.ts`) is played by the player instead of the video's audio track. An English narrator later: recording and times through `voice.py --lang en`, `music.py --voice en`,
   `final.py --encode --voices de,en`, an entry `en` in `FILM_FILES.mix`.
 - Untertitel / captions: in beiden Sprachen, Zeiten an den Zeilen des Sprechers (Test `tests/intro-film.test.ts`).
   / in both languages, timed to the narrator's lines.
 - Dateien / files: `frontverlauf-intro.mp4` (1080p), `frontverlauf-intro-720.mp4` (Telefone und Datensparmodus /
-  phones and data saver mode), `frontverlauf-intro-mix-de.m4a`, `frontverlauf-intro-poster.webp`.
+  phones and data saver mode), `frontverlauf-intro-poster.webp`.

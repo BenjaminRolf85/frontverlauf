@@ -985,4 +985,5 @@
   --c-intro-film-narrator-size: clamp(15px, 5cqh, 46px);
   --c-intro-film-narrator-top: 15%;
   --c-intro-film-narrator-tilt: -2deg;
+  --c-intro-film-gate-shift: min(13vw, 23vh);
 }
