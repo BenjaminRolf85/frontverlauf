@@ -5,18 +5,25 @@
 # Render all shots, split into sections of 48 frames across JOBS processes (default 2: the software rasteriser already
 # uses the cores itself, two processes still give about 1.4 times, more gives nothing). Resumes after an abort:
 # existing frames are skipped.
-# PY=/pfad/zu/python-mit-bpy JOBS=2 ./render-all.sh [shot ...]
+# PY=/pfad/zu/python-mit-bpy JOBS=2 [FV_QUALITY=film] ./render-all.sh [shot ...]
+# FV_QUALITY=film: Filmstufe aus quality.json (24 fps, 1920x1080, Bilder nach .cache/film/frames) / film level
 cd "$(dirname "$0")"
 PY=${PY:-python}
 JOBS=${JOBS:-2}
-SHOTS=${@:-verdan wrecks chalk skyburns crash bell awaken_nexus awaken_vesper awaken_zyrr gate fracture korvat alvenia dravon velkar meridon banners title}
+SHOTS=${@:-oldworld wrecks chalk skyburns crash bell awaken_nexus awaken_vesper awaken_zyrr gate fracture korvat alvenia dravon velkar meridon banners title}
 # Abschnitte "shot first last" aus der Zeitleiste / sections "shot first last" from the timeline
 SECTIONS=$(python3 - $SHOTS <<'EOF'
-import json, sys
+import json, os, sys
 film = json.load(open('../../src/intro/film.json'))
-dur = {s['id']: s['end'] - s['start'] for s in film['shots']}
+prof = json.load(open('quality.json'))[os.environ.get('FV_QUALITY', 'preview')]
+sys.path.insert(0, '.')
+# frueherer Schnitt: Laengen aus fv/lib.py (film.json gehoert dem Anime-Schnitt) / earlier cut: lengths from fv/lib.py
+import re
+old = eval(re.search(r'OLD_SHOTS = (\{.*?\})', open('fv/lib.py').read(), re.S).group(1))
+fps = prof.get('renderFps') or 12
+dur = dict(old, **{s['id']: s['end'] - s['start'] for s in film['shots']})
 for shot in sys.argv[1:]:
-    n = int(round(dur[shot.split('_')[0]] * film['renderFps']))
+    n = int(round(dur[shot.split('_')[0]] * fps))
     for first in range(1, n + 1, 48):
         print(shot, first, min(n, first + 47))
 EOF

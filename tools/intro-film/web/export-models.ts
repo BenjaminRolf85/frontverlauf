@@ -24,6 +24,9 @@ import {
   baseGeometry, buildingGeometry, cityGeometry, cloudGeometry, crashSiteGeometry, decorationGeometry, emplacementGeometry,
   emplacementRuinGeometry, leaderGeometry, mineGeometry, mothershipGeometry, setUnitQuality, splitTurrets, techParts, unitGeometry, verdanRuinGeometry, verdanTurretGeometry,
 } from '../../../src/render/models/index';
+import { setFilmSegments, withDetail } from '../../../src/render/models/kit';
+import { figureExtras } from './figureKit';
+import { FIGURES } from './figures';
 import { academyGeometry } from '../../../src/render/models/academy';
 import { atlasDef, atlasSize, atlasTextures, flushAtlases, SDF_RANGE } from '../../../src/render/models/inked/atlas';
 import { crewCells, crewExtraCells } from '../../../src/render/models/inked/figurePaint';
@@ -45,6 +48,11 @@ import { bellTower, conifer, leafy, house, smokestack, sandbags } from '../../..
 
 // Film: immer die hohe Detailstufe der Einheiten / film: always the high unit detail level
 setUnitQuality('high');
+// Filmstufe (export-models.mjs --quality film, ?seg=2): runde Teile mit mehr Segmenten und Ringen, nur in diesem Export;
+// ohne Angabe genau die Modelle des Spiels / film level (?seg=2): round parts with more segments and rings, only in this
+// export; without it exactly the game's models
+const FILM_SEG = Number(new URLSearchParams(location.search).get('seg') ?? '1');
+if (FILM_SEG > 1) setFilmSegments(FILM_SEG);
 
 type Maker = () => THREE.BufferGeometry;
 const HUMANS: FactionId[] = ['korvat', 'alvenia', 'dravon', 'velkar', 'meridon'];
@@ -123,6 +131,8 @@ for (const f of HUMANS) {
   add(`city_${f}_5`, () => cityGeometry(f, 5, { ...flagsNone, hq: true, factory: true }), 'built');
   add(`bunker_${f}`, () => baseGeometry('bunker', f, 4, {} as never), 'built');
 }
+// Anime-Schnitt: Filmfiguren mit Skelett (nur Filmexport, figures.ts) / anime cut: film figures with a skeleton (film export only)
+for (const [name, make] of Object.entries(FIGURES)) add(name, () => withDetail(1.6, true, make, { smooth: true, fine: true }), 'bright');
 // Korvat
 for (const t of ['steppeRider', 'stormbreaker', 'steppeColossus'] as UnitTypeId[]) unit(t, 'korvat');
 add('kolkhoz_korvat', () => buildingGeometry('kolkhoz', 'korvat'), 'built');
@@ -384,6 +394,8 @@ function dumpInkedGeometry(name: string, g: THREE.BufferGeometry, type: UnitType
     // Spulenkoepfe des Tesla-Panzers fuer die Lichtboegen des Films / coil tops of the Tesla tank for the film's arcs
     teslaTops: type === 'teslaTank' ? TESLA_TOPS.map((p) => p.map((v) => v * k)) : null,
     tris: parts.reduce((n, p) => n + p.count / 3, 0), inkTris: parts.reduce((n, p) => n + p.ink.tris + p.ink.creases * 2, 0),
+    // Filmfiguren: Skelett und Gewichte (figureKit.ts) / film figures: skeleton and weights
+    figure: g.userData.figure ? figureExtras(g, pack) : null,
     parts, data: pack.b64(),
   };
 }
@@ -392,8 +404,8 @@ function dumpInkedGeometry(name: string, g: THREE.BufferGeometry, type: UnitType
 function style() {
   return {
     ref: REF, sdfRange: SDF_RANGE, unitBrightness: UNIT_BRIGHTNESS, toonRamp: TOON_RAMP.hard,
-    outline: OUTLINE.unit, outlineMaxPx: OUTLINE_MAX_PX, creaseHalfWidth: CREASE_HALF_WIDTH,
-    atlases: [...usedAtlases].sort(),
+    outline: OUTLINE.unit, outlineMaxPx: OUTLINE_MAX_PX, creaseHalfWidth: CREASE_HALF_WIDTH, filmSegments: FILM_SEG,
+    atlases: [...usedAtlases].sort(), hero: [...usedAtlases].filter((id) => atlasDef(id).hero).sort(),
   };
 }
 

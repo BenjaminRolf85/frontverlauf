@@ -8,17 +8,24 @@
  */
 import data from './film.json';
 
-export interface FilmShot { id: string; start: number; end: number }
+/** Einstellung des Schnitts; act = Akt (1 bis 6) / a shot of the cut; act = its act (1 to 6) */
+export interface FilmShot { id: string; act: number; start: number; end: number }
+export interface FilmAct { id: number; start: number; end: number }
 export interface FilmCue { key: string; start: number; end: number }
 export interface Film {
   fps: number;
   renderFps: number;
   duration: number;
+  /** die sechs Akte, lueckenlos von 0 bis duration / the six acts, gapless from 0 to duration */
+  acts: readonly FilmAct[];
   shots: readonly FilmShot[];
   captions: readonly FilmCue[];
-  /** Erscheinen der drei Comicfelder in der Einstellung "awaken" (Sekunden ab Einstellungsbeginn) / appearance of the three comic panels in the "awaken" shot (seconds from shot start) */
+  /** Einschlagen der fuenf Comicfelder in der Einstellung "f01" (Sekunden ab Einstellungsbeginn) / the five comic panels slamming in during shot "f01" (seconds from shot start) */
   panels: readonly number[];
-  /** Sprachabhaengige Einblendungen ueber dem Bild (Lautmalerei, Slogan) / language-dependent overlays on the picture (onomatopoeia, tagline) */
+  /**
+   * Sprachabhaengige Einblendungen ueber dem Bild: Erzaehlerkarte (narrator: intro.film.narrator), Lautmalerei, Slogan.
+   * Language-dependent overlays on the picture: narrator card (narrator: intro.film.narrator), onomatopoeia, tagline.
+   */
   overlays: readonly FilmCue[];
 }
 
@@ -35,25 +42,68 @@ export function shotStart(id: string): number {
 const cueAt = (list: readonly FilmCue[], t: number) => list.find((c) => t >= c.start && t < c.end) ?? null;
 /** Untertitel zur Zeit t (Schluessel unter intro.film.sub) / caption at time t (key under intro.film.sub) */
 export const captionAt = (t: number) => cueAt(FILM.captions, t);
-/** Einblendung zur Zeit t (boom: intro.boom, tagline: intro.tagline) / overlay at time t */
+/** Einblendung zur Zeit t (narrator: intro.film.narrator, boom: intro.boom, tagline: intro.tagline) / overlay at time t */
 export const overlayAt = (t: number) => cueAt(FILM.overlays, t);
 
 /** Sprachschluessel einer Einblendung / language key of an overlay */
 export const overlayKey = (key: string) => (key === 'boom' ? 'intro.boom' : key === 'tagline' ? 'intro.tagline' : `intro.film.${key}`);
 
-/** Videodateien unter public/intro (WebM mit VP9 zuerst, MP4 mit H.264 als Ersatz) / video files under public/intro (WebM with VP9 first, MP4 with H.264 as fallback) */
+/**
+ * Dateien unter public/intro: der Film in 1080p und eine kleine Fassung in 720p fuer Telefone und den Datensparmodus
+ * (beide MP4 mit H.264 und AAC; ihre Tonspur ist Musik und Geraeusche ohne Sprecher), dazu je Sprache mit Sprecher eine
+ * fertige Mischung (Sprecher ueber abgesenkter Musik und Geraeuschen) als eigene Tondatei. Fehlt die Mischung einer
+ * Sprache, spielt der Film dort Musik und Geraeusche mit Untertiteln, nie die Stimme einer anderen Sprache.
+ * Files under public/intro: the film in 1080p and a small version in 720p for phones and data saver mode (both MP4
+ * with H.264 and AAC; their audio track is music and effects without narration), plus for every language with a
+ * narrator a finished mix (narration over dipped music and effects) as its own audio file. If a language has no mix,
+ * the film plays music and effects with captions there, never the voice of another language.
+ */
 export const FILM_FILES = {
-  webm: 'intro/frontverlauf-intro.webm',
   mp4: 'intro/frontverlauf-intro.mp4',
+  small: 'intro/frontverlauf-intro-720.mp4',
   poster: 'intro/frontverlauf-intro-poster.webp',
+  /** Mischung mit Sprecher je Sprache / the mix with narration per language */
+  mix: { de: 'intro/frontverlauf-intro-mix-de.m4a' } as Readonly<Record<string, string | undefined>>,
 } as const;
 
+const MP4 = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
+const MP4_SMALL = 'video/mp4; codecs="avc1.64001f, mp4a.40.2"';
+
+/** Laengere Seite des Fensters in CSS-Bildpunkten, bis zu der die kleine Fassung reicht / longer side of the window in CSS pixels up to which the small version is enough */
+export const FILM_SMALL_MAX = 960;
+export interface FilmScreen { width: number; height: number; saveData?: boolean }
+/** Kleine Fassung? Telefone (kurze laengere Seite) und Datensparmodus / the small version? phones (a short longer side) and data saver mode */
+export function filmSmall(screen?: FilmScreen): boolean {
+  return !!screen && (screen.saveData === true || Math.max(screen.width, screen.height) <= FILM_SMALL_MAX);
+}
+
 export interface FilmSource { src: string; type: string }
-export function filmSources(base: string): FilmSource[] {
-  return [
-    { src: `${base}${FILM_FILES.webm}`, type: 'video/webm; codecs="vp9, opus"' },
-    { src: `${base}${FILM_FILES.mp4}`, type: 'video/mp4; codecs="avc1.640028, mp4a.40.2"' },
-  ];
+/** Quellen in der Reihenfolge, in der der Browser sie versucht / the sources in the order the browser tries them */
+export function filmSources(base: string, small = false): FilmSource[] {
+  const main = { src: `${base}${FILM_FILES.mp4}`, type: MP4 };
+  const low = { src: `${base}${FILM_FILES.small}`, type: MP4_SMALL };
+  // beide Fassungen, die passende zuerst: kann ein Geraet nur eine abspielen, nimmt der Browser die andere
+  // both versions, the fitting one first: if a device can only play one, the browser takes the other
+  return small ? [low, main] : [main, low];
+}
+
+/** Tondatei mit Sprecher fuer die Sprache, oder null (dann Musik und Geraeusche aus dem Video) / the audio file with narration for the language, or null (then music and effects from the video) */
+export function filmMix(base: string, lang: string): FilmSource | null {
+  const f = FILM_FILES.mix[lang];
+  return f ? { src: `${base}${f}`, type: 'audio/mp4; codecs="mp4a.40.2"' } : null;
+}
+
+/** Hoechster Versatz zwischen Bild und Sprechermischung in Sekunden, bevor der Ton nachgezogen wird / largest offset between picture and narration mix in seconds before the sound is pulled along */
+export const FILM_MIX_DRIFT = 0.12;
+
+/**
+ * Ton des Films aus den Einstellungen des Spiels: stumm, wenn Musik und Effekte aus sind; leiser, wenn nur eines an ist
+ * (der Ton steckt im Video, Musik und Geraeusche lassen sich dort nicht trennen).
+ * The film's sound from the game's settings: muted if music and effects are off; quieter if only one is on (the sound
+ * is part of the video, music and effects cannot be separated there).
+ */
+export function filmAudio(opts: { music: boolean; effects: boolean }): { muted: boolean; volume: number } {
+  return { muted: !(opts.music || opts.effects), volume: opts.music && opts.effects ? 1 : 0.8 };
 }
 
 export type IntroMode = 'film' | 'canvas' | 'slides';

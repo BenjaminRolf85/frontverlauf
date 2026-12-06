@@ -11,10 +11,10 @@
 import '../ui/intro.css';
 import { audio } from '../audio/audio';
 import { components, ms, primitives } from '../design/tokens';
-import { t } from '../i18n/i18n';
+import { getLanguage, t } from '../i18n/i18n';
 import { esc, openDialog } from '../ui/components';
 import { icon } from '../ui/icons';
-import { FILM, FILM_FILES, captionAt, chooseIntro, filmSources, overlayAt, overlayKey, type IntroMode } from './film';
+import { FILM, FILM_FILES, FILM_MIX_DRIFT, captionAt, chooseIntro, filmAudio, filmMix, filmSmall, filmSources, overlayAt, overlayKey, type IntroMode } from './film';
 import type { IntroOptions } from './player';
 
 const HOLD_MS = ms(components.intro.holdMs);
@@ -52,8 +52,12 @@ export function playIntroFilm(root: HTMLElement, opts: IntroOptions): { close: (
 }
 
 function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } {
-  const sound = opts.music || opts.effects;
-  const sources = filmSources(BASE).map((s) => `<source src="${esc(s.src)}" type='${s.type}'>`).join('');
+  const sfx = filmAudio(opts);
+  const sound = !sfx.muted;
+  // Telefone und Datensparmodus bekommen die kleine Fassung (720p) / phones and data saver mode get the small version (720p)
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  const small = filmSmall({ width: window.innerWidth, height: window.innerHeight, saveData: conn?.saveData });
+  const sources = filmSources(BASE, small).map((s) => `<source src="${esc(s.src)}" type='${s.type}'>`).join('');
   let fallback = false;
   let stop = () => {};
   const d = openDialog(root, `<div class="panel-title sr-only"><h2>${esc(t('intro.film.title'))}</h2></div>
@@ -94,8 +98,60 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   const bar = box.querySelector<HTMLElement>('.intro-progress > i')!;
   const replay = box.querySelector<HTMLButtonElement>('[data-action="replay"]')!;
   const loading = box.querySelector<HTMLElement>('.intro-loading');
-  video.muted = !sound;
-  video.volume = opts.music && opts.effects ? 1 : 0.8;
+  video.muted = sfx.muted;
+  video.volume = sfx.volume;
+  // Sprecher: gibt es fuer die Spielsprache eine Mischung mit Sprecher, spielt sie statt der Tonspur des Videos (Musik
+  // und Geraeusche) und folgt dem Bild; faellt sie aus, uebernimmt wieder die Tonspur des Videos. Ohne Mischung (Sprache
+  // ohne Sprecher) bleiben Musik, Geraeusche und Untertitel.
+  // Narration: if the game language has a mix with narration, it plays instead of the video's audio track (music and
+  // effects) and follows the picture; if it fails, the video's audio track takes over again. Without a mix (a language
+  // without a narrator) music, effects and captions remain.
+  const mixSrc = sound ? filmMix(BASE, getLanguage()) : null;
+  let mix: HTMLAudioElement | null = null;
+  const dropMix = () => {
+    if (!mix) return;
+    mix.pause(); mix.removeAttribute('src'); mix.load(); mix.remove();
+    mix = null;
+    if (!closed) video.muted = sfx.muted;
+  };
+  if (mixSrc && typeof Audio === 'function' && new Audio().canPlayType(mixSrc.type) !== '') {
+    mix = new Audio();
+    mix.preload = 'auto';
+    mix.volume = sfx.volume;
+    mix.addEventListener('error', dropMix);
+    mix.src = mixSrc.src;
+    mix.className = 'intro-film-mix';
+    mix.setAttribute('aria-hidden', 'true');
+    stage.appendChild(mix);
+    video.muted = true;
+  }
+  /** Mischung an das Bild binden: laeuft und haelt mit ihm, wird bei Versatz nachgezogen / tie the mix to the picture: runs and stops with it, is pulled along on drift */
+  const syncMix = () => {
+    if (!mix) return;
+    const run = !video.paused && !video.ended && video.readyState >= 3;
+    if (run && mix.paused) {
+      mix.currentTime = video.currentTime;
+      startMix();
+    } else if (!run && !mix.paused) mix.pause();
+    else if (run && Math.abs(mix.currentTime - video.currentTime) > FILM_MIX_DRIFT) mix.currentTime = video.currentTime;
+  };
+  // Ton verweigert (Autoplay ohne Nutzergeste, etwa iOS): stumm weiter wie beim Video, die Mischung bleibt aber erhalten
+  // und startet mit der naechsten Geste im Dialog (Antippen, Taste).
+  // Sound refused (autoplay without a user gesture, e.g. iOS): continue muted as with the video, but the mix is kept and
+  // starts with the next gesture in the dialog (tap, key).
+  let mixLocked = false;
+  const startMix = () => {
+    if (!mix || mixLocked) return;
+    const p = mix.play();
+    if (p && typeof p.catch === 'function') p.catch((e: unknown) => { if (!(e instanceof DOMException && e.name === 'AbortError')) mixLocked = true; });
+  };
+  const unlockMix = () => {
+    if (!mix || !mixLocked || closed) return;
+    mixLocked = false;
+    mix.currentTime = video.currentTime;
+    startMix();
+  };
+  for (const ev of ['pointerup', 'click', 'keydown'] as const) box.addEventListener(ev, unlockMix);
 
   let closed = false;
   let raf = 0;
@@ -132,12 +188,18 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
       ovEl.dataset.kind = ovKey;
       ovEl.hidden = !ov;
       if (ov?.key === 'tagline') live.textContent = `${t('app.title')}. ${t('intro.tagline')}.`;
+      else if (ov?.key === 'narrator') live.textContent = t(overlayKey(ov.key));
     }
+    syncMix();
     bar.style.transform = `scaleX(${Math.min(1, time / FILM.duration)})`;
     raf = requestAnimationFrame(frame);
   };
 
   const play = () => {
+    // Mischung in derselben Nutzergeste freischalten wie das Video; syncMix haelt sie an, bis das Bild laeuft
+    // unlock the mix in the same user gesture as the video; syncMix holds it until the picture runs
+    mixLocked = false;
+    startMix();
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch((e: unknown) => {
@@ -149,6 +211,9 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
   };
 
   video.addEventListener('playing', started);
+  // Mischung auch ohne Bildschleife am Bild halten (im Hintergrund-Tab ruht requestAnimationFrame)
+  // keep the mix on the picture without the frame loop too (requestAnimationFrame rests in a background tab)
+  for (const ev of ['waiting', 'stalled', 'playing', 'pause', 'ended', 'seeked'] as const) video.addEventListener(ev, syncMix);
   video.addEventListener('loadeddata', started, { once: true });
   // Fehler der letzten Quelle bedeutet: keine Quelle spielbar / an error on the last source means: no source is playable
   video.querySelector('source:last-of-type')?.addEventListener('error', fail);
@@ -166,6 +231,7 @@ function playFilm(root: HTMLElement, opts: IntroOptions): { close: () => void } 
     clearTimeout(stall); clearTimeout(holdTimer); clearTimeout(hintTimer);
     disarm.disconnect();
     video.pause();
+    if (mix) { mix.pause(); mix.removeAttribute('src'); mix.load(); mix.remove(); mix = null; }
     video.removeAttribute('src');
     for (const s of Array.from(video.querySelectorAll('source'))) s.remove();
     video.load();
